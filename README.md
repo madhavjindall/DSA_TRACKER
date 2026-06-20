@@ -68,3 +68,4 @@ You can deploy the interactive HTML file publicly for easy access on any device:
 2.  Open the deployed URL in your browser.
 3.  As long as **`node sync-server.js`** is running on your local machine, the deployed web page can safely make requests to `http://127.0.0.1:8787/sync` (via your browser) to fetch your solved problems.
 4.  **This is secure**: Your private cookies remain entirely on your local machine (within `config.json` and the local server process) and are never exposed to the public internet hosting server!
+
