@@ -4,72 +4,96 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DSA Boss Sheet — Madhav's 600</title>
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+<style>  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
 
   :root {
-    --bg: #0b0f14;
-    --surface: #121822;
-    --surface2: #182030;
-    --border: #263246;
-    --accent: #7c9cff;
-    --accent2: #5ad3ff;
-    --accent3: #d9b36b;
-    --text: #edf2f7;
-    --muted: #94a3b8;
-    --easy: #6ee7c8;
-    --medium: #f2c66d;
-    --hard: #f38aa8;
-    --solved: #5ad3ff;
+    --bg: #09090b;             /* Zinc 950 */
+    --surface: #0e0e11;        /* Dark zinc surface */
+    --surface-hover: #18181b;  /* Zinc 800 */
+    --surface-active: #27272a; /* Zinc 700 */
+    --border: #1f1f23;         /* Thin borders */
+    --border-hover: #2d2d34;
+    --accent: #3b82f6;         /* Clean blue */
+    --accent-muted: rgba(59, 130, 246, 0.08);
+    --accent-border: rgba(59, 130, 246, 0.2);
+    --accent3: #f59e0b;        /* Star gold */
+    --text: #f4f4f5;           /* Zinc 100 */
+    --muted: #8e8e93;          /* Neutral gray */
+    --easy: #10b981;           /* Emerald 500 */
+    --easy-bg: rgba(16, 185, 129, 0.06);
+    --easy-border: rgba(16, 185, 129, 0.2);
+    --medium: #f59e0b;         /* Amber 500 */
+    --medium-bg: rgba(245, 158, 11, 0.06);
+    --medium-border: rgba(245, 158, 11, 0.2);
+    --hard: #ef4444;           /* Red 500 */
+    --hard-bg: rgba(239, 68, 68, 0.06);
+    --hard-border: rgba(239, 68, 68, 0.2);
+    --solved: #10b981;
   }
 
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+  * { 
+    margin: 0; 
+    padding: 0; 
+    box-sizing: border-box; 
+  }
 
   body {
     background: var(--bg);
-    background-image:
-      radial-gradient(ellipse at 18% 0%, rgba(124,156,255,0.12) 0%, transparent 55%),
-      radial-gradient(ellipse at 84% 100%, rgba(90,211,255,0.08) 0%, transparent 55%),
-      radial-gradient(circle at 50% 50%, rgba(124,156,255,0.04) 0%, transparent 60%);
-    background-attachment: fixed;
     color: var(--text);
     font-family: 'Inter', sans-serif;
     line-height: 1.5;
     min-height: 100vh;
-    padding: 14px;
-    display: grid;
-    grid-template-columns: 300px minmax(0, 1fr);
-    column-gap: 16px;
-    row-gap: 14px;
-    align-items: start;
     overflow-x: hidden;
+    
+    /* Futuristic console grid backdrop */
+    background-image: 
+      radial-gradient(ellipse at 50% -20%, rgba(59, 130, 246, 0.06) 0%, transparent 65%),
+      linear-gradient(rgba(255, 255, 255, 0.003) 1px, transparent 1px), 
+      linear-gradient(90deg, rgba(255, 255, 255, 0.003) 1px, transparent 1px);
+    background-size: 100% 100%, 25px 25px, 25px 25px;
+    background-position: center;
   }
-  body > * { min-width: 0; }
+
+  .app-layout {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    column-gap: 20px;
+    row-gap: 16px;
+    align-items: start;
+    padding-bottom: 40px;
+    min-height: 100vh;
+    width: 100%;
+    
+    /* Fluid Transition properties */
+    opacity: 0;
+    transform: scale(0.97) translateY(12px);
+    filter: blur(8px);
+    transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), filter 0.6s ease;
+  }
+  .app-layout.active {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+  }
+  .app-layout > * { min-width: 0; }
 
   ::selection {
-    background: rgba(74,222,128,.25);
+    background: var(--accent-muted);
     color: var(--text);
   }
 
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-track { background: rgba(255,255,255,.03); }
-  ::-webkit-scrollbar-thumb {
-    background: rgba(138,143,149,.35);
-    border-radius: 999px;
-  }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(138,143,149,.5); }
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 
   /* ── HEADER ── */
   header {
-    background: rgba(15,19,22,0.78);
-    backdrop-filter: blur(18px) saturate(140%);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    width: min(1380px, calc(100% - 28px));
-    margin: 0 auto 14px;
-    border: 1px solid rgba(38,50,70,.82);
-    border-radius: 20px;
-    box-shadow: 0 8px 24px -12px rgba(0,0,0,0.5);
-    padding: 16px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    width: 100%;
+    padding: 14px 24px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -81,33 +105,31 @@
 
   .logo {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 1.1rem;
+    font-size: 0.95rem;
     font-weight: 700;
-    color: var(--accent);
+    color: var(--text);
     letter-spacing: -0.5px;
   }
-  .logo span { color: var(--accent2); }
+  .logo span { color: var(--accent); }
 
   .global-stats {
     display: flex;
-    gap: 24px;
+    gap: 12px;
     align-items: center;
-    flex-wrap: wrap;
-    justify-content: flex-end;
   }
   .stat-pill {
     display: flex;
     align-items: center;
-    gap: 8px;
-    background: var(--surface2);
+    gap: 6px;
+    background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 6px 14px;
-    font-size: 0.82rem;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.75rem;
     font-family: 'JetBrains Mono', monospace;
-    box-shadow: 0 2px 8px rgba(61,58,54,0.04);
+    color: var(--muted);
   }
-  .stat-pill .num { color: var(--accent); font-weight: 700; }
+  .stat-pill .num { color: var(--text); font-weight: 600; }
   .stat-pill .num.easy { color: var(--easy); }
   .stat-pill .num.med { color: var(--medium); }
   .stat-pill .num.hard { color: var(--hard); }
@@ -116,201 +138,193 @@
   .nav-tabs {
     display: flex;
     flex-direction: column;
-    gap: 0;
-    background: rgba(18,24,34,.88);
-    width: auto;
-    margin: 0;
-    border: 1px solid rgba(38,50,70,.86);
-    border-radius: 18px;
-    padding: 14px;
-    overflow: visible;
-    box-shadow: inset 0 -1px 0 rgba(255,255,255,.02);
+    gap: 2px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
     grid-column: 1;
     grid-row: 2;
     align-self: start;
-    margin-bottom: 14px;
+    margin-left: 20px;
   }
   .nav-tab {
-    padding: 12px 14px;
+    padding: 8px 12px;
     cursor: pointer;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 500;
     color: var(--muted);
-    border-bottom: none;
-    border-left: 2px solid transparent;
-    border-radius: 12px;
-    white-space: normal;
-    transition: all .2s;
+    border-radius: 6px;
+    transition: all .15s ease;
     user-select: none;
-    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
-  .nav-tab:hover { color: var(--text); background: rgba(124,156,255,.06); }
+  .nav-tab:hover { 
+    color: var(--text); 
+    background: var(--surface-hover); 
+  }
   .nav-tab.active {
-    color: var(--accent);
-    background: rgba(124,156,255,.08);
-    border-left-color: var(--accent);
-  }
-  .nav-tab.active::after {
-    content: none;
+    color: var(--text);
+    background: var(--surface-active);
+    font-weight: 600;
   }
   .nav-tab .count-badge {
     display: inline-block;
-    background: var(--surface2);
-    border-radius: 10px;
-    padding: 1px 7px;
-    font-size: 0.72rem;
-    margin-left: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 0.7rem;
     color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
   }
 
   /* ── CONTROLS BAR ── */
   .controls-bar {
     display: flex;
     flex-direction: column;
-    align-items: stretch;
     gap: 12px;
-    width: auto;
-    margin: 0;
-    padding: 16px 18px;
-    background: rgba(14,19,27,.94);
-    border: 1px solid rgba(38,50,70,.82);
-    border-radius: 18px;
-    box-shadow: 0 8px 24px rgba(0,0,0,.10);
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
     grid-column: 1;
     grid-row: 3;
     align-self: start;
-    margin-top: 0;
+    margin-left: 20px;
   }
   .controls-row {
     display: flex;
     flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-  }
-  .controls-secondary-row {
-    gap: 10px;
+    gap: 8px;
   }
   .search-box {
-    flex: 1;
-    min-width: 200px;
-    max-width: none;
-    background: var(--surface2);
+    width: 100%;
+    background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 8px 14px;
+    border-radius: 6px;
+    padding: 7px 10px;
     color: var(--text);
-    font-size: 0.85rem;
-    font-family: 'Inter', sans-serif;
+    font-size: 0.8rem;
+    font-family: inherit;
     outline: none;
-    transition: border-color .2s, box-shadow .2s;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    transition: border-color .15s ease;
   }
   .search-box:focus {
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(124,156,255,0.12);
   }
-  .search-box:focus { border-color: var(--accent); }
   .search-box::placeholder { color: var(--muted); }
 
   .controls-label {
     color: var(--muted);
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     text-transform: uppercase;
-    letter-spacing: .12em;
+    letter-spacing: .08em;
     font-family: 'JetBrains Mono', monospace;
-    margin-right: 2px;
+    margin-bottom: 2px;
   }
 
   .controls-hint {
     color: var(--muted);
-    font-size: 0.78rem;
-    margin-left: 0;
-    white-space: normal;
+    font-size: 0.72rem;
+    line-height: 1.3;
   }
 
   .filter-btn {
-    background: var(--surface2);
+    background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 7px 14px;
+    border-radius: 6px;
+    padding: 6px 12px;
     color: var(--muted);
-    font-size: 0.82rem;
+    font-size: 0.78rem;
     cursor: pointer;
-    transition: all .2s;
-    font-family: 'Inter', sans-serif;
+    transition: all .15s ease;
+    font-family: inherit;
+    text-align: center;
   }
-  .filter-btn:hover, .filter-btn.active { border-color: var(--accent); color: var(--text); background: rgba(124,156,255,.10); }
-  .filter-btn.easy.active { border-color: var(--easy); color: var(--easy); background: rgba(110,231,200,.10); }
-  .filter-btn.medium.active { border-color: var(--medium); color: var(--medium); background: rgba(242,198,109,.10); }
-  .filter-btn.hard.active { border-color: var(--hard); color: var(--hard); background: rgba(243,138,168,.10); }
+  .filter-btn:hover {
+    color: var(--text);
+    border-color: var(--border-hover);
+  }
+  .filter-btn.active {
+    background: var(--surface-active);
+    color: var(--text);
+    border-color: var(--muted);
+  }
+  .filter-btn.easy.active { border-color: var(--easy); color: var(--easy); background: var(--easy-bg); }
+  .filter-btn.medium.active { border-color: var(--medium); color: var(--medium); background: var(--medium-bg); }
+  .filter-btn.hard.active { border-color: var(--hard); color: var(--hard); background: var(--hard-bg); }
 
-  .spacer { flex: 1; }
+  .spacer { display: none; }
 
   .reset-btn {
     background: transparent;
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 7px 14px;
-    color: var(--muted);
-    font-size: 0.82rem;
+    border-radius: 6px;
+    padding: 6px 12px;
+    color: var(--hard);
+    font-size: 0.78rem;
     cursor: pointer;
-    transition: all .2s;
-    font-family: 'Inter', sans-serif;
+    transition: all .15s ease;
+    font-family: inherit;
   }
-  .reset-btn:hover { border-color: var(--hard); color: var(--hard); background: rgba(243,138,168,.06); }
+  .reset-btn:hover { 
+    background: var(--hard-bg);
+    border-color: var(--hard-border);
+  }
 
   .sync-panel {
     display: flex;
     flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    margin-left: 0;
-    padding-left: 0;
-    border-left: 0;
+    gap: 8px;
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
   }
   .sync-input {
-    background: rgba(20,26,36,.96);
+    background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 7px 12px;
+    border-radius: 6px;
+    padding: 7px 10px;
     color: var(--text);
-    font-size: 0.8rem;
-    font-family: 'Inter', sans-serif;
-    min-width: 0;
-    width: 100%;
+    font-size: 0.75rem;
+    font-family: inherit;
     outline: none;
+    width: 100%;
   }
   .sync-input:focus {
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(124,156,255,.10);
   }
   .sync-btn {
-    background: linear-gradient(135deg, rgba(124,156,255,.16), rgba(90,211,255,.14));
-    border: 1px solid rgba(124,156,255,.32);
-    border-radius: 8px;
-    padding: 7px 14px;
-    color: var(--text);
-    font-size: 0.82rem;
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 7px 12px;
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 500;
     cursor: pointer;
-    font-family: 'Inter', sans-serif;
-    transition: all .2s;
+    font-family: inherit;
+    transition: all .15s ease;
   }
-  .sync-btn:hover { border-color: var(--accent2); background: rgba(124,156,255,.12); }
+  .sync-btn:hover { 
+    background: #2563eb; 
+    border-color: #2563eb;
+  }
   .sync-btn:disabled {
-    opacity: .65;
-    cursor: wait;
+    opacity: .6;
+    cursor: not-allowed;
   }
   .sync-toggle {
-    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    font-size: 0.78rem;
+    gap: 8px;
+    font-size: 0.75rem;
     color: var(--text);
-    user-select: none;
-    white-space: nowrap;
     cursor: pointer;
-    justify-content: flex-start;
+    user-select: none;
   }
   .sync-toggle input {
     position: absolute;
@@ -318,203 +332,164 @@
     pointer-events: none;
   }
   .toggle-track {
-    width: 42px;
-    height: 24px;
-    border-radius: 999px;
-    background: rgba(20,26,36,.96);
+    width: 32px;
+    height: 18px;
+    border-radius: 99px;
+    background: var(--bg);
     border: 1px solid var(--border);
-    padding: 2px;
-    display: inline-flex;
-    align-items: center;
-    transition: all .2s;
-    flex-shrink: 0;
+    position: relative;
+    display: inline-block;
+    transition: all .15s ease;
   }
   .toggle-track::after {
     content: '';
-    width: 18px;
-    height: 18px;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
-    background: linear-gradient(180deg, #f8fafc, #cbd5e1);
-    box-shadow: 0 1px 6px rgba(0,0,0,.35);
-    transform: translateX(0);
-    transition: transform .2s, background .2s;
+    background: var(--muted);
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: transform .15s ease, background-color .15s ease;
   }
   .sync-toggle input:checked + .toggle-track {
-    background: rgba(124,156,255,.16);
-    border-color: rgba(124,156,255,.38);
+    background: var(--accent-muted);
+    border-color: var(--accent);
   }
   .sync-toggle input:checked + .toggle-track::after {
-    transform: translateX(18px);
-    background: linear-gradient(180deg, #7c9cff, #5ad3ff);
+    transform: translateX(14px);
+    background: var(--accent);
   }
   .sync-status {
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     color: var(--muted);
     font-family: 'JetBrains Mono', monospace;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    background: rgba(20,26,36,.9);
-    border: 1px solid rgba(38,50,70,.85);
-    border-radius: 999px;
-    padding: 6px 10px;
-    width: 100%;
-    text-align: center;
     line-height: 1.35;
+    word-break: break-all;
   }
-  .sync-status.ok { color: var(--accent2); }
+  .sync-status.ok { color: var(--easy); }
   .sync-status.error { color: var(--hard); }
 
   /* ── MAIN LAYOUT ── */
   .main-content {
-    width: auto;
-    padding: 0;
-    margin: 0;
     grid-column: 2;
     grid-row: 3;
+    padding-right: 24px;
   }
 
   .hero-panel {
-    width: auto;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: 1.8fr 1fr;
-    gap: 18px;
-    align-items: center;
     grid-column: 2;
     grid-row: 2;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding-right: 24px;
   }
   .hero-card {
-    background: linear-gradient(180deg, rgba(18,24,34,.96), rgba(14,18,26,.94));
-    border: 1px solid rgba(38,50,70,.95);
-    border-radius: 18px;
-    padding: 22px 24px;
-    box-shadow: 0 16px 40px rgba(0,0,0,.18);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
   }
   .hero-kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 5px 10px;
-    border-radius: 999px;
-    background: rgba(124,156,255,.08);
-    border: 1px solid rgba(124,156,255,.20);
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--accent-muted);
+    border: 1px solid var(--accent-border);
     color: var(--accent);
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-family: 'JetBrains Mono', monospace;
     text-transform: uppercase;
-    letter-spacing: .08em;
-    margin-bottom: 14px;
+    letter-spacing: .05em;
+    margin-bottom: 12px;
   }
   .hero-title {
-    font-size: clamp(1.5rem, 2.3vw, 2.2rem);
-    line-height: 1.15;
-    margin-bottom: 10px;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
   }
   .hero-title span {
     color: var(--accent);
   }
   .hero-copy {
     color: var(--muted);
-    max-width: 64ch;
-    margin-bottom: 18px;
-    font-size: 0.95rem;
+    max-width: 72ch;
+    margin-bottom: 16px;
+    font-size: 0.85rem;
+    line-height: 1.5;
   }
   .hero-pills {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
   }
   .hero-pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    border-radius: 999px;
-    background: rgba(20,26,36,.95);
-    border: 1px solid rgba(38,50,70,.9);
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
     color: var(--text);
-    font-size: 0.8rem;
+    font-size: 0.75rem;
   }
   .hero-pill b { color: var(--accent); }
+  
+  /* Hide hero-side to simplify layout and reduce visual clutter */
   .hero-side {
-    display: grid;
-    gap: 12px;
-  }
-  .hero-metric {
-    background: rgba(18,24,34,.96);
-    border: 1px solid rgba(38,50,70,.9);
-    border-radius: 16px;
-    padding: 16px 18px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    box-shadow: 0 10px 28px rgba(0,0,0,.14);
-  }
-  .hero-metric .label {
-    color: var(--muted);
-    font-size: 0.78rem;
-    text-transform: uppercase;
-    letter-spacing: .08em;
-    font-family: 'JetBrains Mono', monospace;
-  }
-  .hero-metric .value {
-    font-size: 1.2rem;
-    font-weight: 700;
-    color: var(--accent);
-  }
-  .hero-metric .sub {
-    color: var(--muted);
-    font-size: 0.78rem;
+    display: none;
   }
 
+  /* ── CURATED SHEETS & OVERVIEW CARDS ── */
   .sheet-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: 14px;
-    margin-bottom: 20px;
+    margin-bottom: 24px;
   }
   .sheet-card {
-    background: linear-gradient(180deg, rgba(18,24,34,.96), rgba(14,18,26,.96));
-    border: 1px solid rgba(38,50,70,.9);
-    border-radius: 16px;
-    padding: 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
     cursor: pointer;
-    transition: transform .2s, border-color .2s, box-shadow .2s;
-    box-shadow: 0 10px 26px rgba(0,0,0,.10);
+    transition: border-color .15s ease, background-color .15s ease;
   }
   .sheet-card:hover {
-    transform: translateY(-2px);
-    border-color: rgba(124,156,255,.5);
-    box-shadow: 0 16px 32px rgba(0,0,0,.16);
+    border-color: var(--border-hover);
+    background: var(--surface-hover);
   }
   .sheet-card.active {
-    border-color: rgba(124,156,255,.7);
-    background: rgba(124,156,255,.07);
+    border-color: var(--accent);
+    background: var(--accent-muted);
   }
   .sheet-card .kicker {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     color: var(--muted);
     text-transform: uppercase;
-    letter-spacing: .08em;
+    letter-spacing: .05em;
     font-family: 'JetBrains Mono', monospace;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
   .sheet-card h3 {
-    font-size: 1rem;
-    margin-bottom: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 6px;
   }
   .sheet-card p {
     color: var(--muted);
-    font-size: 0.84rem;
+    font-size: 0.8rem;
     margin-bottom: 12px;
+    line-height: 1.4;
   }
   .sheet-card .meta {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     color: var(--muted);
   }
   .sheet-card .meta b {
@@ -524,432 +499,266 @@
   /* ── PATTERN OVERVIEW GRID ── */
   .overview-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 16px;
-    margin-bottom: 28px;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
   }
   .pattern-card {
-    background: linear-gradient(180deg, rgba(18,24,34,.95), rgba(14,18,26,.95));
+    background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 18px;
+    border-radius: 8px;
+    padding: 14px;
     cursor: pointer;
-    transition: all .2s;
+    transition: all .15s ease;
     position: relative;
-    overflow: hidden;
-    box-shadow: 0 10px 26px rgba(0,0,0,.10);
   }
   .pattern-card:hover {
-    box-shadow: 0 16px 34px rgba(0,0,0,.16);
-    transform: translateY(-3px);
+    border-color: var(--border-hover);
+    background: var(--surface-hover);
   }
-  .pattern-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: var(--accent);
-    border-radius: 12px 12px 0 0;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform .3s;
+  .pattern-card.active {
+    border-color: var(--accent);
+    background: var(--accent-muted);
   }
-  .pattern-card:hover::before, .pattern-card.active::before { transform: scaleX(1); }
-  .pattern-card:hover { border-color: var(--accent); background: var(--surface2); }
-  .pattern-card.active { border-color: var(--accent); background: rgba(124,156,255,.08); }
-
   .pc-num {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     color: var(--muted);
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
   .pc-name {
-    font-size: 0.88rem;
+    font-size: 0.82rem;
     font-weight: 600;
-    margin-bottom: 10px;
-    line-height: 1.3;
+    margin-bottom: 8px;
+    line-height: 1.25;
   }
   .pc-progress {
-    height: 4px;
-    background: var(--border);
-    border-radius: 4px;
+    height: 3px;
+    background: var(--border-hover);
+    border-radius: 2px;
     overflow: hidden;
     margin-bottom: 6px;
   }
   .pc-progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, var(--accent), var(--accent2));
-    border-radius: 4px;
-    transition: width .4s ease;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width .3s ease;
   }
   .pc-stats {
     display: flex;
     justify-content: space-between;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     color: var(--muted);
   }
-  .pc-stats .done { color: var(--accent2); font-weight: 600; }
+  .pc-stats .done { color: var(--text); font-weight: 600; }
 
   /* ── PROBLEM TABLE ── */
   .section-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
   }
   .section-title {
-    font-size: 1.15rem;
-    font-weight: 700;
+    font-size: 1rem;
+    font-weight: 600;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
   }
   .section-title .tag {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.72rem;
-    background: rgba(94,140,106,.15);
-    color: var(--accent);
-    border: 1px solid rgba(94,140,106,.3);
-    padding: 3px 9px;
-    border-radius: 6px;
+    font-size: 0.7rem;
+    background: var(--surface-hover);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 4px;
   }
 
   .problem-table {
-    background: linear-gradient(180deg, rgba(18,24,34,.95), rgba(14,18,26,.95));
+    background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 16px;
+    border-radius: 8px;
     overflow: hidden;
-    margin-bottom: 28px;
-    box-shadow: 0 10px 26px rgba(0,0,0,.10);
+    margin-bottom: 24px;
   }
   .table-head {
     display: grid;
-    grid-template-columns: 44px 1fr 100px 90px 140px 80px;
-    gap: 0;
-    padding: 11px 16px;
-    background: var(--surface2);
+    grid-template-columns: 40px 1fr 90px 90px 130px 60px;
+    padding: 8px 16px;
+    background: var(--surface-hover);
     border-bottom: 1px solid var(--border);
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     font-weight: 600;
     color: var(--muted);
     text-transform: uppercase;
-    letter-spacing: .5px;
+    letter-spacing: .05em;
   }
   .problem-row {
     display: grid;
-    grid-template-columns: 44px 1fr 100px 90px 140px 80px;
-    gap: 0;
-    padding: 11px 16px;
+    grid-template-columns: 40px 1fr 90px 90px 130px 60px;
+    padding: 10px 16px;
     border-bottom: 1px solid var(--border);
     align-items: center;
-    transition: background .15s;
+    transition: background-color .1s ease;
     cursor: pointer;
   }
   .problem-row:last-child { border-bottom: none; }
-  .problem-row:hover { background: var(--surface2); }
-  .problem-row.solved { background: rgba(92,184,92,.03); }
-  .problem-row.solved:hover { background: rgba(92,184,92,.06); }
+  .problem-row:hover { background: var(--surface-hover); }
+  .problem-row.solved { background: rgba(16, 185, 129, 0.015); }
+  .problem-row.solved:hover { background: rgba(16, 185, 129, 0.03); }
 
   .check-circle {
-    width: 22px; height: 22px;
+    width: 18px; 
+    height: 18px;
     border-radius: 50%;
-    border: 2px solid var(--border);
-    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid var(--border-hover);
+    display: flex; 
+    align-items: center; 
+    justify-content: center;
     cursor: pointer;
-    transition: all .2s;
+    transition: all .15s ease;
     flex-shrink: 0;
-    font-size: 12px;
+    font-size: 10px;
+    color: transparent;
   }
-  .check-circle:hover { border-color: var(--accent2); }
+  .check-circle:hover { border-color: var(--accent); }
   .problem-row.solved .check-circle {
-    border-color: var(--accent2);
-    background: var(--accent2);
+    border-color: var(--easy);
+    background: var(--easy);
     color: var(--bg);
   }
 
   .prob-name {
-    font-size: 0.87rem;
+    font-size: 0.82rem;
     font-weight: 500;
     color: var(--text);
     display: flex;
     align-items: center;
     gap: 8px;
   }
-  .problem-row.solved .prob-name { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(154,145,135,.5); }
+  .problem-row.solved .prob-name { 
+    color: var(--muted); 
+    text-decoration: line-through; 
+    text-decoration-color: rgba(161, 161, 170, 0.3); 
+  }
 
   .prob-link {
-    font-size: 0.72rem;
-    padding: 2px 8px;
-    border-radius: 5px;
-    background: var(--surface2);
+    font-size: 0.7rem;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--bg);
     border: 1px solid var(--border);
     color: var(--muted);
     text-decoration: none;
-    transition: all .2s;
+    transition: all .15s ease;
     white-space: nowrap;
     font-family: 'JetBrains Mono', monospace;
+    width: fit-content;
   }
-  .prob-link:hover { border-color: var(--accent); color: var(--accent); }
-  .prob-link.lc { }
-  .prob-link.gfg { border-color: rgba(92,184,92,.2); color: rgba(92,184,92,.7); }
-  .prob-link.gfg:hover { border-color: var(--easy); color: var(--easy); }
+  .prob-link:hover { border-color: var(--accent); color: var(--text); }
+  .prob-link.gfg { border-color: var(--easy-border); color: var(--easy); }
+  .prob-link.gfg:hover { background: var(--easy-bg); color: var(--easy); }
 
   .diff-badge {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 600;
     font-family: 'JetBrains Mono', monospace;
-    padding: 2px 9px;
-    border-radius: 5px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    text-align: center;
+    width: fit-content;
   }
-  .diff-badge.Easy { color: var(--easy); background: rgba(92,184,92,.1); border: 1px solid rgba(92,184,92,.25); }
-  .diff-badge.Medium { color: var(--medium); background: rgba(212,163,115,.1); border: 1px solid rgba(212,163,115,.25); }
-  .diff-badge.Hard { color: var(--hard); background: rgba(201,123,123,.1); border: 1px solid rgba(201,123,123,.25); }
+  .diff-badge.Easy { color: var(--easy); background: var(--easy-bg); border: 1px solid var(--easy-border); }
+  .diff-badge.Medium { color: var(--medium); background: var(--medium-bg); border: 1px solid var(--medium-border); }
+  .diff-badge.Hard { color: var(--hard); background: var(--hard-bg); border: 1px solid var(--hard-border); }
 
   .pattern-tag {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     color: var(--muted);
-    background: var(--surface2);
+    background: var(--bg);
     border: 1px solid var(--border);
-    padding: 2px 8px;
-    border-radius: 5px;
+    padding: 1px 6px;
+    border-radius: 4px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     font-family: 'JetBrains Mono', monospace;
+    width: fit-content;
   }
 
   .freq-stars {
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     color: var(--accent3);
     letter-spacing: -1px;
   }
 
   /* ── PRATYUSH SECTION ── */
   .pratyush-hero {
-    background: linear-gradient(135deg, rgba(18,24,34,.95) 0%, rgba(14,18,26,.95) 100%);
+    background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 24px 26px;
-    margin-bottom: 28px;
-    position: relative;
-    overflow: hidden;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 24px;
   }
-  .pratyush-hero::after {
-    content: 'पढ़ो';
-    position: absolute;
-    right: 28px; top: 50%;
-    transform: translateY(-50%);
-    font-size: 5rem;
-    opacity: 0.04;
-    font-weight: 900;
-  }
-  .pratyush-hero h2 { font-size: 1.4rem; font-weight: 700; margin-bottom: 6px; }
-  .pratyush-hero p { color: var(--muted); font-size: 0.88rem; line-height: 1.6; max-width: 600px; }
+  .pratyush-hero h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 6px; }
+  .pratyush-hero p { color: var(--muted); font-size: 0.82rem; line-height: 1.5; }
   .pratyush-playlist-link {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    margin-top: 14px;
-    background: rgba(94,140,106,.15);
-    border: 1px solid rgba(94,140,106,.35);
-    padding: 8px 16px;
-    border-radius: 8px;
-    color: var(--accent);
+    gap: 6px;
+    margin-top: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    color: var(--text);
     text-decoration: none;
-    font-size: 0.84rem;
-    font-weight: 600;
-    transition: all .2s;
+    font-size: 0.78rem;
+    font-weight: 500;
+    transition: all .15s ease;
   }
-  .pratyush-playlist-link:hover { background: rgba(124,106,245,.25); }
+  .pratyush-playlist-link:hover { 
+    border-color: var(--accent); 
+    background: var(--surface-hover); 
+  }
 
   /* ── EMPTY STATE ── */
   .empty-state {
     text-align: center;
-    padding: 60px 20px;
+    padding: 48px 16px;
     color: var(--muted);
   }
-  .empty-state .icon { font-size: 3rem; margin-bottom: 12px; opacity: .4; }
-
-  /* ── VIEW TOGGLE ── */
-  .view-toggle { display: flex; gap: 6px; }
-  .view-btn {
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 6px 10px;
-    cursor: pointer;
-    color: var(--muted);
-    font-size: 0.8rem;
-    transition: all .2s;
-  }
-  .view-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(94,140,106,.1); }
-
-  /* ── SCROLLBAR ── */
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: var(--bg); }
-  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
-
-  /* ── RESPONSIVE ── */
-  @media (max-width: 1100px) {
-    body {
-      display: block;
-      padding: 14px 0 28px;
-    }
-    header,
-    .hero-panel,
-    .nav-tabs,
-    .controls-bar,
-    .main-content {
-      width: min(1380px, calc(100% - 28px));
-      margin-left: auto;
-      margin-right: auto;
-    }
-    header {
-      top: 14px;
-      margin-bottom: 14px;
-    }
-    .hero-panel {
-      grid-template-columns: 1.8fr 1fr;
-      margin-bottom: 14px;
-    }
-    .nav-tabs {
-      grid-column: auto;
-      grid-row: auto;
-      position: static;
-      flex-direction: row;
-      align-items: center;
-      overflow-x: auto;
-      padding: 0 18px;
-    }
-    .nav-tab {
-      border-left: none;
-      border-bottom: 2px solid transparent;
-      white-space: nowrap;
-      border-radius: 0;
-    }
-    .nav-tab:hover { background: transparent; }
-    .nav-tab.active {
-      background: transparent;
-      border-left-color: transparent;
-      border-bottom-color: transparent;
-    }
-    .nav-tab.active::after {
-      content: '';
-      position: absolute;
-      left: 16px;
-      right: 16px;
-      bottom: 0;
-      height: 2px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--accent), var(--accent2));
-    }
-    .controls-bar {
-      grid-column: auto;
-      grid-row: auto;
-      position: static;
-    }
-    .controls-row {
-      flex-direction: row;
-      align-items: center;
-    }
-    .controls-secondary-row {
-      flex-direction: column;
-      align-items: stretch;
-    }
-    .sync-panel {
-      flex-direction: row;
-      align-items: center;
-    }
-    .sync-input {
-      width: auto;
-      min-width: 220px;
-    }
-    .main-content {
-      grid-column: auto;
-      grid-row: auto;
-    }
-  }
-
-  @media (max-width: 900px) {
-    .table-head, .problem-row { grid-template-columns: 44px 1fr 80px 80px; }
-    .table-head > *:nth-child(5), .problem-row > *:nth-child(5),
-    .table-head > *:nth-child(6), .problem-row > *:nth-child(6) { display: none; }
-    header { padding: 12px 16px; }
-    .hero-panel {
-      grid-template-columns: 1fr;
-      padding: 16px;
-      gap: 12px;
-    }
-    .hero-card { padding: 20px; }
-    .hero-metric { padding: 14px 16px; }
-    .main-content { padding: 16px; }
-    .nav-tabs { padding: 0 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    .nav-tabs::-webkit-scrollbar { display: none; }
-    .controls-bar { padding: 12px 16px; gap: 10px; }
-    .controls-secondary-row { flex-direction: column; align-items: flex-start; }
-    .controls-hint { display: none; }
-    .sync-panel { margin-left: 0; padding-left: 0; border-left: 0; width: 100%; }
-    .sync-input { min-width: 0; flex: 1; }
-    .pratyush-hero { padding: 20px; }
-    .pratyush-hero h2 { font-size: 1.15rem; }
-  }
-  @media (max-width: 640px) {
-    header {
-      flex-wrap: wrap;
-      gap: 10px;
-      padding: 12px 14px;
-    }
-    .logo { font-size: 1rem; }
-    .header-stats { width: 100%; justify-content: flex-start; flex-wrap: wrap; gap: 6px; }
-    .stat-pill { padding: 6px 10px; font-size: 0.72rem; }
-    .main-content { padding: 14px 12px; }
-    .hero-panel { padding: 12px; margin-top: 12px; }
-    .hero-title { font-size: 1.4rem; }
-    .hero-copy { font-size: 0.88rem; }
-    .hero-pills { gap: 8px; }
-    .hero-pill { font-size: 0.74rem; padding: 7px 10px; }
-    .global-stats { gap: 8px; }
-    .nav-tab { padding: 10px 14px; font-size: 0.82rem; }
-    .search-box { font-size: 0.85rem; padding: 9px 12px; }
-    .filter-btn { padding: 6px 10px; font-size: 0.75rem; }
-    .controls-bar { align-items: stretch; }
-    .controls-row { gap: 8px; }
-    .controls-label { display: none; }
-    .sync-status { width: 100%; }
-    .table-head, .problem-row { grid-template-columns: 36px 1fr 64px; }
-    .table-head > *:nth-child(4), .problem-row > *:nth-child(4) { display: none; }
-    .problem-row { padding: 10px 12px; gap: 8px; }
-    .problem-row .title { font-size: 0.86rem; }
-    .pattern-card { padding: 14px; }
-    .section-title { font-size: 1rem; }
-    .toast { bottom: 16px; right: 16px; left: 16px; text-align: center; }
-  }
+  .empty-state .icon { font-size: 2rem; margin-bottom: 8px; opacity: .4; }
+  .empty-state p { font-size: 0.82rem; }
 
   /* ── TOAST ── */
   .toast {
     position: fixed;
-    bottom: 28px; right: 28px;
-    background: var(--surface2);
+    bottom: 20px; 
+    right: 20px;
+    background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px 18px;
-    font-size: 0.84rem;
+    border-radius: 6px;
+    padding: 10px 16px;
+    font-size: 0.8rem;
     color: var(--text);
     opacity: 0;
-    transform: translateY(12px);
-    transition: all .3s;
+    transform: translateY(8px);
+    transition: all .2s ease;
     z-index: 999;
     pointer-events: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   }
   .toast.show { opacity: 1; transform: translateY(0); }
 
   .hidden { display: none !important; }
 
-  /* review badge */
   .review-dot {
-    width: 7px; height: 7px;
+    width: 6px; 
+    height: 6px;
     border-radius: 50%;
     background: var(--accent3);
     flex-shrink: 0;
@@ -957,138 +766,2652 @@
 
   .starred {
     cursor: pointer;
-    font-size: 1rem;
-    opacity: .3;
-    transition: opacity .2s;
+    font-size: 0.95rem;
+    opacity: .25;
+    transition: opacity .15s ease;
     user-select: none;
+    text-align: center;
   }
   .starred:hover { opacity: .7; }
   .starred.on { opacity: 1; color: var(--accent3); }
 
   /* mini progress bar top */
   .global-progress-bar {
-    height: 3px;
+    height: 2px;
     background: var(--border);
     position: relative;
     overflow: hidden;
+    grid-column: 1 / -1;
   }
   .global-progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, var(--accent) 0%, var(--accent2) 100%);
-    transition: width .5s ease;
+    background: var(--accent);
+    transition: width .4s ease;
   }
 
   .pratyush-section-header {
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--accent2);
-    margin: 24px 0 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+    margin: 20px 0 10px;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding-bottom: 8px;
+    justify-content: space-between;
+    padding-bottom: 6px;
     border-bottom: 1px solid var(--border);
   }
 
   .note-chip {
-    font-size: 0.72rem;
-    background: rgba(201,166,107,.1);
-    border: 1px solid rgba(201,166,107,.25);
-    color: var(--accent3);
-    padding: 2px 8px;
-    border-radius: 5px;
+    font-size: 0.7rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--medium);
+    padding: 1px 6px;
+    border-radius: 4px;
     font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── RESPONSIVE OVERRIDES ── */
+  @media (max-width: 1100px) {
+    .app-layout {
+      display: flex;
+      flex-direction: column;
+      padding: 0 0 40px;
+    }
+    header {
+      position: static;
+    }
+    .nav-tabs,
+    .controls-bar,
+    .hero-panel,
+    .main-content {
+      width: calc(100% - 32px);
+      margin-left: 16px;
+      margin-right: 16px;
+    }
+    .nav-tabs {
+      flex-direction: row;
+      overflow-x: auto;
+      white-space: nowrap;
+      gap: 4px;
+    }
+    .nav-tab {
+      display: inline-flex;
+      gap: 8px;
+    }
+    .controls-bar {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .controls-row {
+      flex-direction: row;
+      flex-wrap: wrap;
+      width: 100%;
+      align-items: center;
+      gap: 10px;
+    }
+    .search-box {
+      width: auto;
+      flex: 1;
+      min-width: 200px;
+    }
+    .sync-panel {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      width: 100%;
+      gap: 10px;
+      border-top: none;
+      padding-top: 0;
+      margin-top: 0;
+    }
+    .sync-input {
+      width: auto;
+      flex: 1;
+      min-width: 200px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .table-head, .problem-row { 
+      grid-template-columns: 36px 1fr 70px 90px; 
+    }
+    .table-head > *:nth-child(5), .problem-row > *:nth-child(5),
+    .table-head > *:nth-child(6), .problem-row > *:nth-child(6) { 
+      display: none; 
+    }
+  }  /* ── GATEKEEPER LANDING PAGE ── */
+  .gatekeeper {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: #050507;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    font-family: 'JetBrains Mono', monospace;
+    perspective: 1000px;
+    transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  
+  .gatekeeper.fade-out {
+    opacity: 0;
+    transform: scale(1.08) translateZ(40px);
+    pointer-events: none;
+  }
+  
+  .bg-grid {
+    position: absolute;
+    inset: -100px;
+    background-image: 
+      linear-gradient(rgba(39, 39, 42, 0.25) 1px, transparent 1px), 
+      linear-gradient(90deg, rgba(39, 39, 42, 0.25) 1px, transparent 1px);
+    background-size: 50px 50px;
+    background-position: center;
+    pointer-events: none;
+    z-index: -1;
+    transform: translate3d(0,0,0);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  
+  .terminal-box {
+    width: min(600px, 92%);
+    background: #09090b;
+    border: 1px solid rgba(59, 130, 246, 0.15);
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 30px 70px rgba(0,0,0,0.7), 0 0 50px rgba(59, 130, 246, 0.03);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(20px);
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .terminal-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.45), transparent);
+    z-index: 3;
+  }
+
+  /* Scanline / CRT overlay */
+  .terminal-box::after {
+    content: " ";
+    display: block;
+    position: absolute;
+    top: 0; left: 0; bottom: 0; right: 0;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.02));
+    background-size: 100% 3px, 3px 100%;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0.45;
+  }
+  
+  .terminal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+  }
+  
+  .terminal-dots {
+    display: flex;
+    gap: 6px;
+  }
+  
+  .terminal-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+  .terminal-dot.r { background: #ef4444; }
+  .terminal-dot.y { background: #f59e0b; }
+  .terminal-dot.g { background: #10b981; }
+  
+  .terminal-title {
+    color: var(--muted);
+    font-size: 0.72rem;
+  }
+  
+  .terminal-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 180px;
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+  
+  .terminal-line {
+    color: var(--muted);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .terminal-line.printed {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  
+  .terminal-line.success { color: var(--easy); }
+  .terminal-line.warning { color: var(--medium); }
+  .terminal-line.info { color: var(--accent); }
+  
+  /* Blinking terminal cursor */
+  .terminal-cursor {
+    display: inline-block;
+    width: 8px;
+    height: 14px;
+    background-color: var(--accent);
+    margin-left: 4px;
+    animation: blink 1s step-end infinite;
+    vertical-align: middle;
+  }
+  @keyframes blink {
+    from, to { background-color: transparent }
+    50% { background-color: var(--accent) }
+  }
+  
+  .launch-btn {
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    color: #ffffff;
+    border-radius: 6px;
+    padding: 11px 24px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.25s ease;
+    opacity: 0;
+    transform: translateY(8px);
+    margin-top: 10px;
+    display: block;
+    width: 100%;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .launch-btn.show {
+    opacity: 1;
+    transform: translateY(0);
+    animation: pulseBorder 2s infinite;
+  }
+  .launch-btn:hover {
+    background: #2563eb;
+    border-color: #2563eb;
+    box-shadow: 0 0 16px rgba(59, 130, 246, 0.35);
+  }
+  
+  @keyframes pulseBorder {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); }
+    50% { box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1); }
+  }
+  #gatekeeperCanvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: -1;
+  }
+  /* ── FUTURISTIC HUD & GLASSMORPHISM OVERRIDES ── */
+  .nav-tabs, .controls-bar, .hero-card, .problem-table, .pattern-card, .sheet-card, .pratyush-hero {
+    background: rgba(14, 14, 18, 0.65) !important;
+    backdrop-filter: blur(14px) saturate(120%);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+    border: 1px solid rgba(255, 255, 255, 0.035) !important;
+  }
+
+  /* Sci-fi HUD viewport brackets */
+  .hero-card, .problem-table, .pratyush-hero {
+    position: relative;
+  }
+  .hero-card::before, .problem-table::before, .pratyush-hero::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 6px; height: 6px;
+    border-top: 1.5px solid var(--accent);
+    border-left: 1.5px solid var(--accent);
+    border-radius: 2px 0 0 0;
+    pointer-events: none;
+  }
+  .hero-card::after, .problem-table::after, .pratyush-hero::after {
+    content: '';
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 6px; height: 6px;
+    border-bottom: 1.5px solid var(--accent);
+    border-right: 1.5px solid var(--accent);
+    border-radius: 0 0 2px 0;
+    pointer-events: none;
+  }
+
+  /* Pulsing futuristic progress bars */
+  @keyframes progressGlow {
+    0% { background-position: 0 0; }
+    100% { background-position: 40px 0; }
+  }
+  .pc-progress-fill, .global-progress-fill {
+    background-image: linear-gradient(
+      90deg, 
+      rgba(255,255,255,0.12) 25%, 
+      transparent 25%, 
+      transparent 50%, 
+      rgba(255,255,255,0.12) 50%, 
+      rgba(255,255,255,0.12) 75%, 
+      transparent 75%, 
+      transparent
+    );
+    background-size: 20px 20px;
+    animation: progressGlow 1.5s linear infinite;
+  }
+
+  /* Monospace sensor outputs for stats */
+  .stat-pill {
+    font-family: 'JetBrains Mono', monospace;
+    background: rgba(9, 9, 11, 0.7) !important;
+    border: 1px solid rgba(255, 255, 255, 0.03) !important;
+    border-radius: 4px !important;
+    padding: 3px 8px !important;
+    font-size: 0.72rem !important;
+  }
+  .stat-pill::before {
+    content: '[';
+    color: var(--muted);
+    margin-right: 2px;
+  }
+  .stat-pill::after {
+    content: ']';
+    color: var(--muted);
+    margin-left: 2px;
+  }
+
+  .nav-tab.active {
+    border-left: 2px solid var(--accent);
+  }
+  /* ── SIDEBAR & HEADER GRID SYSTEM ── */
+  .sidebar {
+    background: rgba(14, 14, 18, 0.95);
+    border-right: 1px solid var(--border);
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 24px 16px;
+    z-index: 10;
+  }
+  
+  .sidebar .logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 24px;
+    padding-left: 12px;
+    letter-spacing: -0.5px;
+  }
+  .sidebar .logo span {
+    color: var(--accent);
+  }
+  
+  .sidebar .nav-tabs {
+    border: none;
+    background: transparent;
+    padding: 0;
+    margin: 0 0 24px 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  
+  .sidebar-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: auto;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+  
+  .sync-header {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    margin-bottom: 8px;
+    padding-left: 4px;
+  }
+  
+  .sync-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  
+  .sync-actions .sync-btn {
+    flex: 1;
+    padding: 6px 12px;
+    font-size: 0.75rem;
+  }
+  
+  .sync-actions .sync-toggle {
+    margin-left: 4px;
+  }
+  
+  .content-wrapper {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  
+  .top-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 32px;
+    background: rgba(9, 9, 11, 0.4);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  
+  .search-wrapper {
+    flex: 0 1 360px;
+  }
+  
+  .search-box {
+    width: 100%;
+    background: rgba(9, 9, 11, 0.6) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 6px !important;
+    padding: 8px 12px 8px 36px !important;
+    color: var(--text) !important;
+    font-size: 0.82rem !important;
+    outline: none !important;
+    transition: all 0.15s ease !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%238e8e93' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 12px center;
+    background-size: 14px;
+  }
+  .search-box:focus {
+    border-color: var(--accent) !important;
+    background-color: rgba(9, 9, 11, 0.9) !important;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15) !important;
+  }
+  
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  
+  .difficulty-filters {
+    display: flex;
+    gap: 6px;
+    border-right: 1px solid var(--border);
+    padding-right: 20px;
+  }
+  
+  .global-stats {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  
+  .stat-pill.highlight {
+    border-color: var(--accent-border) !important;
+    background: var(--accent-muted) !important;
+  }
+  .stat-pill.highlight .num {
+    color: var(--accent) !important;
+  }
+  
+  .global-progress-bar {
+    grid-column: auto !important;
+    width: 100%;
+  }
+  
+  .main-content {
+    grid-column: auto !important;
+    grid-row: auto !important;
+    padding: 32px !important;
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  /* ── DASHBOARD BANNER & METRICS ── */
+  .dashboard-banner {
+    background: linear-gradient(90deg, rgba(14, 14, 18, 0.65), rgba(9, 9, 11, 0.4));
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .dashboard-banner::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--accent);
+  }
+  .dashboard-banner h2 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+  .dashboard-banner p {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1.3fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .metric-card {
+    background: rgba(14, 14, 18, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+  }
+  .metric-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .metric-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .metric-value {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .metric-value .max {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  /* SVG Ring styles */
+  .metric-chart {
+    position: relative;
+    width: 80px; height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .progress-ring {
+    transform: rotate(-90deg);
+  }
+  .progress-ring-fill {
+    transition: stroke-dashoffset 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .chart-value {
+    position: absolute;
+    font-size: 0.82rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* Difficulty breakdown bars */
+  .diff-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 6px;
+    width: 100%;
+  }
+  .diff-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.75rem;
+    width: 100%;
+  }
+  .diff-name {
+    width: 55px;
+    color: var(--muted);
+  }
+  .diff-bar-track {
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .diff-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+  }
+  .diff-bar-fill.easy { background: var(--easy); }
+  .diff-bar-fill.medium { background: var(--medium); }
+  .diff-bar-fill.hard { background: var(--hard); }
+  .diff-count {
+    width: 24px;
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* Connection pill */
+  .connection-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.7rem;
+    margin-top: 10px;
+    width: fit-content;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .connection-pill.active {
+    background: var(--easy-bg);
+    border-color: var(--easy-border);
+    color: var(--easy);
+  }
+  .connection-pill .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .connection-pill.active .dot {
+    background: var(--easy);
+    box-shadow: 0 0 8px var(--easy);
+    animation: pulseActive 2s infinite;
+  }
+  @keyframes pulseActive {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+  
+  @media (max-width: 768px) {
+    .metrics-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  /* ── SETUP DRAWER LAYOUT ── */
+  .drawer-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 199;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .drawer-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .setup-drawer {
+    position: fixed;
+    top: 0; right: -420px;
+    width: 400px; height: 100vh;
+    background: rgba(14, 14, 18, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-left: 1px solid var(--border);
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    z-index: 200;
+    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: -15px 0 40px rgba(0,0,0,0.6);
+  }
+  .setup-drawer.open {
+    transform: translateX(-420px);
+  }
+
+  .drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 14px;
+  }
+  .drawer-header h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .drawer-close {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+  .drawer-close:hover {
+    color: var(--text);
+  }
+
+  .drawer-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    flex: 1;
+    padding-right: 4px;
+  }
+  .drawer-content::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .step-card {
+    background: rgba(9, 9, 11, 0.5);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .step-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+    font-weight: 700;
+    background: var(--accent-muted);
+    border: 1px solid var(--accent-border);
+    padding: 2px 6px;
+    border-radius: 4px;
+    width: fit-content;
+  }
+  .step-card h4 {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .step-card p {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .step-card pre {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    overflow-x: auto;
+  }
+  .step-card code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text);
+  }
+
+  .sync-help-btn {
+    font-size: 0.7rem;
+    color: var(--accent);
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    width: fit-content;
+    margin-top: 6px;
+    padding-left: 4px;
+    transition: color 0.15s ease;
+    display: inline-block;
+  }
+  .sync-help-btn:hover {
+    color: var(--text);
+  }
+
+  /* ── LEGEND APP STYLING OVERRIDES (COFFEE & WORKSPACE THEME) ── */
+  :root {
+    --bg: #131211;             /* Espresso black */
+    --surface: #1e1c1a;        /* Deep coffee slate */
+    --surface-hover: #262321;  /* Hover warm slate */
+    --surface-active: #322e2a; /* Active warm slate */
+    --border: #2c2927;         /* Neat coffee border */
+    --border-hover: #3c3834;
+    --accent: #f27b50;         /* Soft salmon-orange from Legend */
+    --accent-muted: rgba(242, 123, 80, 0.08);
+    --accent-border: rgba(242, 123, 80, 0.2);
+    --accent3: #d97706;        /* Star gold (amber) */
+    --text: #ded5d0;           /* Soft sand cream */
+    --muted: #8c847e;          /* Muted sand-grey */
+    --easy: #52b788;           /* Sage green */
+    --easy-bg: rgba(82, 183, 136, 0.06);
+    --easy-border: rgba(82, 183, 136, 0.2);
+    --medium: #f39c12;         /* Warm amber */
+    --medium-bg: rgba(243, 156, 18, 0.06);
+    --medium-border: rgba(243, 156, 18, 0.2);
+    --hard: #e76f51;           /* Terracotta red */
+    --hard-bg: rgba(231, 111, 81, 0.06);
+    --hard-border: rgba(231, 111, 81, 0.2);
+    --solved: #52b788;
+  }
+
+  /* Load Lora font for editorial serif headings */
+  @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+
+  .logo, h1, h2, h3, h4, .dashboard-banner h2, .drawer-header h3, .pane-title {
+    font-family: 'Lora', Georgia, serif !important;
+    font-weight: 600 !important;
+  }
+
+  body {
+    background-color: var(--bg) !important;
+    color: var(--text) !important;
+    overflow: hidden !important; /* Lock outer body scroll */
+    background-image: 
+      radial-gradient(ellipse at 50% -20%, rgba(242, 123, 80, 0.06) 0%, transparent 65%),
+      linear-gradient(rgba(222, 213, 208, 0.003) 1px, transparent 1px), 
+      linear-gradient(90deg, rgba(222, 213, 208, 0.003) 1px, transparent 1px) !important;
+    background-size: 100% 100%, 25px 25px, 25px 25px !important;
+  }
+
+  .app-layout {
+    height: 100vh !important;
+    grid-template-columns: 260px minmax(0, 1fr) !important;
+    column-gap: 0px !important; /* Merge sidebar with main area visually */
+    row-gap: 0px !important;
+    padding-bottom: 0px !important;
+    overflow: hidden !important;
+    display: grid !important;
+    transition: grid-template-columns 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  }
+
+  .app-layout.sidebar-collapsed {
+    grid-template-columns: 0px minmax(0, 1fr) !important;
+  }
+
+  /* Sidebar tweaks */
+  .sidebar {
+    background: #151312 !important; /* Darker coffee than panes */
+    border-right: 1px solid var(--border) !important;
+    height: 100vh !important;
+    padding: 20px 14px !important;
+    position: relative;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease !important;
+    transform: translateX(0);
+    opacity: 1;
+    overflow-x: hidden;
+    white-space: nowrap;
+  }
+
+  .app-layout.sidebar-collapsed .sidebar {
+    transform: translateX(-100%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Sidebar and Header Toggle Buttons */
+  .sidebar-collapse-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    outline: none;
+  }
+  .sidebar-collapse-btn:hover {
+    color: var(--text);
+    background: var(--surface-hover);
+  }
+
+  .header-sidebar-toggle {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    outline: none;
+    margin-right: 4px;
+  }
+  .header-sidebar-toggle:hover {
+    color: var(--text);
+    background: var(--surface-hover);
+  }
+
+  .sidebar .logo {
+    font-size: 1.25rem !important;
+    margin-bottom: 28px !important;
+  }
+
+  .sidebar .logo span {
+    color: var(--accent) !important;
+  }
+
+  /* Navigation tab items in sidebar */
+  .nav-tab {
+    padding: 8px 10px !important;
+    font-size: 0.82rem !important;
+    color: var(--muted) !important;
+    border-radius: 6px !important;
+    margin-bottom: 2px !important;
+  }
+  
+  .nav-tab:hover {
+    color: var(--text) !important;
+    background: var(--surface-hover) !important;
+  }
+
+  .nav-tab.active {
+    color: var(--text) !important;
+    background: var(--surface-active) !important;
+    font-weight: 600 !important;
+    border-left: 2px solid var(--accent);
+    border-radius: 0 6px 6px 0 !important;
+  }
+
+  .sidebar-footer {
+    border-top: 1px solid var(--border) !important;
+    padding-top: 14px !important;
+  }
+
+  .sync-panel {
+    background: rgba(30, 28, 26, 0.4) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 6px !important;
+    padding: 10px !important;
+  }
+
+  .sync-input {
+    background: var(--bg) !important;
+    border: 1px solid var(--border) !important;
+    color: var(--text) !important;
+    border-radius: 4px !important;
+    font-size: 0.72rem !important;
+  }
+
+  .sync-input:focus {
+    border-color: var(--accent) !important;
+  }
+
+  .sync-btn {
+    background: var(--surface-active) !important;
+    border: 1px solid var(--border) !important;
+    color: var(--text) !important;
+    border-radius: 4px !important;
+    transition: all 0.2s ease !important;
+  }
+
+  .sync-btn:hover {
+    background: var(--accent) !important;
+    color: #131211 !important;
+    font-weight: 600 !important;
+    border-color: var(--accent) !important;
+  }
+
+  .reset-btn {
+    border: 1px solid var(--border) !important;
+    background: transparent !important;
+    color: var(--muted) !important;
+    font-size: 0.72rem !important;
+    padding: 6px !important;
+  }
+
+  .reset-btn:hover {
+    background: rgba(231, 111, 81, 0.1) !important;
+    color: #e76f51 !important;
+    border-color: rgba(231, 111, 81, 0.3) !important;
+  }
+
+  /* Content area overrides */
+  .content-wrapper {
+    height: 100vh !important;
+    overflow: hidden !important;
+    background: var(--bg) !important;
+  }
+
+  .top-header {
+    background: #151312 !important;
+    border-bottom: 1px solid var(--border) !important;
+    padding: 12px 24px !important;
+    height: 56px !important;
+  }
+
+  .search-box {
+    background: var(--bg) !important;
+    border: 1px solid var(--border) !important;
+    color: var(--text) !important;
+  }
+
+  .search-box:focus {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 2px rgba(242, 123, 80, 0.15) !important;
+  }
+
+  .stat-pill {
+    background: var(--bg) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 4px !important;
+    padding: 3px 8px !important;
+  }
+
+  .stat-pill.highlight {
+    border-color: var(--accent-border) !important;
+    background: var(--accent-muted) !important;
+  }
+
+  .main-content {
+    flex: 1 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+    height: calc(100vh - 56px) !important;
+    display: flex !important;
+    overflow: hidden !important;
+  }
+
+  /* Multi-pane workspace layout */
+  .workspace {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .pane {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border-right: 1px solid var(--border);
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .pane:last-child {
+    border-right: none;
+  }
+
+  .pane-header {
+    background: #1c1a18;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 40px;
+    flex-shrink: 0;
+  }
+
+  .pane-title {
+    font-size: 0.85rem;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pane-title span.count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    background: var(--surface-hover);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .pane-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+  }
+
+  /* Pane widths */
+  .pane-outline {
+    width: 250px;
+    flex-shrink: 0;
+    background: #181615;
+  }
+
+  .pane-problems {
+    flex: 1;
+    min-width: 400px;
+    background: var(--bg);
+  }
+
+  .pane-details {
+    width: 400px;
+    flex-shrink: 0;
+    background: #181615;
+    border-left: 1px solid var(--border);
+  }
+
+  /* Outline elements */
+  .outline-section {
+    margin-bottom: 16px;
+  }
+
+  .outline-section-title {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 6px;
+    padding-left: 6px;
+    font-weight: 700;
+  }
+
+  .outline-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+    font-size: 0.8rem;
+    color: var(--text);
+    border-radius: 4px;
+    cursor: pointer;
+    margin-bottom: 2px;
+    transition: background 0.15s ease;
+  }
+
+  .outline-item:hover {
+    background: var(--surface-hover);
+  }
+
+  .outline-item.active {
+    background: var(--surface-active);
+    border-left: 2px solid var(--accent);
+    padding-left: 6px;
+  }
+
+  .outline-item .name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-right: 8px;
+  }
+
+  .outline-item .stats {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Checklist problems list elements */
+  .problem-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s ease;
+    gap: 12px;
+  }
+
+  .problem-item:hover {
+    background: var(--surface-hover);
+  }
+
+  .problem-item.active {
+    background: var(--surface-active);
+    border-left: 3px solid var(--accent);
+    padding-left: 11px;
+  }
+
+  .problem-item.solved .problem-title {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+
+  .problem-checkbox {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-hover);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+    font-size: 0.65rem;
+    color: transparent;
+  }
+
+  .problem-item.solved .problem-checkbox {
+    background: var(--solved);
+    border-color: var(--solved);
+    color: #131211;
+  }
+
+  .problem-checkbox:hover {
+    border-color: var(--accent);
+  }
+
+  .problem-title {
+    font-size: 0.85rem;
+    font-weight: 500;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .problem-difficulty {
+    font-size: 0.72rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  
+  .problem-difficulty.Easy {
+    color: var(--easy);
+    background: var(--easy-bg);
+    border: 1px solid var(--easy-border);
+  }
+  .problem-difficulty.Medium {
+    color: var(--medium);
+    background: var(--medium-bg);
+    border: 1px solid var(--medium-border);
+  }
+  .problem-difficulty.Hard {
+    color: var(--hard);
+    background: var(--hard-bg);
+    border: 1px solid var(--hard-border);
+  }
+
+  .problem-star {
+    font-size: 0.9rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+
+  .problem-star.on {
+    color: var(--accent3);
+  }
+
+  .problem-star:hover {
+    color: var(--accent3);
+  }
+
+  /* Details Pane (Workspace Notepad & Sandbox) */
+  .details-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--muted);
+    text-align: center;
+    padding: 24px;
+  }
+
+  .details-empty .icon {
+    font-size: 2rem;
+    margin-bottom: 8px;
+  }
+
+  .details-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    height: 100%;
+  }
+
+  .details-problem-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .details-meta-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .details-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    color: var(--text);
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .details-btn:hover {
+    background: var(--surface-hover);
+    border-color: var(--border-hover);
+  }
+
+  .details-btn.primary {
+    background: var(--accent-muted);
+    border-color: var(--accent-border);
+    color: var(--accent);
+  }
+
+  .details-btn.primary:hover {
+    background: var(--accent);
+    color: #131211;
+  }
+
+  .notepad-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-height: 180px;
+  }
+
+  .notepad-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .notepad-textarea {
+    flex: 1;
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    resize: none;
+    line-height: 1.45;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .notepad-textarea:focus {
+    border-color: var(--accent);
+  }
+
+  .sandbox-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1.2;
+    min-height: 220px;
+  }
+
+  /* Empty state and generic styling inside tables */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; }
+
+  /* Drawer overrides */
+  .setup-drawer {
+    background: #1c1a18 !important;
+    border-left: 1px solid var(--border) !important;
+    box-shadow: -10px 0 30px rgba(0,0,0,0.5) !important;
+  }
+  
+  .step-card {
+    background: var(--bg) !important;
+    border: 1px solid var(--border) !important;
+  }
+  
+  .step-num {
+    color: var(--accent) !important;
+  }
+
+  /* Launch button overrides */
+  .launch-btn {
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+    color: #131211 !important;
+  }
+  .launch-btn:hover {
+    background: #e06c43 !important;
+    border-color: #e06c43 !important;
+    box-shadow: 0 0 16px rgba(242, 123, 80, 0.35) !important;
+  }
+
+  @media (min-width: 992px) {
+    .main-content {
+      height: calc(100vh - 56px) !important;
+      display: flex !important;
+      overflow: hidden !important;
+    }
+    
+    .workspace {
+      display: flex !important;
+      flex-direction: row !important;
+      width: 100% !important;
+      height: 100% !important;
+      overflow: hidden !important;
+    }
+    
+    .pane {
+      display: flex !important;
+      flex-direction: column !important;
+      height: 100% !important;
+      overflow: hidden !important;
+    }
+
+    .pane-outline {
+      width: 260px !important;
+      flex-shrink: 0 !important;
+    }
+
+    .pane-problems {
+      flex: 1 !important;
+      min-width: 350px !important;
+    }
+
+    .pane-details {
+      width: 440px !important;
+      flex-shrink: 0 !important;
+    }
+  }
+
+  @media (max-width: 991px) {
+    .main-content {
+      overflow-y: auto !important;
+      height: auto !important;
+      padding: 16px !important;
+    }
+    
+    .workspace {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 16px !important;
+    }
+    
+    .pane {
+      width: 100% !important;
+      height: auto !important;
+      max-height: 500px !important;
+    }
+    
+    .pane-outline {
+      width: 100% !important;
+    }
+
+    .pane-problems {
+      width: 100% !important;
+    }
+    
+    .pane-details {
+      width: 100% !important;
+      height: auto !important;
+    }
+  }
+  
+  @keyframes pulseBorder {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(242, 123, 80, 0.4); }
+    50% { box-shadow: 0 0 0 6px rgba(242, 123, 80, 0); }
+  }
+
+  /* Study Calendar elements */
+  .calendar-days-row {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 10px;
+  }
+  .calendar-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+    padding: 6px 2px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+    background: rgba(19, 18, 17, 0.4);
+  }
+  .calendar-day.today {
+    border-color: rgba(242, 123, 80, 0.3);
+    background: rgba(242, 123, 80, 0.03);
+  }
+  .calendar-day .day-name {
+    font-size: 0.6rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .calendar-day .day-num {
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin: 2px 0 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .calendar-day .day-count-indicator {
+    font-size: 0.6rem;
+    color: var(--muted);
+    width: 14px;
+    height: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+  }
+  .calendar-day.active {
+    background: rgba(242, 123, 80, 0.08);
+    border-color: rgba(242, 123, 80, 0.15);
+  }
+  .calendar-day.active .day-num {
+    color: var(--accent);
+  }
+  .calendar-day.active .day-count-indicator {
+    background: var(--accent-muted);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .calendar-day.target-met {
+    background: rgba(82, 183, 136, 0.08);
+    border-color: rgba(82, 183, 136, 0.2);
+  }
+  .calendar-day.target-met .day-num {
+    color: var(--easy);
+  }
+  .calendar-day.target-met .day-count-indicator {
+    background: var(--easy-border);
+    color: var(--easy);
+    font-weight: 700;
+  }
+
+  /* Scrollbar overrides */
+  .pane-content::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .pane-content::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .pane-content::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 3px;
+  }
+  .pane-content::-webkit-scrollbar-thumb:hover {
+    background: var(--border-hover);
+  }
+
+  /* Pane depth and shading */
+  .pane-outline {
+    background: #171514 !important; /* Visual tier 1 */
+  }
+
+  .pane-problems {
+    background: #131211 !important; /* Visual tier 2 (Pitch Black Espresso) */
+  }
+
+  .pane-details {
+    background: #1b1918 !important; /* Visual tier 3 */
+    border-left: 1px solid var(--border);
+  }
+
+  .pane-header {
+    background: #1c1a18 !important;
+    border-bottom: 1px solid var(--border) !important;
+    padding: 12px 16px !important;
+    height: 48px !important; /* Elegant height */
+  }
+
+  .pane-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* Problem Checklist Items */
+  .problem-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 14px !important;
+    border-bottom: 1px solid var(--border) !important;
+    background: transparent;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .problem-item::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    width: 2px;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .problem-item:hover {
+    background: rgba(38, 35, 33, 0.4) !important;
+    padding-left: 18px !important; /* Slight shift to the right */
+  }
+
+  .problem-item.active {
+    background: rgba(50, 46, 42, 0.6) !important;
+    border-left: none !important;
+    padding-left: 18px !important;
+  }
+
+  .problem-item.active::after {
+    opacity: 1;
+  }
+
+  .problem-checkbox {
+    width: 18px !important;
+    height: 18px !important;
+    border-radius: 50% !important;
+    border: 2px solid var(--border-hover) !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    font-size: 0.7rem !important;
+    color: transparent !important;
+    background: transparent !important;
+  }
+
+  .problem-item.solved .problem-checkbox {
+    background: var(--solved) !important;
+    border-color: var(--solved) !important;
+    color: #131211 !important;
+  }
+
+  .problem-checkbox:hover {
+    border-color: var(--accent) !important;
+    background: rgba(242, 123, 80, 0.05) !important;
+    box-shadow: 0 0 8px rgba(242, 123, 80, 0.2) !important;
+  }
+
+  .problem-title {
+    font-size: 0.85rem !important;
+    font-weight: 500 !important;
+    color: var(--text);
+    transition: color 0.2s ease;
+  }
+
+  .problem-item.solved .problem-title {
+    text-decoration: line-through !important;
+    color: var(--muted) !important;
+  }
+
+  /* Note badge chip in problems checklist */
+  .note-chip {
+    font-size: 0.7rem;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: rgba(242, 123, 80, 0.08);
+    border: 1px solid rgba(242, 123, 80, 0.2);
+    color: var(--accent);
+    margin-right: 6px;
+  }
+
+  /* Workspace Tabs inside Pane 3 Header */
+  .workspace-tabs {
+    display: flex;
+    gap: 4px;
+    height: 100%;
+    align-items: flex-end;
+    width: 100%;
+  }
+
+  .workspace-tab {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    padding: 8px 14px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    outline: none;
+    font-family: 'Lora', Georgia, serif;
+  }
+
+  .workspace-tab:hover {
+    color: var(--text);
+    background: rgba(38, 35, 33, 0.4);
+  }
+
+  .workspace-tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: transparent;
+  }
+
+  /* Distraction-free textareas */
+  .notepad-textarea {
+    width: 100% !important;
+    background: rgba(19, 18, 17, 0.4) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 8px !important;
+    padding: 14px !important;
+    color: var(--text) !important;
+    font-family: 'Inter', system-ui, sans-serif !important; /* Clean editorial style for notes */
+    font-size: 0.88rem !important;
+    resize: none !important;
+    line-height: 1.6 !important;
+    outline: none !important;
+    transition: all 0.2s ease !important;
+    box-shadow: inset 0 1px 4px rgba(0,0,0,0.2) !important;
+  }
+
+  .notepad-textarea:focus {
+    border-color: var(--accent) !important;
+    background: rgba(19, 18, 17, 0.6) !important;
+    box-shadow: 0 0 12px rgba(242, 123, 80, 0.08), inset 0 1px 4px rgba(0,0,0,0.2) !important;
+  }
+
+  /* Markdown Preview container */
+  .markdown-preview h1, .markdown-preview h2, .markdown-preview h3, .markdown-preview h4 {
+    font-family: 'Lora', Georgia, serif;
+    font-weight: 600;
+    color: var(--text);
+    margin-top: 1.2rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .markdown-preview p {
+    margin-bottom: 0.8rem;
+    line-height: 1.6;
+    color: var(--text);
+    font-size: 0.88rem;
+  }
+
+  .markdown-preview code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    background: rgba(242, 123, 80, 0.08);
+    color: var(--accent);
+    padding: 2px 5px;
+    border-radius: 4px;
+  }
+
+  .markdown-preview pre {
+    background: #0c0b0b;
+    border: 1px solid var(--border);
+    padding: 12px;
+    border-radius: 6px;
+    overflow-x: auto;
+    margin: 1rem 0;
+  }
+
+  .markdown-preview pre code {
+    background: transparent;
+    color: #e06c43;
+    padding: 0;
+    font-size: 0.78rem;
+  }
+
+  .markdown-preview ul {
+    margin: 0.6rem 0;
+    padding-left: 20px;
+  }
+
+  .markdown-preview li {
+    margin-bottom: 0.4rem;
+    line-height: 1.5;
+  }
+
+  /* Overview Page Spacing & Layout */
+  .overview-wrapper {
+    flex: 1 !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow-y: auto !important;
+    padding: 36px 48px !important;
+    box-sizing: border-box !important;
+    scrollbar-gutter: stable;
+  }
+  .overview-inner {
+    max-width: 1120px !important;
+    margin: 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 32px !important;
+  }
+
+  .overview-section-title {
+    font-family: 'Lora', Georgia, serif !important;
+    font-size: 1.15rem !important;
+    font-weight: 600 !important;
+    color: var(--text) !important;
+    border-bottom: 1px solid var(--border) !important;
+    padding-bottom: 10px !important;
+    margin-bottom: 16px !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Enhancing Dashboard Banner */
+  .dashboard-banner {
+    background: linear-gradient(135deg, rgba(242, 123, 80, 0.09) 0%, rgba(30, 28, 26, 0.3) 100%) !important;
+    border: 1px solid var(--accent-border) !important;
+    border-radius: 12px !important;
+    padding: 26px 32px !important;
+    margin-bottom: 4px !important;
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+  }
+  .dashboard-banner h2 {
+    font-size: 1.4rem !important;
+    margin-bottom: 6px !important;
+  }
+  .dashboard-banner p {
+    font-size: 0.88rem !important;
+    color: var(--muted) !important;
+    line-height: 1.5;
+  }
+
+  /* Metrics Grid breathing room */
+  .metrics-grid {
+    grid-template-columns: 1.2fr 1.3fr 1fr !important;
+    gap: 20px !important;
+    margin-bottom: 4px !important;
+  }
+  .metric-card {
+    background: rgba(30, 28, 26, 0.45) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    padding: 22px !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+  .metric-card:hover {
+    border-color: var(--border-hover) !important;
+    transform: translateY(-1px);
+  }
+
+  /* Sheet Card Layout upgrades */
+  .sheet-grid {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)) !important;
+    gap: 20px !important;
+    margin-bottom: 4px !important;
+  }
+  .sheet-card {
+    background: rgba(30, 28, 26, 0.35) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    padding: 22px !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  }
+  .sheet-card:hover {
+    border-color: var(--accent) !important;
+    background: rgba(38, 35, 33, 0.5) !important;
+    transform: translateY(-4px);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3), 0 0 15px rgba(242, 123, 80, 0.05);
+  }
+  .sheet-card h3 {
+    font-size: 1.1rem !important;
+    margin-bottom: 8px !important;
+    color: var(--text);
+  }
+  .sheet-card p {
+    font-size: 0.85rem !important;
+    line-height: 1.5 !important;
+    margin-bottom: 16px !important;
+  }
+
+  /* Pattern Cards Layout upgrades */
+  .overview-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)) !important;
+    gap: 16px !important;
+    margin-bottom: 4px !important;
+  }
+  .pattern-card {
+    background: rgba(30, 28, 26, 0.25) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 10px !important;
+    padding: 18px !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  }
+  .pattern-card:hover {
+    border-color: var(--border-hover) !important;
+    background: rgba(38, 35, 33, 0.45) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+  }
+  .pc-name {
+    font-size: 0.92rem !important;
+    font-weight: 600 !important;
+    color: var(--text);
+    margin-bottom: 10px !important;
+  }
+  .pc-progress {
+    height: 5px !important;
+    border-radius: 3px !important;
+    background: var(--border) !important;
+    margin-bottom: 12px !important;
+  }
+  .pc-progress-fill {
+    border-radius: 3px !important;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--easy) 100%) !important;
+  }
+  .pc-stats {
+    font-size: 0.76rem !important;
+    color: var(--muted) !important;
+  }
+  .pc-stats .done {
+    color: var(--text) !important;
+    font-weight: 600;
+  }
+
+  /* Details Pane Collapse animations */
+  .pane-details {
+    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease, border-left-color 0.3s ease !important;
+  }
+  .workspace.details-collapsed .pane-details {
+    width: 0px !important;
+    min-width: 0px !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    border-left-color: transparent !important;
+  }
+
+  /* Inline Platform Links in Checklist */
+  .problem-platform-link {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.65rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 4px;
+    text-decoration: none;
+    margin-left: 8px;
+    transition: all 0.15s ease;
+    border: 1px solid transparent;
+    flex-shrink: 0;
+  }
+  .problem-platform-link.lc {
+    color: #e28743;
+    background: rgba(226, 135, 67, 0.08);
+    border-color: rgba(226, 135, 67, 0.2);
+  }
+  .problem-platform-link.lc:hover {
+    background: #e28743;
+    color: #131211;
+    border-color: #e28743;
+  }
+  .problem-platform-link.gfg {
+    color: #2f9e44;
+    background: rgba(47, 158, 68, 0.08);
+    border-color: rgba(47, 158, 68, 0.2);
+  }
+  .problem-platform-link.gfg:hover {
+    background: #2f9e44;
+    color: #131211;
+    border-color: #2f9e44;
+  }
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  .spinner {
+    animation: spin 0.8s linear infinite;
   }
 </style>
 </head>
 <body>
 
-<div class="global-progress-bar">
-  <div class="global-progress-fill" id="globalBar" style="width:0%"></div>
-</div>
-
-<header>
-  <div class="logo">dsa<span>.boss</span> // Madhav's 600</div>
-  <div class="global-stats">
-    <div class="stat-pill"><span>Total</span><span class="num" id="statTotal">0</span></div>
-    <div class="stat-pill"><span class="num easy" id="statEasy">0</span><span>Easy</span></div>
-    <div class="stat-pill"><span class="num med" id="statMed">0</span><span>Med</span></div>
-    <div class="stat-pill"><span class="num hard" id="statHard">0</span><span>Hard</span></div>
-    <div class="stat-pill" id="statPct" style="gap:4px"><span class="num" id="pctNum">0%</span><span>done</span></div>
-  </div>
-</header>
-
-<section class="hero-panel">
-  <div class="hero-card">
-    <div class="hero-kicker">LeetCode + DSA Tracker</div>
-    <h1 class="hero-title">Track problems, <span>sync progress</span>, and keep momentum.</h1>
-    <p class="hero-copy">Search, filter, star, and auto-mark solved problems from your LeetCode account with a cleaner layout built for daily use.</p>
-    <div class="hero-pills">
-      <div class="hero-pill"><b>1.</b> Solve on LeetCode</div>
-      <div class="hero-pill"><b>2.</b> Click Sync</div>
-      <div class="hero-pill"><b>3.</b> Enable Auto</div>
-    </div>
-  </div>
-  <div class="hero-side">
-    <div class="hero-metric">
-      <div>
-        <div class="label">Quick sync</div>
-        <div class="sub">Use your local proxy URL</div>
+<!-- ── GATEKEEPER LANDING PAGE ── -->
+<div class="gatekeeper" id="gatekeeper">
+  <div class="bg-grid" id="bgGrid"></div>
+  <canvas id="gatekeeperCanvas"></canvas>
+  <div class="terminal-box" id="terminalBox">
+    <div class="terminal-header">
+      <div class="terminal-dots">
+        <div class="terminal-dot r"></div>
+        <div class="terminal-dot y"></div>
+        <div class="terminal-dot g"></div>
       </div>
-      <div class="value">Auto</div>
+      <div class="terminal-title">dsa.boss // boot_loader.sh</div>
+      <div></div>
     </div>
-    <div class="hero-metric">
-      <div>
-        <div class="label">Focus mode</div>
-        <div class="sub">Filter by difficulty or pattern</div>
+    <div class="terminal-content" id="terminalLines">
+      <!-- Injected by script -->
+    </div>
+    <button class="launch-btn" id="launchBtn" onclick="launchApp()">[ Access Core Matrix ]</button>
+  </div>
+</div>
+
+<div class="app-layout" id="appLayout" style="display:none">
+  <!-- Left Navigation Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand-row" style="display:flex; align-items:center; justify-content:space-between; margin-bottom:28px;">
+      <div class="logo" style="margin-bottom:0 !important;">dsa<span>.boss</span></div>
+      <button class="sidebar-collapse-btn" onclick="toggleSidebar()" title="Collapse Sidebar">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+    </div>
+    
+    <nav class="nav-tabs" id="navTabs">
+      <div class="nav-tab active" data-tab="overview">Overview</div>
+      <div class="nav-tab" data-tab="all">All Problems <span class="count-badge" id="badgeAll">0</span></div>
+      <div class="nav-tab" data-tab="a2z">A2Z Sheet</div>
+      <div class="nav-tab" data-tab="neetcode150">NeetCode 150</div>
+      <div class="nav-tab" data-tab="starred">⭐ Starred</div>
+      <div class="nav-tab" data-tab="unsolved">Unsolved</div>
+      <div class="nav-tab" data-tab="pratyush" style="color: var(--accent3);">📺 Pratyush Sheet</div>
+      <div class="nav-tab" data-tab="ai_custom" style="color: var(--accent); font-weight:600; border-top:1px dashed var(--border); margin-top:6px; padding-top:10px !important;">🤖 AI Custom Sheets</div>
+    </nav>
+    
+    <div class="sidebar-footer">
+      <div class="sync-panel">
+        <div class="sync-header">Sync LeetCode</div>
+        <input class="sync-input" id="leetSyncUrl" placeholder="Proxy URL (http://127.0.0.1:8787)" type="text">
+        <div class="sync-actions">
+          <button class="sync-btn" id="syncLeetCodeBtn" type="button">Sync</button>
+          <label class="sync-toggle" for="autoSyncToggle">
+            <input id="autoSyncToggle" type="checkbox">
+            <span class="toggle-track"></span>
+            <span>Auto</span>
+          </label>
+        </div>
+        <span class="sync-status" id="syncStatus">Not synced yet</span>
+        <div class="sync-help-btn" onclick="toggleSetupDrawer()">Setup Guide ↗</div>
       </div>
-      <div class="value">Fast</div>
+      
+      <button class="reset-btn" id="resetBtn">Reset Progress</button>
+    </div>
+  </aside>
+
+  <!-- Right Panel -->
+  <div class="content-wrapper">
+    <header class="top-header">
+      <div style="display:flex; align-items:center; gap:12px; flex: 1;">
+        <button class="header-sidebar-toggle" id="headerSidebarToggle" onclick="toggleSidebar()" title="Toggle Sidebar">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <line x1="9" y1="3" x2="9" y2="21"/>
+          </svg>
+        </button>
+        <div class="search-wrapper" style="width: 100%; max-width: 320px;">
+          <input class="search-box" id="searchBox" placeholder="Search problem or tag..." type="text">
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <div class="difficulty-filters">
+          <button class="filter-btn easy" data-diff="Easy">Easy</button>
+          <button class="filter-btn medium" data-diff="Medium">Medium</button>
+          <button class="filter-btn hard" data-diff="Hard">Hard</button>
+        </div>
+        
+        <div class="global-stats">
+          <div class="stat-pill"><span>Solved</span><span class="num" id="statTotal">0/620</span></div>
+          <div class="stat-pill"><span class="num easy" id="statEasy">0</span><span>Easy</span></div>
+          <div class="stat-pill"><span class="num med" id="statMed">0</span><span>Med</span></div>
+          <div class="stat-pill"><span class="num hard" id="statHard">0</span><span>Hard</span></div>
+          <div class="stat-pill highlight"><span class="num" id="pctNum">0%</span></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="global-progress-bar">
+      <div class="global-progress-fill" id="globalBar" style="width:0%"></div>
+    </div>
+
+    <main class="main-content" id="mainContent">
+      <!-- injected by JS -->
+    </main>
+  </div>
+  
+  <div class="toast" id="toast"></div>
+
+  <!-- ── SETUP DRAWER ── -->
+  <div class="drawer-overlay" id="drawerOverlay" onclick="toggleSetupDrawer()"></div>
+  <div class="setup-drawer" id="setupDrawer">
+    <div class="drawer-header">
+      <h3>Sync Setup Guide</h3>
+      <button class="drawer-close" onclick="toggleSetupDrawer()">✕</button>
+    </div>
+    <div class="drawer-content">
+      <div class="step-card">
+        <span class="step-num">STEP 01</span>
+        <h4>Start Local Proxy Server</h4>
+        <p>Open your terminal inside the project directory and run the sync proxy server:</p>
+        <pre><code>node sync-server.js</code></pre>
+        <p>Keep this server running in the background.</p>
+      </div>
+      
+      <div class="step-card">
+        <span class="step-num">STEP 02</span>
+        <h4>Obtain LeetCode Cookies</h4>
+        <p>Log in to LeetCode, open Developer Console (F12) ➔ Network tab. Reload the page, click any request, and copy the values of <code>LEETCODE_SESSION</code> and <code>csrftoken</code> from request headers.</p>
+      </div>
+      
+      <div class="step-card">
+        <span class="step-num">STEP 03</span>
+        <h4>Configure Credentials</h4>
+        <p>Paste your LeetCode session credentials below. They will be saved to your local config automatically.</p>
+        
+        <input class="sync-input" id="configSession" placeholder="LEETCODE_SESSION cookie value" type="password" style="margin-top: 4px;">
+        <input class="sync-input" id="configCsrf" placeholder="csrftoken value (Optional)" type="text" style="margin-top: 4px;">
+        <input class="sync-input" id="configGeminiKey" placeholder="Gemini API Key (Optional)" type="password" style="margin-top: 4px;">
+        <select class="sync-input" id="configGeminiModel" style="margin-top: 4px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 6px; width: 100%; box-sizing: border-box; font-size: 0.8rem; height: 32px; cursor:pointer;">
+          <option value="gemini-1.5-flash">Gemini 1.5 Flash (Fast & Free)</option>
+          <option value="gemini-1.5-pro">Gemini 1.5 Pro (Smarter & Free)</option>
+        </select>
+        
+        <button class="sync-btn" id="saveCredentialsBtn" onclick="saveCredentials()" style="margin-top: 8px; width: 100%;">Save Credentials & Link</button>
+      </div>
+      
+      <div class="step-card">
+        <span class="step-num">STEP 04</span>
+        <h4>Sync & Go Auto</h4>
+        <p>Set sync URL in the sidebar input, click <b>Sync</b>, and turn on <b>Auto</b> to pull solved stats dynamically in the background.</p>
+      </div>
     </div>
   </div>
-</section>
-
-<div class="nav-tabs" id="navTabs">
-  <div class="nav-tab active" data-tab="overview">Overview</div>
-  <div class="nav-tab" data-tab="all">All Problems <span class="count-badge" id="badgeAll">0</span></div>
-  <div class="nav-tab" data-tab="a2z">A2Z Sheet</div>
-  <div class="nav-tab" data-tab="neetcode150">NeetCode 150</div>
-  <div class="nav-tab" data-tab="starred">⭐ Starred</div>
-  <div class="nav-tab" data-tab="unsolved">Unsolved</div>
-  <div class="nav-tab" data-tab="pratyush" style="color: var(--accent3);">📺 Pratyush Sheet</div>
 </div>
-
-<div class="controls-bar">
-  <div class="controls-row">
-    <span class="controls-label">Explore</span>
-    <input class="search-box" id="searchBox" placeholder="Search problem name…" type="text">
-    <button class="filter-btn easy" data-diff="Easy">Easy</button>
-    <button class="filter-btn medium" data-diff="Medium">Medium</button>
-    <button class="filter-btn hard" data-diff="Hard">Hard</button>
-    <div class="spacer"></div>
-    <button class="reset-btn" id="resetBtn">Reset All Progress</button>
-  </div>
-  <div class="controls-row controls-secondary-row">
-    <span class="controls-hint">Tip: combine search + difficulty + starred</span>
-    <div class="sync-panel">
-      <input class="sync-input" id="leetSyncUrl" placeholder="LeetCode sync URL (http://127.0.0.1:8787/sync)" type="text">
-      <button class="sync-btn" id="syncLeetCodeBtn" type="button">Sync LeetCode</button>
-      <label class="sync-toggle" for="autoSyncToggle">
-        <input id="autoSyncToggle" type="checkbox">
-        <span class="toggle-track"></span>
-        <span>Auto</span>
-      </label>
-      <span class="sync-status" id="syncStatus">Not synced yet</span>
-    </div>
-  </div>
-</div>
-
-<div class="main-content" id="mainContent">
-  <!-- injected by JS -->
-</div>
-
-<div class="toast" id="toast"></div>
 
 <script>
+// Toggle Setup drawer
+function toggleSetupDrawer() {
+  const drawer = document.getElementById('setupDrawer');
+  const overlay = document.getElementById('drawerOverlay');
+  if (drawer && overlay) {
+    drawer.classList.toggle('open');
+    overlay.classList.toggle('open');
+  }
+}
+
+// Save credentials by sending POST request to local sync server
+async function saveCredentials() {
+  const session = document.getElementById('configSession').value.trim();
+  const csrf = document.getElementById('configCsrf').value.trim();
+  const geminiKey = document.getElementById('configGeminiKey').value.trim();
+  const geminiModelVal = document.getElementById('configGeminiModel').value;
+  const saveBtn = document.getElementById('saveCredentialsBtn');
+  
+  if (!session && !geminiKey) {
+    showToast('Please enter LeetCode session cookie or Gemini API Key.');
+    return;
+  }
+  
+  const url = leetcodeSyncUrl || 'http://127.0.0.1:8787/sync';
+  const baseUrl = url.replace(/\/sync$/, '');
+  const configureUrl = baseUrl.endsWith('/configure') ? baseUrl : baseUrl + '/configure';
+  
+  saveBtn.disabled = true;
+  saveBtn.textContent = 'Saving Credentials...';
+  
+  const payload = {};
+  if (session) payload.LEETCODE_SESSION = session;
+  if (csrf) payload.LEETCODE_CSRFTOKEN = csrf;
+  if (geminiKey) payload.GEMINI_API_KEY = geminiKey;
+  if (geminiModelVal) payload.GEMINI_MODEL = geminiModelVal;
+  
+  try {
+    const res = await fetch(configureUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
+    
+    const data = await res.json();
+    if (res.ok && data.success) {
+      showToast('Credentials saved successfully!');
+      saveBtn.textContent = 'Credentials Saved!';
+      
+      if (geminiKey) {
+        geminiApiKey = geminiKey;
+        localStorage.setItem('dsa_gemini_api_key', geminiApiKey);
+      }
+      if (geminiModelVal) {
+        geminiModel = geminiModelVal;
+        localStorage.setItem('dsa_gemini_model', geminiModel);
+      }
+
+      setTimeout(() => {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Credentials & Link';
+        if (session) {
+          syncLeetCode();
+        }
+      }, 1000);
+    } else {
+      showToast(data.error || 'Failed to save credentials.');
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save Credentials & Link';
+    }
+  } catch (e) {
+    showToast('Could not reach sync server. Is node sync-server.js running?');
+    saveBtn.disabled = false;
+    saveBtn.textContent = 'Save Credentials & Link';
+  }
+}
+
+let isWarping = false;
+
+window.addEventListener('DOMContentLoaded', () => {
+  const linesContainer = document.getElementById('terminalLines');
+  const launchBtn = document.getElementById('launchBtn');
+  const bgGrid = document.getElementById('bgGrid');
+  const terminalBox = document.getElementById('terminalBox');
+  
+  // 1. Mouse Parallax Effect for grid background and box
+  document.addEventListener('mousemove', (e) => {
+    if (isWarping) return;
+    const x = (e.clientX - window.innerWidth / 2) * 0.04;
+    const y = (e.clientY - window.innerHeight / 2) * 0.04;
+    
+    if (bgGrid) {
+      bgGrid.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.05)`;
+    }
+    if (terminalBox) {
+      terminalBox.style.transform = `translate3d(${x * 0.3}px, ${y * 0.3}px, 0) rotateY(${x * 0.02}deg) rotateX(${-y * 0.02}deg)`;
+    }
+  });
+
+  // 2. Interactive DSA Code Streams Flow Field Backdrop
+  const canvas = document.getElementById('gatekeeperCanvas');
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+    
+    const dsaKeywords = ['0', '1', 'dp', 'dfs', 'bfs', 'bst', 'kmp', 'lru', 'dsa', 'lc', 'gfg', 'tree', 'trie', 'sort', 'heap', 'stack'];
+    const columns = Math.floor(width / 22);
+    const streams = [];
+    let canvasMouse = { x: null, y: null, radius: 110 };
+    
+    document.addEventListener('mousemove', (e) => {
+      canvasMouse.x = e.clientX;
+      canvasMouse.y = e.clientY;
+    });
+    
+    document.addEventListener('mouseleave', () => {
+      canvasMouse.x = null;
+      canvasMouse.y = null;
+    });
+    
+    class Stream {
+      constructor(x) {
+        this.x = x;
+        this.y = Math.random() * -height;
+        this.speed = Math.random() * 2 + 1.2;
+        this.chars = [];
+        this.len = Math.floor(Math.random() * 12) + 5;
+        this.opacity = Math.random() * 0.35 + 0.08;
+        
+        for (let i = 0; i < this.len; i++) {
+          this.chars.push({
+            val: dsaKeywords[Math.floor(Math.random() * dsaKeywords.length)],
+            offsetY: i * 20,
+            opacityMultiplier: (i / this.len),
+            isMouseHighlighted: false,
+            vx: 0,
+            vy: 0
+          });
+        }
+      }
+      
+      update() {
+        if (isWarping) {
+          this.speed += 0.75;
+          this.y += this.speed;
+        } else {
+          this.y += this.speed;
+        }
+        
+        if (this.y > height + 300) {
+          this.y = -300;
+          this.speed = Math.random() * 2 + 1.2;
+        }
+        
+        this.chars.forEach(c => {
+          const absoluteY = this.y + c.offsetY;
+          
+          if (c.vx !== 0 || c.vy !== 0) {
+            c.offsetY += c.vy;
+            c.vx *= 0.94;
+            c.vy *= 0.94;
+            if (Math.abs(c.vx) < 0.15 && Math.abs(c.vy) < 0.15) {
+              c.vx = 0;
+              c.vy = 0;
+            }
+          }
+          
+          if (canvasMouse.x !== null && canvasMouse.y !== null && !isWarping) {
+            const dx = this.x - canvasMouse.x;
+            const dy = absoluteY - canvasMouse.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            
+            if (dist < canvasMouse.radius) {
+              c.isMouseHighlighted = true;
+            } else {
+              c.isMouseHighlighted = false;
+            }
+          } else {
+            c.isMouseHighlighted = false;
+          }
+        });
+      }
+
+      draw() {
+        ctx.font = '12px "JetBrains Mono", monospace';
+        this.chars.forEach((c) => {
+          const absoluteY = this.y + c.offsetY;
+          if (absoluteY < -20 || absoluteY > height + 20) return;
+          
+          let alpha = c.opacityMultiplier * this.opacity * (isWarping ? parseFloat(canvas.style.opacity || 1) : 1);
+          if (alpha <= 0) return;
+
+          if (c.isMouseHighlighted) {
+            ctx.fillStyle = `rgba(242, 123, 80, ${Math.min(1, alpha * 2.5 + 0.3)})`;
+            ctx.shadowBlur = 6;
+            ctx.shadowColor = '#f27b50';
+          } else {
+            ctx.fillStyle = `rgba(154, 145, 138, ${alpha})`;
+            ctx.shadowBlur = 0;
+          }
+          
+          ctx.fillText(c.val, this.x, absoluteY);
+        });
+        ctx.shadowBlur = 0;
+      }
+    }
+    
+    for (let i = 0; i < columns; i++) {
+      streams.push(new Stream(i * 22));
+    }
+    
+    document.addEventListener('mousedown', (e) => {
+      if (isWarping) return;
+      streams.forEach(s => {
+        s.chars.forEach(c => {
+          const absY = s.y + c.offsetY;
+          const dx = s.x - e.clientX;
+          const dy = absY - e.clientY;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 180) {
+            const force = (180 - dist) * 0.08;
+            const angle = Math.atan2(dy, dx);
+            c.vx = Math.cos(angle) * force;
+            c.vy = Math.sin(angle) * force;
+            c.offsetY += c.vy;
+          }
+        });
+      });
+    });
+    
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+    
+    function animateCanvas() {
+      if (!document.getElementById('gatekeeper')) return;
+      ctx.clearRect(0, 0, width, height);
+      
+      streams.forEach(s => {
+        s.update();
+        s.draw();
+      });
+      
+      if (isWarping) {
+        canvas.style.opacity = Math.max(0, parseFloat(canvas.style.opacity || 1) - 0.05);
+      }
+      
+      requestAnimationFrame(animateCanvas);
+    }
+    
+    animateCanvas();
+  }
+
+  const stats = {
+    solved: Object.keys(solved).length + Object.keys(leetcodeSolved).length,
+    starred: Object.keys(starred).length,
+    total: 620
+  };
+
+  const cursorSpan = document.createElement('span');
+  cursorSpan.className = 'terminal-cursor';
+
+  const sequence = [
+    { text: '$ boot dsa.boss --mode=focus', type: 'info' },
+    { text: '▸ Initializing core diagnostic sequence...', type: 'muted' },
+    { text: `▸ Catalog successfully indexed: ${stats.total} algorithm templates`, type: 'muted' },
+    { text: `▸ Decrypted user profile: ${stats.solved} solved, ${stats.starred} starred items`, type: 'muted' },
+    { text: '▸ Pinging local sync server proxy (http://127.0.0.1:8787)...', type: 'muted' }
+  ];
+  
+  let currentStep = 0;
+
+  function printNextLine() {
+    if (currentStep < sequence.length) {
+      const item = sequence[currentStep];
+      const p = document.createElement('p');
+      p.className = 'terminal-line ' + (item.type ? item.type : '');
+      linesContainer.appendChild(p);
+
+      // Typing effect
+      let charIndex = 0;
+      p.appendChild(cursorSpan);
+
+      function typeChar() {
+        if (charIndex < item.text.length) {
+          p.insertBefore(document.createTextNode(item.text[charIndex]), cursorSpan);
+          charIndex++;
+          setTimeout(typeChar, 8); // typing speed
+        } else {
+          p.classList.add('printed');
+          currentStep++;
+          setTimeout(printNextLine, 180); // delay before next line
+        }
+      }
+      typeChar();
+    } else {
+      checkSyncServer();
+    }
+  }
+
+  async function checkSyncServer() {
+    const url = leetcodeSyncUrl || 'http://127.0.0.1:8787/sync';
+    const cleanUrl = url.endsWith('/sync') ? url : url + '/sync';
+    let statusText = '▸ Local sync proxy: OFFLINE (run node sync-server.js to start)';
+    let statusType = 'warning';
+    
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 1000);
+      const res = await fetch(cleanUrl, { signal: controller.signal });
+      clearTimeout(timeoutId);
+      if (res.ok || res.status === 400 || res.status === 401) {
+        statusText = '▸ Local sync proxy: ONLINE (authentication token detected)';
+        statusType = 'success';
+      }
+    } catch (e) {
+      // Offline fallback
+    }
+
+    const p = document.createElement('p');
+    p.className = 'terminal-line ' + statusType;
+    linesContainer.appendChild(p);
+    p.appendChild(cursorSpan);
+
+    let charIndex = 0;
+    function typeSyncText() {
+      if (charIndex < statusText.length) {
+        p.insertBefore(document.createTextNode(statusText[charIndex]), cursorSpan);
+        charIndex++;
+        setTimeout(typeSyncText, 6);
+      } else {
+        p.classList.add('printed');
+        showCompletionPrompt();
+      }
+    }
+    typeSyncText();
+  }
+
+  function showCompletionPrompt() {
+    const promptText = '$ dsa.boss initialization complete. Ready.';
+    const p = document.createElement('p');
+    p.className = 'terminal-line info';
+    linesContainer.appendChild(p);
+    p.appendChild(cursorSpan);
+
+    let charIndex = 0;
+    function typePrompt() {
+      if (charIndex < promptText.length) {
+        p.insertBefore(document.createTextNode(promptText[charIndex]), cursorSpan);
+        charIndex++;
+        setTimeout(typePrompt, 8);
+      } else {
+        p.classList.add('printed');
+        cursorSpan.remove(); // remove cursor from logs
+        setTimeout(() => {
+          launchBtn.classList.add('show');
+        }, 150);
+      }
+    }
+    typePrompt();
+  }
+
+  // Start sequence
+  setTimeout(printNextLine, 300);
+});
+
+// Decryption / Scramble effect on boot click
+function scrambleTerminalText(callback) {
+  const lines = document.querySelectorAll('.terminal-line');
+  const chars = '010101_#[]<>/\\';
+  let iterations = 0;
+  
+  const interval = setInterval(() => {
+    lines.forEach(line => {
+      if (!line.dataset.original) {
+        line.dataset.original = line.textContent;
+      }
+      let scrambled = '';
+      for (let i = 0; i < line.dataset.original.length; i++) {
+        if (Math.random() < 0.25) {
+          scrambled += chars[Math.floor(Math.random() * chars.length)];
+        } else {
+          scrambled += line.dataset.original[i];
+        }
+      }
+      line.textContent = scrambled;
+    });
+    
+    iterations++;
+    if (iterations > 14) {
+      clearInterval(interval);
+      lines.forEach(line => {
+        if (line.dataset.original) line.textContent = line.dataset.original;
+      });
+      callback();
+    }
+  }, 25);
+}
+
+function launchApp() {
+  const launchBtn = document.getElementById('launchBtn');
+  launchBtn.disabled = true;
+  launchBtn.textContent = '[ DECRYPTING CORE DATAFEED... ]';
+  
+  scrambleTerminalText(() => {
+    const gatekeeper = document.getElementById('gatekeeper');
+    const appLayout = document.getElementById('appLayout');
+    const terminalBox = document.getElementById('terminalBox');
+    
+    isWarping = true;
+    
+    // Scale down and rotate terminal box in 3D space
+    if (terminalBox) {
+      terminalBox.style.transition = 'transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.6s ease';
+      terminalBox.style.transform = 'scale(0.8) translateZ(-150px) rotateX(15deg)';
+      terminalBox.style.opacity = '0';
+    }
+    
+    gatekeeper.classList.add('fade-out');
+    appLayout.style.display = 'grid';
+    
+    setTimeout(() => {
+      appLayout.classList.add('active');
+    }, 50);
+    
+    setTimeout(() => {
+      gatekeeper.remove();
+    }, 850);
+  });
+}
+
 // ═══════════════════════════════════════════════════════
 // PROBLEM DATABASE — 600+ problems
 // ═══════════════════════════════════════════════════════
@@ -2789,11 +5112,52 @@ let starred = JSON.parse(localStorage.getItem('dsa_boss_starred') || '{}');
 let leetcodeSolved = JSON.parse(localStorage.getItem('dsa_boss_leetcode_synced') || '{}');
 let leetcodeSyncUrl = localStorage.getItem('dsa_boss_leetcode_sync_url') || 'http://127.0.0.1:8787/sync';
 let autoSyncLeetcode = localStorage.getItem('dsa_boss_leetcode_auto') === '1';
+let solvedDates = JSON.parse(localStorage.getItem('dsa_solved_dates') || '{}');
 let currentTab = 'overview';
 let activePattern = null;
 let filterDiff = null;
 let searchQuery = '';
 let syncInFlight = false;
+let activeDetailsTab = 'notes';
+let activeDetailsCollapsed = localStorage.getItem('dsa_details_collapsed') === '1';
+let aiSheets = JSON.parse(localStorage.getItem('dsa_ai_sheets') || '[]');
+let activeAiSheetId = localStorage.getItem('dsa_active_ai_sheet_id') || (aiSheets.length > 0 ? aiSheets[0].id : null);
+let activeAiSectionIndex = 0;
+let geminiApiKey = localStorage.getItem('dsa_gemini_api_key') || '';
+let geminiModel = localStorage.getItem('dsa_gemini_model') || 'gemini-1.5-flash';
+
+function registerAiSheetProblems(sheet) {
+  if (!sheet || !sheet.sections) return;
+  sheet.sections.forEach(sec => {
+    if (!sec.problems) return;
+    sec.problems.forEach(p => {
+      if (!p.id) {
+        p.id = 'custom_' + normalizeKey(p.name);
+      }
+      const exists = TRACKER_PROBLEMS.some(tp => tp.id === p.id);
+      if (!exists) {
+        TRACKER_PROBLEMS.push({
+          id: p.id,
+          name: p.name,
+          diff: p.diff,
+          lc: p.platform === 'lc' ? extractLeetCodeSlug(p.url) : ''
+        });
+      }
+      if (p.url && p.platform) {
+        PROBLEM_LINKS[p.name] = {
+          url: p.url,
+          platform: p.platform
+        };
+      }
+    });
+  });
+}
+aiSheets.forEach(registerAiSheetProblems);
+
+function saveAISheets() {
+  localStorage.setItem('dsa_ai_sheets', JSON.stringify(aiSheets));
+  localStorage.setItem('dsa_active_ai_sheet_id', activeAiSheetId || '');
+}
 
 function save() {
   localStorage.setItem('dsa_boss_solved', JSON.stringify(solved));
@@ -2801,6 +5165,7 @@ function save() {
   localStorage.setItem('dsa_boss_leetcode_synced', JSON.stringify(leetcodeSolved));
   localStorage.setItem('dsa_boss_leetcode_sync_url', leetcodeSyncUrl);
   localStorage.setItem('dsa_boss_leetcode_auto', autoSyncLeetcode ? '1' : '0');
+  localStorage.setItem('dsa_solved_dates', JSON.stringify(solvedDates));
 }
 
 function isSolved(id) {
@@ -2943,18 +5308,32 @@ function computeSheetStats(sheet) {
   return { total, done, pct };
 }
 
+function selectSheet(id) {
+  currentTab = id;
+  activeSectionIndex = 0;
+  activeProblemId = null;
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    t.classList.remove('active');
+    if (t.dataset.tab === id) t.classList.add('active');
+  });
+  renderAll();
+}
+
 function renderSheetCard(sheet) {
   const { total, done, pct } = computeSheetStats(sheet);
   const isActive = currentTab === sheet.id;
   return `
-    <div class="sheet-card ${isActive ? 'active' : ''}" onclick="currentTab='${sheet.id}'; activePattern=null; renderAll();">
-      <div class="kicker">Study sheet</div>
+    <div class="sheet-card ${isActive ? 'active' : ''}" onclick="selectSheet('${sheet.id}')">
+      <div class="kicker">Roadmap Sheet</div>
       <h3>${sheet.name}</h3>
       <p>${sheet.description}</p>
-      <div class="pc-progress" style="margin-bottom:10px">
-        <div class="pc-progress-fill" style="width:${pct}%;background:${sheet.color}"></div>
+      <div class="pc-progress" style="margin-bottom:10px;height:4px;border-radius:2px;">
+        <div class="pc-progress-fill" style="width:${pct}%;background:${sheet.color || 'var(--accent)'}"></div>
       </div>
-      <div class="meta"><span><b>${done}</b> solved</span><span>${total || 0} matched</span></div>
+      <div class="meta">
+        <span>Progress: <b>${done}/${total} solved</b></span>
+        <span><b>${pct}%</b></span>
+      </div>
     </div>`;
 }
 
@@ -2995,34 +5374,138 @@ function renderCuratedSheet(sheet) {
   return html;
 }
 
+function getWeeklyCalendarHTML() {
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const now = new Date();
+  let daysHTML = '';
+  
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(now.getDate() - i);
+    const dateStr = d.toISOString().split('T')[0];
+    const dayName = days[d.getDay()];
+    const dateNum = d.getDate();
+    const count = Object.values(solvedDates).filter(date => date === dateStr).length;
+    const isToday = i === 0;
+    
+    const statusClass = count > 0 ? (count >= 3 ? 'target-met' : 'active') : '';
+    
+    daysHTML += `
+      <div class="calendar-day ${statusClass} ${isToday ? 'today' : ''}" title="${dateStr}: ${count} problems solved">
+        <div class="day-name">${dayName}</div>
+        <div class="day-num">${dateNum}</div>
+        <div class="day-count-indicator">${count > 0 ? `<span>${count}</span>` : '•'}</div>
+      </div>`;
+  }
+  
+  return `
+    <div class="metric-card calendar-card" style="grid-column: span 1;">
+      <div class="metric-info" style="width:100%;height:100%;justify-content:space-between;">
+        <span class="metric-label" style="display:flex;justify-content:space-between;width:100%;">
+          <span>Study Calendar</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:var(--accent);">Daily Target: 3</span>
+        </span>
+        <div class="calendar-days-row" style="display:flex;justify-content:space-between;margin-top:10px;gap:4px;width:100%;">
+          ${daysHTML}
+        </div>
+      </div>
+    </div>`;
+}
+
 function renderOverview() {
+  const stats = computeStats();
+  const radius = 32;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (stats.pct / 100) * circumference;
+
+  const dashboardHeaderHTML = `
+    <div class="dashboard-banner">
+      <div class="banner-text">
+        <h2 style="font-style: italic; color: var(--accent);">Focus. Outline. Solve.</h2>
+        <h2 style="margin-top: 4px;">DSA Tracker Workspace</h2>
+        <p>A multi-pane outlining board to study DSA. Write outline notes and solve templates side-by-side.</p>
+      </div>
+    </div>
+    
+    <div class="metrics-grid">
+      <!-- Total Progress Card (SVG Ring) -->
+      <div class="metric-card progress-card">
+        <div class="metric-info">
+          <span class="metric-label">Overall Progress</span>
+          <span class="metric-value">${stats.total} <span class="max">/ ${stats.grand} solved</span></span>
+        </div>
+        <div class="metric-chart">
+          <svg class="progress-ring" width="80" height="80">
+            <circle class="progress-ring-bg" stroke="var(--border)" stroke-width="4.5" fill="transparent" r="${radius}" cx="40" cy="40"/>
+            <circle class="progress-ring-fill" stroke="var(--accent)" stroke-width="4.5" stroke-dasharray="${circumference}" stroke-dashoffset="${strokeDashoffset}" stroke-linecap="round" fill="transparent" r="${radius}" cx="40" cy="40"/>
+          </svg>
+          <div class="chart-value">${stats.pct}%</div>
+        </div>
+      </div>
+      
+      <!-- Difficulty Breakdown Card -->
+      <div class="metric-card diff-card">
+        <div class="metric-info" style="width: 100%;">
+          <span class="metric-label">Difficulty Breakdown</span>
+          <div class="diff-bars">
+            <div class="diff-bar-row">
+              <span class="diff-name">Easy</span>
+              <div class="diff-bar-track"><div class="diff-bar-fill easy" style="width: ${stats.grand > 0 ? (stats.easy / stats.grand * 100) : 0}%"></div></div>
+              <span class="diff-count">${stats.easy}</span>
+            </div>
+            <div class="diff-bar-row">
+              <span class="diff-name">Medium</span>
+              <div class="diff-bar-track"><div class="diff-bar-fill medium" style="width: ${stats.grand > 0 ? (stats.med / stats.grand * 100) : 0}%"></div></div>
+              <span class="diff-count">${stats.med}</span>
+            </div>
+            <div class="diff-bar-row">
+              <span class="diff-name">Hard</span>
+              <div class="diff-bar-track"><div class="diff-bar-fill hard" style="width: ${stats.grand > 0 ? (stats.hard / stats.grand * 100) : 0}%"></div></div>
+              <span class="diff-count">${stats.hard}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Study Calendar Card (Replacing Active Connection) -->
+      ${getWeeklyCalendarHTML()}
+    </div>
+  `;
+
   const sheetCards = CURATED_SHEETS.map(renderSheetCard).join('');
   const cards = PATTERNS.map(p => {
     const total = p.problems.length;
     const done = p.problems.filter(pr => isSolved(pr.id)).length;
     const pct = total > 0 ? Math.round(done/total*100) : 0;
-    const isActive = activePattern === p.id;
     return `
-      <div class="pattern-card ${isActive ? 'active' : ''}" onclick="setPattern('${p.id}')">
+      <div class="pattern-card" onclick="currentTab='all'; activeSectionIndex=${PATTERNS.indexOf(p)}; activeProblemId=null; renderAll();">
         <div class="pc-num">#${PATTERNS.indexOf(p)+1}</div>
         <div class="pc-name">${p.name}</div>
-        <div class="pc-progress"><div class="pc-progress-fill" style="width:${pct}%;background:${p.color}"></div></div>
+        <div class="pc-progress"><div class="pc-progress-fill" style="width:${pct}%;background:${p.color || 'var(--accent)'}"></div></div>
         <div class="pc-stats"><span>${total} problems</span><span class="done">${done}/${total}</span></div>
       </div>`;
   }).join('');
 
-  let tableHTML = '';
-  if (activePattern) {
-    const pat = PATTERNS.find(p => p.id === activePattern);
-    if (pat) tableHTML = renderTable(pat.problems, pat.name, activePattern);
-  } else {
-      tableHTML = `<div class="empty-state"><div class="icon">🎯</div><p>Click a card to jump into a sheet or pattern.</p></div>`;
-  }
-
   return `
-      <div class="sheet-grid">${sheetCards}</div>
-      <div class="overview-grid">${cards}</div>
-      ${tableHTML}`;
+    <div class="overview-wrapper">
+      <div class="overview-inner">
+        ${dashboardHeaderHTML}
+        
+        <div>
+          <h3 class="overview-section-title">Roadmap Sheets</h3>
+          <div class="sheet-grid">${sheetCards}</div>
+        </div>
+        
+        <div>
+          <h3 class="overview-section-title">Topics & Patterns Outline</h3>
+          <div class="overview-grid">${cards}</div>
+        </div>
+        
+        <div style="text-align:center;font-size:0.75rem;color:var(--muted);margin-top:16px;font-family:'JetBrains Mono',monospace; border-top: 1px solid var(--border); padding-top: 24px; margin-bottom: 20px;">
+          Select any roadmap sheet above or topic card to launch the 3-pane outlines workspace.
+        </div>
+      </div>
+    </div>`;
 }
 
 function renderAllProblems() {
@@ -3168,27 +5651,1056 @@ async function syncLeetCode({ silent = false } = {}) {
   }
 }
 
+let activeSectionIndex = 0;
+let activeProblemId = null;
+
+function getCurrentWorkspaceData() {
+  let sections = [];
+  let title = '';
+  
+  if (currentTab === 'all') {
+    sections = PATTERNS.map(p => ({ title: p.name, problems: p.problems }));
+    title = 'General Patterns';
+  } else if (currentTab === 'a2z') {
+    sections = CURATED_SHEET_MAP.a2z.sections.map(s => ({ title: s.title, problems: s.problems }));
+    title = 'A2Z Sections';
+  } else if (currentTab === 'neetcode150') {
+    sections = CURATED_SHEET_MAP.neetcode150.sections.map(s => ({ title: s.title, problems: s.problems }));
+    title = 'NeetCode Patterns';
+  } else if (currentTab === 'pratyush') {
+    sections = PRATYUSH_SECTIONS.map(s => ({ title: s.name, problems: s.problems }));
+    title = 'Pratyush Sections';
+  } else if (currentTab === 'starred') {
+    const all = [...PATTERNS.flatMap(p => p.problems), ...PRATYUSH_SECTIONS.flatMap(s => s.problems)];
+    const unique = [];
+    const seen = new Set();
+    all.forEach(p => {
+      if (starred[p.id] && !seen.has(p.id)) {
+        seen.add(p.id);
+        unique.push(p);
+      }
+    });
+    sections = [{ title: 'Starred Problems', problems: unique }];
+    title = 'Quick Views';
+  } else if (currentTab === 'unsolved') {
+    const all = [...PATTERNS.flatMap(p => p.problems), ...PRATYUSH_SECTIONS.flatMap(s => s.problems)];
+    const unique = [];
+    const seen = new Set();
+    all.forEach(p => {
+      if (!isSolved(p.id) && !seen.has(p.id)) {
+        seen.add(p.id);
+        unique.push(p);
+      }
+    });
+    sections = [{ title: 'Unsolved Problems', problems: unique }];
+    title = 'Quick Views';
+  }
+  
+  return { sections, title };
+}
+
+function parseMarkdown(text) {
+  if (!text) return '<p style="color: var(--muted); font-style: italic;">No notes written yet. Start typing in the notes tab...</p>';
+  
+  let html = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+    
+  html = html.replace(/^### (.*$)/gim, '<h4 style="font-family:\'Lora\',serif; margin-top: 14px; margin-bottom: 6px; color: var(--accent);">$1</h4>');
+  html = html.replace(/^## (.*$)/gim, '<h3 style="font-family:\'Lora\',serif; margin-top: 18px; margin-bottom: 8px; border-bottom: 1px solid var(--border); padding-bottom: 4px; color: var(--text);">$1</h3>');
+  html = html.replace(/^# (.*$)/gim, '<h2 style="font-family:\'Lora\',serif; margin-top: 22px; margin-bottom: 10px; color: var(--text);">$1</h2>');
+  
+  html = html.replace(/\*\*(.*?)\*\*/g, '<strong style="color: var(--text); font-weight: 600;">$1</strong>');
+  html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+  html = html.replace(/```([\s\S]*?)```/gm, '<pre style="background: #0c0b0b; border: 1px solid var(--border); padding: 10px; border-radius: 6px; font-family:\'JetBrains Mono\',monospace; font-size: 0.78rem; overflow-x: auto; margin: 12px 0; color: #f27b50; line-height: 1.4;"><code style="white-space: pre-wrap;">$1</code></pre>');
+  html = html.replace(/`(.*?)`/g, '<code style="background: rgba(242,123,80,0.08); color: var(--accent); padding: 2px 5px; border-radius: 4px; font-family:\'JetBrains Mono\',monospace; font-size: 0.8rem;">$1</code>');
+  
+  let lines = html.split('\n');
+  let inList = false;
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i].trim();
+    if (line.startsWith('- ') || line.startsWith('* ')) {
+      let content = line.substring(2);
+      if (!inList) {
+        lines[i] = '<ul style="margin: 8px 0; padding-left: 20px; list-style-type: disc;">\n<li style="margin-bottom: 4px;">' + content + '</li>';
+        inList = true;
+      } else {
+        lines[i] = '<li style="margin-bottom: 4px;">' + content + '</li>';
+      }
+    } else {
+      if (inList) {
+        lines[i] = '</ul>\n' + lines[i];
+        inList = false;
+      }
+    }
+  }
+  if (inList) {
+    lines[lines.length - 1] += '\n</ul>';
+  }
+  html = lines.join('\n');
+  
+  html = html.split('\n').map(line => {
+    let trimmed = line.trim();
+    if (!trimmed) return '';
+    if (trimmed.startsWith('<h') || trimmed.startsWith('<pre') || trimmed.startsWith('<code') || trimmed.startsWith('<ul') || trimmed.startsWith('<li') || trimmed.startsWith('</ul')) {
+      return line;
+    }
+    return '<p style="margin-bottom: 8px; line-height: 1.6; font-size: 0.88rem; font-family:\'Inter\', sans-serif;">' + line + '</p>';
+  }).join('\n');
+  
+  return html;
+}
+
+function renderWorkspaceHTML() {
+  const { sections, title } = getCurrentWorkspaceData();
+  if (sections.length === 0) {
+    return `<div class="empty-state"><div class="icon">📁</div><p>No sections found for this tab.</p></div>`;
+  }
+  
+  if (activeSectionIndex >= sections.length) {
+    activeSectionIndex = 0;
+  }
+  
+  const activeSection = sections[activeSectionIndex];
+  
+  // 1. Render Left Pane (Outline)
+  const outlineHTML = sections.map((sec, idx) => {
+    const total = sec.problems.length;
+    const solvedCount = sec.problems.filter(p => isSolved(p.id)).length;
+    const isActive = idx === activeSectionIndex;
+    
+    return `
+      <div class="outline-item ${isActive ? 'active' : ''}" onclick="selectSection(${idx})">
+        <span class="name">📁 ${sec.title}</span>
+        <span class="stats">${solvedCount}/${total}</span>
+      </div>`;
+  }).join('');
+  
+  // 2. Render Middle Pane (Problems)
+  let problemsHTML = '';
+  let paneProblemsTitleText = 'Tasks';
+  if (activeSection) {
+    const rawProblems = activeSection.problems;
+    // Apply filters
+    const filteredProblems = rawProblems.filter(p => {
+      if (filterDiff && p.diff !== filterDiff) return false;
+      if (searchQuery && !p.name.toLowerCase().includes(searchQuery)) return false;
+      return true;
+    });
+    
+    const solvedCount = filteredProblems.filter(p => isSolved(p.id)).length;
+    paneProblemsTitleText = `${activeSection.title} <span class="count">${solvedCount}/${filteredProblems.length}</span>`;
+    
+    if (filteredProblems.length === 0) {
+      problemsHTML = `
+        <div class="empty-state">
+          <div class="icon">🔍</div>
+          <p>No problems match current filters.</p>
+        </div>`;
+    } else {
+      problemsHTML = filteredProblems.map(p => {
+        const isSolvedRow = isSolved(p.id);
+        const isStarred = !!starred[p.id];
+        const isActive = p.id === activeProblemId;
+        const noteText = localStorage.getItem(`dsa_notes_${p.id}`) || '';
+        const hasNotes = noteText.trim().length > 0;
+        const linkInfo = PROBLEM_LINKS[p.name];
+        const linkBadgeHTML = linkInfo ? `
+          <a class="problem-platform-link ${linkInfo.platform}" href="${linkInfo.url}" target="_blank" onclick="event.stopPropagation()" title="Open on ${linkInfo.platform === 'lc' ? 'LeetCode' : 'GeeksforGeeks'}">
+            ${linkInfo.platform === 'lc' ? 'LC ↗' : 'GFG ↗'}
+          </a>` : '';
+        
+        return `
+          <div class="problem-item ${isSolvedRow ? 'solved' : ''} ${isActive ? 'active' : ''}" onclick="selectProblem('${p.id}')">
+            <div class="problem-checkbox" onclick="toggleSolved('${p.id}');event.stopPropagation()">
+              ${isSolvedRow ? '✓' : ''}
+            </div>
+            <div class="problem-title">${p.name}${linkBadgeHTML}</div>
+            ${hasNotes ? '<span class="note-chip" title="Has Notes">📝</span>' : ''}
+            <span class="problem-difficulty ${p.diff}">${p.diff}</span>
+            <span class="problem-star ${isStarred ? 'on' : ''}" onclick="toggleStarredWorkspace('${p.id}');event.stopPropagation()">★</span>
+          </div>`;
+      }).join('');
+    }
+  } else {
+    problemsHTML = `<div class="empty-state"><div class="icon">🎯</div><p>Select a section to view problems.</p></div>`;
+  }
+  
+  // 3. Render Right Pane (Details & Notepad)
+  let detailsHTML = '';
+  if (activeProblemId) {
+    const p = TRACKER_PROBLEMS.find(prob => prob.id === activeProblemId) || 
+              PRATYUSH_SECTIONS.flatMap(s => s.problems).find(prob => prob.id === activeProblemId);
+              
+    if (p) {
+      const noteText = localStorage.getItem(`dsa_notes_${p.id}`) || '';
+      const codeText = localStorage.getItem(`dsa_code_${p.id}`) || '';
+      
+      let activeTabContent = '';
+      if (activeDetailsTab === 'notes') {
+        activeTabContent = `
+          <div class="notepad-section" style="flex:1; display:flex; flex-direction:column; min-height: 250px;">
+            <div class="notepad-label">
+              <span>Approach & Outline Notes (Markdown)</span>
+              <span style="font-size:0.65rem;color:var(--easy);">Auto-saving</span>
+            </div>
+            <textarea class="notepad-textarea" id="notepadText" placeholder="Jot down the key insights, complexity, or pseudo-code (markdown is supported)..." oninput="saveNote('${p.id}', this.value)">${noteText}</textarea>
+          </div>`;
+      } else if (activeDetailsTab === 'preview') {
+        activeTabContent = `
+          <div class="notepad-section" style="flex:1; display:flex; flex-direction:column; min-height: 250px;">
+            <div class="notepad-label">
+              <span>Document Preview</span>
+              <span style="font-size:0.65rem;color:var(--accent);cursor:pointer;" onclick="setDetailsTab('notes')">✏️ Edit Notes</span>
+            </div>
+            <div class="markdown-preview" style="flex:1; overflow-y:auto; padding:12px; background:rgba(30,28,26,0.3); border:1px solid var(--border); border-radius:6px; font-family:'Lora',serif; line-height:1.6; color:var(--text); max-height:calc(100vh - 280px);">
+              ${parseMarkdown(noteText)}
+            </div>
+          </div>`;
+      } else if (activeDetailsTab === 'code') {
+        activeTabContent = `
+          <div class="notepad-section" style="flex:1; display:flex; flex-direction:column; min-height: 250px;">
+            <div class="notepad-label">
+              <span>Code Sandbox / Reference Solution</span>
+              <button class="details-btn" style="padding: 2px 8px; font-size: 0.65rem; margin:0;" onclick="copyCodeSnippet('${p.id}')">📋 Copy Code</button>
+            </div>
+            <textarea class="notepad-textarea" style="background:#0c0b0b; font-family:'JetBrains Mono',monospace; flex:1;" id="sandboxText" placeholder="Paste your reference solution or code snippet here..." oninput="saveCode('${p.id}', this.value)">${codeText}</textarea>
+          </div>`;
+      }
+      
+      detailsHTML = `
+        <div class="details-content" style="display:flex; flex-direction:column; height:100%; gap:14px;">
+          <div class="details-problem-title">${p.name}</div>
+          <div class="details-meta-row">
+            <span class="problem-difficulty ${p.diff}">${p.diff}</span>
+            <span class="stat-pill" style="font-family:inherit;font-size:0.75rem;padding:2px 6px;">ID: ${p.id}</span>
+            ${p.tags ? `<span class="stat-pill" style="font-family:inherit;font-size:0.75rem;padding:2px 6px;">${p.tags}</span>` : ''}
+          </div>
+          <div class="details-meta-row" style="margin-bottom:8px;">
+            <button class="details-btn" onclick="toggleStarredWorkspace('${p.id}')">
+              ${starred[p.id] ? '★ Starred' : '☆ Star'}
+            </button>
+            <button class="details-btn" onclick="toggleSolved('${p.id}')">
+              ${isSolved(p.id) ? '✓ Completed' : '○ Mark Completed'}
+            </button>
+          </div>
+          
+          ${activeTabContent}
+        </div>`;
+    } else {
+      detailsHTML = `
+        <div class="details-empty">
+          <div class="icon">🔍</div>
+          <p>Problem details not found.</p>
+        </div>`;
+    }
+  } else {
+    detailsHTML = `
+      <div class="details-empty">
+        <div class="icon">📝</div>
+        <p>Select a problem in the list to write notes and outline solutions.</p>
+      </div>`;
+  }
+  
+  const collapsedClass = activeDetailsCollapsed ? 'details-collapsed' : '';
+  return `
+    <div class="workspace ${collapsedClass}">
+      <!-- PANE 1: OUTLINE -->
+      <aside class="pane pane-outline">
+        <div class="pane-header">
+          <div class="pane-title">${title}</div>
+        </div>
+        <div class="pane-content">
+          ${outlineHTML}
+        </div>
+      </aside>
+      
+      <!-- PANE 2: PROBLEMS -->
+      <section class="pane pane-problems">
+        <div class="pane-header" style="display:flex; align-items:center; justify-content:space-between;">
+          <div class="pane-title">${paneProblemsTitleText}</div>
+          <button class="header-sidebar-toggle" id="toggleDetailsBtn" onclick="toggleDetailsPane()" title="Toggle Details & Notes" style="padding: 4px; margin: 0; display: flex; align-items: center; justify-content: center;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <line x1="15" y1="3" x2="15" y2="21"/>
+            </svg>
+          </button>
+        </div>
+        <div class="pane-content">
+          ${problemsHTML}
+        </div>
+      </section>
+      
+      <!-- PANE 3: DETAILS -->
+      <section class="pane pane-details">
+        <div class="pane-header" style="padding: 0 12px; height: 40px; display:flex; align-items:center; justify-content:space-between;">
+          <div class="workspace-tabs" style="flex:1;">
+            <button class="workspace-tab ${activeDetailsTab === 'notes' ? 'active' : ''}" onclick="setDetailsTab('notes')">✏️ Notes</button>
+            <button class="workspace-tab ${activeDetailsTab === 'preview' ? 'active' : ''}" onclick="setDetailsTab('preview')">👁️ Preview</button>
+            <button class="workspace-tab ${activeDetailsTab === 'code' ? 'active' : ''}" onclick="setDetailsTab('code')">💻 Sandbox</button>
+          </div>
+          <button class="sidebar-collapse-btn" onclick="toggleDetailsPane()" title="Collapse Details" style="padding:4px; margin-left:8px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+        <div class="pane-content">
+          ${detailsHTML}
+        </div>
+      </section>
+    </div>`;
+}
+
+function selectSection(idx) {
+  activeSectionIndex = idx;
+  activeProblemId = null;
+  renderAll();
+}
+
+function selectProblem(id) {
+  activeProblemId = id;
+  renderAll();
+}
+
+function toggleSolved(id) {
+  solved[id] = !solved[id];
+  if (solved[id]) {
+    solvedDates[id] = new Date().toISOString().split('T')[0];
+  } else {
+    delete solved[id];
+    delete solvedDates[id];
+  }
+  save();
+  renderAll();
+}
+
+function toggleStarredWorkspace(id) {
+  starred[id] = !starred[id];
+  if (!starred[id]) delete starred[id];
+  save();
+  renderAll();
+}
+
+function saveNote(id, text) {
+  localStorage.setItem(`dsa_notes_${id}`, text);
+}
+
+function saveCode(id, text) {
+  localStorage.setItem(`dsa_code_${id}`, text);
+}
+
+function setDetailsTab(tab) {
+  activeDetailsTab = tab;
+  renderAll();
+}
+
+function copyCodeSnippet(id) {
+  const code = localStorage.getItem(`dsa_code_${id}`) || '';
+  if (code) {
+    navigator.clipboard.writeText(code);
+    showToast('Code copied to clipboard!');
+  } else {
+    showToast('No code snippet to copy.');
+  }
+}
+
+// 🤖 AI CUSTOM ROADMAPS & PATTERNS GENERATOR ENGINE
+function generateAICustomSheet(promptText) {
+  const prompt = promptText.toLowerCase().trim();
+  let sheetName = "Custom Roadmap";
+  let sections = [];
+  
+  if (prompt.includes('graph') || prompt.includes('bfs') || prompt.includes('dfs') || prompt.includes('shortest') || prompt.includes('dijkstra')) {
+    sheetName = "AI Graph Masterclass";
+    sections = [
+      {
+        title: "1. Graph Traversals & Cycles (BFS/DFS)",
+        difficulty: "Easy to Medium",
+        template: `// BFS Template\nfunction bfs(startNode, adjList) {\n  const queue = [startNode];\n  const visited = new Set([startNode]);\n  \n  while (queue.length > 0) {\n    const node = queue.shift();\n    console.log(node); // process node\n    \n    for (const neighbor of adjList[node] || []) {\n      if (!visited.has(neighbor)) {\n        visited.add(neighbor);\n        queue.push(neighbor);\n      }\n    }\n  }\n}`,
+        problems: findProblemsByPatternKeywords(['bfs', 'dfs', 'graph', 'island'])
+      },
+      {
+        title: "2. Shortest Path & MST (Dijkstra/Prims)",
+        difficulty: "Medium to Hard",
+        template: `// Dijkstra's Shortest Path Template (Min Heap representation)\nfunction dijkstra(n, edges, src) {\n  const adj = Array.from({length: n}, () => []);\n  for (const [u, v, w] of edges) adj[u].push([v, w]);\n  \n  const dist = Array(n).fill(Infinity);\n  dist[src] = 0;\n  \n  const minHeap = [[0, src]]; // [distance, node]\n  \n  while (minHeap.length > 0) {\n    minHeap.sort((a, b) => a[0] - b[0]);\n    const [d, u] = minHeap.shift();\n    if (d > dist[u]) continue;\n    \n    for (const [v, w] of adj[u]) {\n      if (dist[u] + w < dist[v]) {\n        dist[v] = dist[u] + w;\n        minHeap.push([dist[v], v]);\n      }\n    }\n  }\n  return dist;\n}`,
+        problems: findProblemsByPatternKeywords(['dijkstra', 'shortest', 'network', 'path'])
+      },
+      {
+        title: "3. Disjoint Set Union & MST (Kruskal)",
+        difficulty: "Medium to Hard",
+        template: `// Union Find (Disjoint Set) Template with Path Compression\nclass DisjointSet {\n  constructor(n) {\n    this.parent = Array.from({length: n}, (_, i) => i);\n    this.rank = Array(n).fill(0);\n  }\n  \n  find(i) {\n    if (this.parent[i] === i) return i;\n    return this.parent[i] = this.find(this.parent[i]); // Path compression\n  }\n  \n  union(i, j) {\n    const rootI = this.find(i);\n    const rootJ = this.find(j);\n    if (rootI !== rootJ) {\n      if (this.rank[rootI] < this.rank[rootJ]) {\n        this.parent[rootI] = rootJ;\n      } else if (this.rank[rootI] > this.rank[rootJ]) {\n        this.parent[rootJ] = rootI;\n      } else {\n        this.parent[rootJ] = rootI;\n        this.rank[rootI]++;\n      }\n      return true;\n    }\n    return false;\n  }\n}`,
+        problems: findProblemsByPatternKeywords(['union', 'disjoint', 'kruskal', 'redundant'])
+      }
+    ];
+  } else if (prompt.includes('dp') || prompt.includes('dynamic programming') || prompt.includes('knapsack') || prompt.includes('subsequence') || prompt.includes('lis')) {
+    sheetName = "AI Dynamic Programming Pathway";
+    sections = [
+      {
+        title: "1. 1D DP & Climb Stairs Patterns",
+        difficulty: "Easy to Medium",
+        template: `// 1D DP: Climbing Stairs / Fibonacci Pattern\nfunction climbStairs(n) {\n  if (n <= 2) return n;\n  let prev2 = 1;\n  let prev1 = 2;\n  for (let i = 3; i <= n; i++) {\n    let curr = prev1 + prev2;\n    prev2 = prev1;\n    prev1 = curr;\n  }\n  return prev1;\n}`,
+        problems: findProblemsByPatternKeywords(['fibonacci', 'stairs', 'robber', 'decode'])
+      },
+      {
+        title: "2. Knapsack & Subsequence Patterns",
+        difficulty: "Medium to Hard",
+        template: `// 0/1 Knapsack Pattern (Memoization)\nfunction knapsack(weights, values, capacity) {\n  const n = weights.length;\n  const memo = Array.from({length: n}, () => Array(capacity + 1).fill(-1));\n  \n  function solve(index, cap) {\n    if (index >= n || cap === 0) return 0;\n    if (memo[index][cap] !== -1) return memo[index][cap];\n    \n    let exclude = solve(index + 1, cap);\n    let include = 0;\n    if (weights[index] <= cap) {\n      include = values[index] + solve(index + 1, cap - weights[index]);\n    }\n    return memo[index][cap] = Math.max(include, exclude);\n  }\n  return solve(0, capacity);\n}`,
+        problems: findProblemsByPatternKeywords(['knapsack', 'subset sum', 'partition', 'coin change'])
+      },
+      {
+        title: "3. Longest Common Subsequence & Longest Increasing Subsequence (LCS/LIS)",
+        difficulty: "Medium to Hard",
+        template: `// Longest Common Subsequence (Tabulation)\nfunction lcs(text1, text2) {\n  const m = text1.length, n = text2.length;\n  const dp = Array.from({length: m + 1}, () => Array(n + 1).fill(0));\n  \n  for (let i = 1; i <= m; i++) {\n    for (let j = 1; j <= n; j++) {\n      if (text1[i-1] === text2[j-1]) {\n        dp[i][j] = 1 + dp[i-1][j-1];\n      } else {\n        dp[i][j] = Math.max(dp[i-1][j], dp[i][j-1]);\n      }\n    }\n  }\n  return dp[m][n];\n}`,
+        problems: findProblemsByPatternKeywords(['lcs', 'lis', 'subsequence', 'edit distance'])
+      }
+    ];
+  } else if (prompt.includes('tree') || prompt.includes('bst') || prompt.includes('binary tree') || prompt.includes('traversal')) {
+    sheetName = "AI Binary Tree & BST Masterclass";
+    sections = [
+      {
+        title: "1. Tree Traversals & Depth (DFS/BFS)",
+        difficulty: "Easy to Medium",
+        template: `// Recursive Depth First Search (DFS) Traversal\nfunction inorder(root, res = []) {\n  if (!root) return res;\n  inorder(root.left, res);\n  res.push(root.val);\n  inorder(root.right, res);\n  return res;\n}`,
+        problems: findProblemsByPatternKeywords(['inorder', 'preorder', 'postorder', 'depth', 'level order'])
+      },
+      {
+        title: "2. Binary Search Tree (BST) Operations",
+        difficulty: "Medium",
+        template: `// BST Search & Insertion Template\nfunction insertIntoBST(root, val) {\n  if (!root) return new TreeNode(val);\n  if (val < root.val) {\n    root.left = insertIntoBST(root.left, val);\n  } else {\n    root.right = insertIntoBST(root.right, val);\n  }\n  return root;\n}`,
+        problems: findProblemsByPatternKeywords(['bst', 'validate bst', 'kth smallest', 'lca bst'])
+      },
+      {
+        title: "3. Advanced Tree Problems (LCA & Path Sum)",
+        difficulty: "Medium to Hard",
+        template: `// Lowest Common Ancestor in Binary Tree\nfunction lowestCommonAncestor(root, p, q) {\n  if (!root || root === p || root === q) return root;\n  const left = lowestCommonAncestor(root.left, p, q);\n  const right = lowestCommonAncestor(root.right, p, q);\n  if (left && right) return root;\n  return left || right;\n}`,
+        problems: findProblemsByPatternKeywords(['lca', 'path sum', 'diameter', 'serialize'])
+      }
+    ];
+  } else if (prompt.includes('search') || prompt.includes('binary search') || prompt.includes('sorted')) {
+    sheetName = "AI Binary Search Bootcamp";
+    sections = [
+      {
+        title: "1. Standard Binary Search & Bounds",
+        difficulty: "Easy to Medium",
+        template: `// Standard Binary Search Template (Find exact target or boundaries)\nfunction binarySearch(nums, target) {\n  let left = 0, right = nums.length - 1;\n  while (left <= right) {\n    let mid = Math.floor(left + (right - left) / 2);\n    if (nums[mid] === target) return mid;\n    else if (nums[mid] < target) left = mid + 1;\n    else right = mid - 1;\n  }\n  return -1; // Target not found\n}`,
+        problems: findProblemsByPatternKeywords(['binary search', 'search insert', 'first and last', 'search space'])
+      },
+      {
+        title: "2. Search Space Minimization & Rotated Arrays",
+        difficulty: "Medium",
+        template: `// Search in Rotated Sorted Array Template\nfunction searchRotated(nums, target) {\n  let left = 0, right = nums.length - 1;\n  while (left <= right) {\n    let mid = Math.floor(left + (right - left) / 2);\n    if (nums[mid] === target) return mid;\n    \n    // Left sorted portion\n    if (nums[left] <= nums[mid]) {\n      if (target >= nums[left] && target < nums[mid]) right = mid - 1;\n      else left = mid + 1;\n    } \n    // Right sorted portion\n    else {\n      if (target > nums[mid] && target <= nums[right]) left = mid + 1;\n      else right = mid - 1;\n    }\n  }\n  return -1;\n}`,
+        problems: findProblemsByPatternKeywords(['rotated', 'minimum in rotated', 'peak', 'median'])
+      },
+      {
+        title: "3. Binary Search on Answer Space (Advanced)",
+        difficulty: "Medium to Hard",
+        template: `// Binary Search on Answer Space (e.g. Allocation / Capacity optimization)\nfunction shipWithinDays(weights, days) {\n  let left = Math.max(...weights);\n  let right = weights.reduce((a, b) => a + b, 0);\n  \n  function canShip(capacity) {\n    let currentDays = 1, currentWeight = 0;\n    for (const w of weights) {\n      if (currentWeight + w > capacity) {\n        currentDays++;\n        currentWeight = 0;\n      }\n      currentWeight += w;\n    }\n    return currentDays <= days;\n  }\n  \n  while (left < right) {\n    let mid = Math.floor(left + (right - left) / 2);\n    if (canShip(mid)) right = mid;\n    else left = mid + 1;\n  }\n  return left;\n}`,
+        problems: findProblemsByPatternKeywords(['koko', 'split array', 'book allocation', 'capacity'])
+      }
+    ];
+  } else {
+    sheetName = "AI Algorithmic Fast-Track";
+    sections = [
+      {
+        title: "1. Two Pointer & Sliding Window Basics",
+        difficulty: "Easy to Medium",
+        template: `// Sliding Window Template (Variable length)\nfunction maxWindowSubarray(nums, k) {\n  let left = 0, right = 0;\n  let maxLen = 0;\n  const map = {};\n  \n  while (right < nums.length) {\n    const char = nums[right];\n    map[char] = (map[char] || 0) + 1;\n    \n    while (/* violation */ false) {\n      const leftChar = nums[left];\n      map[leftChar]--;\n      if (map[leftChar] === 0) delete map[leftChar];\n      left++;\n    }\n    \n    maxLen = Math.max(maxLen, right - left + 1);\n    right++;\n  }\n  return maxLen;\n}`,
+        problems: findProblemsByPatternKeywords(['two sum', 'three sum', 'sliding window', 'duplicate'])
+      },
+      {
+        title: "2. Recursion & Backtracking Progression",
+        difficulty: "Medium to Hard",
+        template: `// Standard Backtracking Pattern (Permutations / Combinations)\nfunction solveBacktrack(nums) {\n  const result = [];\n  \n  function backtrack(tempList, visited) {\n    if (tempList.length === nums.length) {\n      result.push([...tempList]);\n      return;\n    }\n    \n    for (let i = 0; i < nums.length; i++) {\n      if (visited[i]) continue;\n      visited[i] = true;\n      tempList.push(nums[i]);\n      \n      backtrack(tempList, visited);\n      \n      tempList.pop();\n      visited[i] = false;\n    }\n  }\n  \n  backtrack([], Array(nums.length).fill(false));\n  return result;\n}`,
+        problems: findProblemsByPatternKeywords(['subsets', 'combinations', 'permutations', 'n-queens'])
+      },
+      {
+        title: "3. High-Frequency Interview Problems",
+        difficulty: "Medium to Hard",
+        template: `// Monotonic Stack Template\nfunction nextGreaterElement(nums) {\n  const result = Array(nums.length).fill(-1);\n  const stack = []; // will store indices\n  \n  for (let i = 0; i < nums.length; i++) {\n    while (stack.length > 0 && nums[stack[stack.length - 1]] < nums[i]) {\n      const idx = stack.pop();\n      result[idx] = nums[i];\n    }\n    stack.push(i);\n  }\n  return result;\n}`,
+        problems: findProblemsByPatternKeywords(['lru', 'monotonic', 'histogram', 'trap'])
+      }
+    ];
+  }
+  
+  return {
+    id: 'ai_' + Date.now(),
+    name: sheetName,
+    prompt: promptText,
+    sections: sections
+  };
+}
+
+function findProblemsByPatternKeywords(keywords) {
+  const allProblems = [...PATTERNS.flatMap(p => p.problems), ...PRATYUSH_SECTIONS.flatMap(s => s.problems)];
+  const seen = new Set();
+  const matched = [];
+  
+  allProblems.forEach(p => {
+    if (seen.has(p.id)) return;
+    
+    const nameMatch = keywords.some(k => p.name.toLowerCase().includes(k));
+    const tagMatch = p.tags && keywords.some(k => p.tags.toLowerCase().includes(k));
+    
+    if (nameMatch || tagMatch) {
+      seen.add(p.id);
+      matched.push(p);
+    }
+  });
+  
+  const diffOrder = { 'Easy': 1, 'Medium': 2, 'Hard': 3 };
+  matched.sort((a, b) => (diffOrder[a.diff] || 2) - (diffOrder[b.diff] || 2));
+  
+  return matched.slice(0, 6);
+}
+
+async function triggerAISheetGeneration() {
+  const promptInput = document.getElementById('aiPromptInput');
+  if (!promptInput) return;
+  const prompt = promptInput.value.trim();
+  if (!prompt) {
+    showToast("Please enter a custom topic prompt.");
+    return;
+  }
+  
+  const btn = document.querySelector('button[onclick="triggerAISheetGeneration()"]');
+  const originalText = btn ? btn.innerHTML : "Generate AI Roadmap";
+  
+  function resetButton() {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = originalText;
+    }
+  }
+
+  showToast("Connecting to server & generating roadmap...");
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span style="display:inline-flex; align-items:center; gap:6px;">
+      <span class="spinner" style="width:12px; height:12px; border:2px solid transparent; border-top-color:currentColor; border-radius:50%; display:inline-block; box-sizing:border-box;"></span>
+      Processing...
+    </span>`;
+  }
+
+  const syncServerBaseUrl = leetcodeSyncUrl.replace(/\/sync\/?$/, '');
+  const serverEndpoint = `${syncServerBaseUrl}/ai`;
+  
+  let json = null;
+  let serverSuccess = false;
+
+  try {
+    // 1. Try server-side proxy first
+    const serverResponse = await fetch(serverEndpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        prompt: prompt,
+        model: geminiModel,
+        apiKey: geminiApiKey // optional client key override
+      })
+    });
+
+    if (serverResponse.ok) {
+      json = await serverResponse.json();
+      serverSuccess = true;
+    } else {
+      const errText = await serverResponse.text();
+      throw new Error(`Server error: ${errText}`);
+    }
+  } catch (serverErr) {
+    console.warn("Server proxy failed or key missing. Attempting direct browser call...", serverErr);
+    
+    // 2. Server failed. Check if we have browser API key
+    if (geminiApiKey) {
+      try {
+        showToast("Server proxy failed. Calling Gemini directly...");
+        const directEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${geminiApiKey}`;
+        
+        const userPrompt = `You are a world-class Data Structures and Algorithms (DSA) coach.
+The user wants a customized, professional DSA topic sheet / roadmap for: "${prompt}".
+
+Your goal is to research the topic thoroughly, identify the main algorithmic techniques or subtopics (patterns) that a programmer must master to become proficient in "${prompt}", and organize them into exactly 3 progressive difficulty stages.
+
+For each of the 3 stages:
+1. Stage Title: Identify a specific core pattern or algorithmic subtopic (e.g., "Stage 1: Basic BFS Traversals and Cycles", "Stage 2: Single-Source Shortest Paths (Dijkstra)", "Stage 3: Multi-Source BFS and Advanced Grid Problems").
+2. Difficulty Progression: Set a difficulty range (e.g. "Easy to Medium", "Medium", "Medium to Hard").
+3. Code Template: Provide a clean, robust JavaScript boilerplate/code snippet illustrating the standard template for this algorithmic pattern. Write production-ready JS code with high-quality inline comments explaining the state variables and transitions.
+4. Problem Selection (Crucial): Suggest 4 to 6 of the most standard, high-frequency, classic practice problems for this specific pattern from LeetCode or GeeksforGeeks.
+   - Do NOT suggest random, low-quality, or obscure problems. Choose classic, must-do interview questions (e.g., "Number of Islands", "Word Ladder", "Network Delay Time").
+   - You MUST use Google Search grounding to find and confirm:
+     a) The exact LeetCode or GeeksforGeeks problem name.
+     b) The correct difficulty level (Easy, Medium, Hard).
+     c) The absolute, verified problem URL (e.g. "https://leetcode.com/problems/number-of-islands/" or "https://www.geeksforgeeks.org/problems/find-the-number-of-islands/").
+     d) The correct platform string ("lc" for LeetCode, "gfg" for GeeksforGeeks).
+   - Verify every URL exists and resolves to the correct problem.
+
+You must output a single JSON object matching this schema:
+{
+  "name": "A professional, catchy, short title for the overall roadmap sheet (e.g., 'Graph Algorithms Masterclass')",
+  "sections": [
+    {
+      "title": "Stage Title",
+      "difficulty": "Stage Difficulty",
+      "template": "JavaScript template code",
+      "problems": [
+        {
+          "name": "Problem Name",
+          "diff": "Easy",
+          "url": "https://leetcode.com/problems/problem-slug/",
+          "platform": "lc"
+        }
+      ]
+    }
+  ]
+}`;
+
+        const directResponse = await fetch(directEndpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: userPrompt }] }],
+            tools: [{ googleSearchRetrieval: {} }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              responseSchema: {
+                type: "OBJECT",
+                properties: {
+                  name: { type: "STRING" },
+                  sections: {
+                    type: "ARRAY",
+                    items: {
+                      type: "OBJECT",
+                      properties: {
+                        title: { type: "STRING" },
+                        difficulty: { type: "STRING" },
+                        template: { type: "STRING" },
+                        problems: {
+                          type: "ARRAY",
+                          items: {
+                            type: "OBJECT",
+                            properties: {
+                              name: { type: "STRING" },
+                              diff: { type: "STRING", enum: ["Easy", "Medium", "Hard"] },
+                              url: { type: "STRING" },
+                              platform: { type: "STRING", enum: ["lc", "gfg"] }
+                            },
+                            required: ["name", "diff", "url", "platform"]
+                          }
+                        }
+                      },
+                      required: ["title", "difficulty", "template", "problems"]
+                    }
+                  }
+                },
+                required: ["name", "sections"]
+              }
+            }
+          })
+        });
+
+        if (!directResponse.ok) {
+          const errText = await directResponse.text();
+          throw new Error(`HTTP Error ${directResponse.status}: ${errText}`);
+        }
+
+        const data = await directResponse.json();
+        if (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0].text) {
+          json = JSON.parse(data.candidates[0].content.parts[0].text);
+        } else {
+          throw new Error("Invalid response format from Gemini API");
+        }
+      } catch (directErr) {
+        console.error("Direct fetch also failed:", directErr);
+      }
+    }
+  }
+
+  // 3. If both server and direct calls failed, use local rule-based fallback
+  if (!json) {
+    showToast("API generation failed. Falling back to local offline mode...");
+    try {
+      const newSheet = generateAICustomSheet(prompt);
+      registerAiSheetProblems(newSheet);
+      aiSheets.unshift(newSheet);
+      activeAiSheetId = newSheet.id;
+      activeAiSectionIndex = 0;
+      activeProblemId = null;
+      saveAISheets();
+      renderAll();
+      showToast("AI Roadmap generated (Offline Fallback Mode)!");
+    } catch (e) {
+      console.error(e);
+      showToast("Failed to generate sheet locally.");
+    }
+    resetButton();
+    return;
+  }
+
+  // Handle successful generation (server or direct API)
+  try {
+    if (!json.sections || !Array.isArray(json.sections)) {
+      throw new Error("Generated roadmap lacks sections array");
+    }
+
+    const newSheet = {
+      id: 'ai_' + Date.now(),
+      name: json.name || prompt,
+      prompt: prompt,
+      sections: json.sections
+    };
+
+    registerAiSheetProblems(newSheet);
+    aiSheets.unshift(newSheet);
+    activeAiSheetId = newSheet.id;
+    activeAiSectionIndex = 0;
+    activeProblemId = null;
+
+    saveAISheets();
+    promptInput.value = '';
+    renderAll();
+    showToast(serverSuccess ? "AI Roadmap generated successfully!" : "AI Roadmap generated directly via browser!");
+  } catch (err) {
+    console.error("Error processing roadmap:", err);
+    showToast(`Error processing roadmap: ${err.message || err}`);
+  } finally {
+    resetButton();
+  }
+}
+
+function updateGeminiApiKey(value) {
+  geminiApiKey = value.trim();
+  localStorage.setItem('dsa_gemini_api_key', geminiApiKey);
+  
+  // Update status badge dynamically
+  const statusEl = document.getElementById('geminiApiStatus');
+  if (statusEl) {
+    statusEl.innerHTML = geminiApiKey ? 
+      `<span style="color:var(--easy); font-weight:600;">● API Active</span>` : 
+      `<span style="color:var(--medium);">● Local Mode</span>`;
+  }
+}
+
+function toggleApiKeyVisibility() {
+  const input = document.getElementById('geminiApiKeyInput');
+  if (input) {
+    input.type = input.type === 'password' ? 'text' : 'password';
+  }
+}
+
+function updateGeminiModel(value) {
+  geminiModel = value;
+  localStorage.setItem('dsa_gemini_model', geminiModel);
+}
+
+function selectAiSheet(id) {
+  activeAiSheetId = id;
+  activeAiSectionIndex = 0;
+  activeProblemId = null;
+  saveAISheets();
+  renderAll();
+}
+
+function deleteAiSheet(id) {
+  aiSheets = aiSheets.filter(s => s.id !== id);
+  if (activeAiSheetId === id) {
+    activeAiSheetId = aiSheets.length > 0 ? aiSheets[0].id : null;
+    activeAiSectionIndex = 0;
+    activeProblemId = null;
+  }
+  saveAISheets();
+  renderAll();
+  showToast("Roadmap deleted.");
+}
+
+function selectAiSection(idx) {
+  activeAiSectionIndex = idx;
+  activeProblemId = null;
+  renderAll();
+}
+
+function copyTemplateSnippet() {
+  const txt = document.getElementById('templateText');
+  if (txt) {
+    navigator.clipboard.writeText(txt.value);
+    showToast("Template copied to clipboard!");
+  }
+}
+
+function renderAICustomSheetHTML() {
+  const collapsedClass = activeDetailsCollapsed ? 'details-collapsed' : '';
+  
+  // 1. Render Left Pane (Outline & Generator Form)
+  const aiSheetsHTML = aiSheets.map((sheet) => {
+    const isActive = activeAiSheetId === sheet.id;
+    return `
+      <div class="outline-item ${isActive ? 'active' : ''}" onclick="selectAiSheet('${sheet.id}')" style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="name" style="text-overflow:ellipsis; overflow:hidden; white-space:nowrap; max-width:140px;">🤖 ${sheet.name}</span>
+        <button onclick="deleteAiSheet('${sheet.id}');event.stopPropagation()" style="background:transparent; border:none; color:var(--hard); font-size:0.75rem; cursor:pointer;" title="Delete sheet">✕</button>
+      </div>`;
+  }).join('');
+
+  // 2. Render Middle Pane (Roadmap progression and checklists)
+  let middleHTML = '';
+  let paneTitleText = 'AI Custom Sheet Checklist';
+  
+  const activeSheet = aiSheets.find(s => s.id === activeAiSheetId);
+  if (activeSheet) {
+    paneTitleText = `Roadmap: ${activeSheet.name}`;
+    
+    if (activeAiSectionIndex >= activeSheet.sections.length) {
+      activeAiSectionIndex = 0;
+    }
+    
+    // Render stages list
+    const stagesListHTML = activeSheet.sections.map((sec, idx) => {
+      const isSecActive = idx === activeAiSectionIndex;
+      const total = sec.problems.length;
+      const solved = sec.problems.filter(p => isSolved(p.id)).length;
+      
+      return `
+        <div style="background: ${isSecActive ? 'rgba(242,123,80,0.04)' : 'transparent'}; border: 1px solid ${isSecActive ? 'var(--accent)' : 'var(--border)'}; border-radius: 8px; padding: 12px; margin-bottom: 12px; cursor:pointer;" onclick="selectAiSection(${idx})">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 4px;">
+            <strong style="font-size:0.85rem; color: ${isSecActive ? 'var(--accent)' : 'var(--text)'};">${sec.title}</strong>
+            <span style="font-size:0.7rem; font-family:'JetBrains Mono',monospace; color:var(--muted);">${solved}/${total} solved</span>
+          </div>
+          <div style="font-size:0.72rem; color:var(--muted);">Difficulty: <span class="problem-difficulty ${sec.difficulty.split(' ')[0]}" style="font-size:0.65rem; padding:1px 4px; margin-left:4px;">${sec.difficulty}</span></div>
+        </div>`;
+    }).join('');
+    
+    // Render active stage problems checklist
+    const activeSec = activeSheet.sections[activeAiSectionIndex];
+    let problemsListHTML = '';
+    if (activeSec) {
+      problemsListHTML = activeSec.problems.map(p => {
+        const isSolvedRow = isSolved(p.id);
+        const isStarred = !!starred[p.id];
+        const isActive = p.id === activeProblemId;
+        const noteText = localStorage.getItem(`dsa_notes_${p.id}`) || '';
+        const hasNotes = noteText.trim().length > 0;
+        const linkInfo = PROBLEM_LINKS[p.name];
+        const linkBadgeHTML = linkInfo ? `
+          <a class="problem-platform-link ${linkInfo.platform}" href="${linkInfo.url}" target="_blank" onclick="event.stopPropagation()" title="Open on ${linkInfo.platform === 'lc' ? 'LeetCode' : 'GeeksforGeeks'}">
+            ${linkInfo.platform === 'lc' ? 'LC ↗' : 'GFG ↗'}
+          </a>` : '';
+          
+        return `
+          <div class="problem-item ${isSolvedRow ? 'solved' : ''} ${isActive ? 'active' : ''}" onclick="selectProblem('${p.id}')">
+            <div class="problem-checkbox" onclick="toggleSolved('${p.id}');event.stopPropagation()">
+              ${isSolvedRow ? '✓' : ''}
+            </div>
+            <div class="problem-title">${p.name}${linkBadgeHTML}</div>
+            ${hasNotes ? '<span class="note-chip" title="Has Notes">📝</span>' : ''}
+            <span class="problem-difficulty ${p.diff}">${p.diff}</span>
+            <span class="problem-star ${isStarred ? 'on' : ''}" onclick="toggleStarredWorkspace('${p.id}');event.stopPropagation()">★</span>
+          </div>`;
+      }).join('');
+    }
+
+    middleHTML = `
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <div>
+          <span style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; font-family:'JetBrains Mono',monospace; color:var(--muted); margin-bottom:8px; display:block;">Difficulty Progression Stages</span>
+          ${stagesListHTML}
+        </div>
+        
+        <div style="border-top:1px solid var(--border); padding-top:16px;">
+          <span style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; font-family:'JetBrains Mono',monospace; color:var(--muted); margin-bottom:8px; display:block;">Stage Checklist</span>
+          ${problemsListHTML || '<p style="color:var(--muted); font-style:italic; font-size:0.8rem;">No problems generated for this stage.</p>'}
+        </div>
+      </div>`;
+  } else {
+    middleHTML = `
+      <div class="empty-state">
+        <div class="icon">🤖</div>
+        <p>No active custom roadmap sheet selected. Write a prompt in the left panel to generate one!</p>
+      </div>`;
+  }
+
+  // 3. Render Right Pane (Pattern Template & Sandbox)
+  let detailsHTML = '';
+  if (activeSheet && activeSheet.sections[activeAiSectionIndex]) {
+    const sec = activeSheet.sections[activeAiSectionIndex];
+    
+    // If a problem is selected, render details workspace. Otherwise, show section templates!
+    if (activeProblemId) {
+      const p = TRACKER_PROBLEMS.find(prob => prob.id === activeProblemId) || 
+                PRATYUSH_SECTIONS.flatMap(s => s.problems).find(prob => prob.id === activeProblemId);
+                
+      if (p) {
+        const noteText = localStorage.getItem(`dsa_notes_${p.id}`) || '';
+        const codeText = localStorage.getItem(`dsa_code_${p.id}`) || '';
+        
+        let activeTabContent = '';
+        if (activeDetailsTab === 'notes') {
+          activeTabContent = `
+            <div class="notepad-section" style="flex:1; display:flex; flex-direction:column; min-height: 250px;">
+              <div class="notepad-label">
+                <span>Approach & Outline Notes (Markdown)</span>
+                <span style="font-size:0.65rem;color:var(--easy);">Auto-saving</span>
+              </div>
+              <textarea class="notepad-textarea" id="notepadText" placeholder="Jot down the key insights, complexity, or pseudo-code (markdown is supported)..." oninput="saveNote('${p.id}', this.value)">${noteText}</textarea>
+            </div>`;
+        } else if (activeDetailsTab === 'preview') {
+          activeTabContent = `
+            <div class="notepad-section" style="flex:1; display:flex; flex-direction:column; min-height: 250px;">
+              <div class="notepad-label">
+                <span>Document Preview</span>
+                <span style="font-size:0.65rem;color:var(--accent);cursor:pointer;" onclick="setDetailsTab('notes')">✏️ Edit Notes</span>
+              </div>
+              <div class="markdown-preview" style="flex:1; overflow-y:auto; padding:12px; background:rgba(30,28,26,0.3); border:1px solid var(--border); border-radius:6px; font-family:'Lora',serif; line-height:1.6; color:var(--text); max-height:calc(100vh - 280px);">
+                ${parseMarkdown(noteText)}
+              </div>
+            </div>`;
+        } else if (activeDetailsTab === 'code') {
+          activeTabContent = `
+            <div class="notepad-section" style="flex:1; display:flex; flex-direction:column; min-height: 250px;">
+              <div class="notepad-label">
+                <span>Code Sandbox / Reference Solution</span>
+                <button class="details-btn" style="padding: 2px 8px; font-size: 0.65rem; margin:0;" onclick="copyCodeSnippet('${p.id}')">📋 Copy Code</button>
+              </div>
+              <textarea class="notepad-textarea" style="background:#0c0b0b; font-family:'JetBrains Mono',monospace; flex:1;" id="sandboxText" placeholder="Paste your reference solution or code snippet here..." oninput="saveCode('${p.id}', this.value)">${codeText}</textarea>
+            </div>`;
+        }
+        
+        detailsHTML = `
+          <div class="details-content" style="display:flex; flex-direction:column; height:100%; gap:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div class="details-problem-title">${p.name}</div>
+              <button class="details-btn" style="padding:2px 8px; font-size:0.65rem;" onclick="activeProblemId=null;renderAll();">📋 Show Template</button>
+            </div>
+            <div class="details-meta-row">
+              <span class="problem-difficulty ${p.diff}">${p.diff}</span>
+              <span class="stat-pill" style="font-family:inherit;font-size:0.75rem;padding:2px 6px;">ID: ${p.id}</span>
+              ${p.tags ? `<span class="stat-pill" style="font-family:inherit;font-size:0.75rem;padding:2px 6px;">${p.tags}</span>` : ''}
+            </div>
+            <div class="details-meta-row" style="margin-bottom:8px;">
+              <button class="details-btn" onclick="toggleStarredWorkspace('${p.id}')">
+                ${starred[p.id] ? '★ Starred' : '☆ Star'}
+              </button>
+              <button class="details-btn" onclick="toggleSolved('${p.id}')">
+                ${isSolved(p.id) ? '✓ Completed' : '○ Mark Completed'}
+              </button>
+            </div>
+            
+            ${activeTabContent}
+          </div>`;
+      }
+    } else {
+      // Render subtopic template code snippet!
+      detailsHTML = `
+        <div class="details-content" style="display:flex; flex-direction:column; height:100%; gap:14px;">
+          <div class="details-problem-title" style="font-family:'Lora',serif; color:var(--accent);">Stage Code Template</div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-bottom:4px; line-height:1.4;">
+            This is the core implementation pattern for <b>${sec.title}</b>. Master this template to solve similar subpattern problems.
+          </div>
+          
+          <div class="notepad-section" style="flex:1; display:flex; flex-direction:column; min-height: 250px;">
+            <div class="notepad-label" style="margin-bottom: 6px; display:flex; justify-content:space-between; width:100%;">
+              <span>Reference Template</span>
+              <button class="details-btn" style="padding: 2px 8px; font-size: 0.65rem; margin:0;" onclick="copyTemplateSnippet()">📋 Copy Template</button>
+            </div>
+            <textarea class="notepad-textarea" style="background:#0c0b0b; font-family:'JetBrains Mono',monospace; flex:1;" id="templateText" readonly>${sec.template}</textarea>
+          </div>
+        </div>`;
+    }
+  } else {
+    detailsHTML = `
+      <div class="details-empty">
+        <div class="icon">📋</div>
+        <p>No active roadmap stage selected. Generate or click an AI sheet to see templates.</p>
+      </div>`;
+  }
+
+  return `
+    <div class="workspace ${collapsedClass}">
+      <!-- PANE 1: AI SHEET DESIGNER -->
+      <aside class="pane pane-outline">
+        <div class="pane-header">
+          <div class="pane-title">AI Sheet Builder</div>
+        </div>
+        <div class="pane-content" style="padding:10px; display:flex; flex-direction:column; gap:12px;">
+          <div style="background: rgba(30,28,26,0.3); border:1px solid var(--border); padding: 12px; border-radius: 8px;">
+            <label style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.05em; font-family:'JetBrains Mono',monospace; color:var(--muted); margin-bottom:8px; display:block;">Custom Topic Prompt</label>
+            <textarea id="aiPromptInput" placeholder="What do you want to learn? (e.g. Master Graph traversals, prepare dynamic programming, learn tree recursion...)" style="width:100%; background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:10px; color:var(--text); font-size:0.8rem; resize:none; height:70px; outline:none; font-family:inherit; margin-bottom:10px; box-sizing:border-box;"></textarea>
+            <button onclick="triggerAISheetGeneration()" style="width:100%; background:var(--accent); border:none; color:#131211; font-weight:700; padding:10px; border-radius:6px; font-size:0.8rem; cursor:pointer; transition:all 0.2s ease;">Generate AI Roadmap</button>
+          </div>
+          
+          <div style="flex:1; overflow-y:auto;">
+            <span style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.05em; font-family:'JetBrains Mono',monospace; color:var(--muted); margin-bottom:8px; display:block; padding-left:4px;">My AI Roadmaps</span>
+            <div id="aiSheetsList">
+              ${aiSheetsHTML || '<p style="color:var(--muted); font-style:italic; font-size:0.75rem; padding-left:4px;">No AI sheets generated yet.</p>'}
+            </div>
+          </div>
+        </div>
+      </aside>
+      
+      <!-- PANE 2: PROGRESSION STAGES -->
+      <section class="pane pane-problems">
+        <div class="pane-header" style="display:flex; align-items:center; justify-content:space-between;">
+          <div class="pane-title">${paneTitleText}</div>
+          <button class="header-sidebar-toggle" id="toggleDetailsBtn" onclick="toggleDetailsPane()" title="Toggle Details & Notes" style="padding: 4px; margin: 0; display: flex; align-items: center; justify-content: center;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <line x1="15" y1="3" x2="15" y2="21"/>
+            </svg>
+          </button>
+        </div>
+        <div class="pane-content" style="padding:16px;">
+          ${middleHTML}
+        </div>
+      </section>
+      
+      <!-- PANE 3: CODE TEMPLATES -->
+      <section class="pane pane-details">
+        <div class="pane-header" style="padding: 0 12px; height: 40px; display:flex; align-items:center; justify-content:space-between;">
+          <div class="workspace-tabs" style="flex:1;">
+            <button class="workspace-tab ${activeDetailsTab === 'notes' ? 'active' : ''}" onclick="setDetailsTab('notes')">✏️ Notes</button>
+            <button class="workspace-tab ${activeDetailsTab === 'preview' ? 'active' : ''}" onclick="setDetailsTab('preview')">👁️ Preview</button>
+            <button class="workspace-tab ${activeDetailsTab === 'code' ? 'active' : ''}" onclick="setDetailsTab('code')">💻 Sandbox</button>
+          </div>
+          <button class="sidebar-collapse-btn" onclick="toggleDetailsPane()" title="Collapse Details" style="padding:4px; margin-left:8px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+        <div class="pane-content">
+          ${detailsHTML}
+        </div>
+      </section>
+    </div>`;
+}
+
 function renderAll() {
   updateStatsBar();
   const content = document.getElementById('mainContent');
-  if (currentTab === 'overview') content.innerHTML = renderOverview();
-  else if (currentTab === 'all') content.innerHTML = renderAllProblems();
-  else if (currentTab === 'a2z') content.innerHTML = renderCuratedSheet(CURATED_SHEET_MAP.a2z);
-  else if (currentTab === 'neetcode150') content.innerHTML = renderCuratedSheet(CURATED_SHEET_MAP.neetcode150);
-  else if (currentTab === 'pratyush') content.innerHTML = renderPratyush();
-  else if (currentTab === 'starred') content.innerHTML = renderStarred();
-  else if (currentTab === 'unsolved') content.innerHTML = renderUnsolved();
+  if (currentTab === 'overview') {
+    content.innerHTML = renderOverview();
+  } else if (currentTab === 'ai_custom') {
+    content.innerHTML = renderAICustomSheetHTML();
+  } else {
+    content.innerHTML = renderWorkspaceHTML();
+  }
 }
 
 function setPattern(id) {
-  activePattern = activePattern === id ? null : id;
+  currentTab = 'all';
+  activeSectionIndex = PATTERNS.findIndex(p => p.id === id);
+  if (activeSectionIndex === -1) activeSectionIndex = 0;
+  activeProblemId = null;
+  
+  // Highlight tab in sidebar
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    t.classList.remove('active');
+    if (t.dataset.tab === 'all') t.classList.add('active');
+  });
+  
   renderAll();
-  if (activePattern) {
-    setTimeout(() => {
-      const el = document.querySelector('.problem-table');
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 50);
-  }
 }
 
 // ═══════════════════════════════════════════════════════
@@ -3201,6 +6713,8 @@ document.getElementById('navTabs').addEventListener('click', e => {
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
   tab.classList.add('active');
   activePattern = null;
+  activeSectionIndex = 0;
+  activeProblemId = null;
   renderAll();
 });
 
@@ -3261,9 +6775,34 @@ function showToast(msg) {
   setTimeout(() => t.classList.remove('show'), 2000);
 }
 
+function toggleSidebar() {
+  const layout = document.getElementById('appLayout');
+  if (layout) {
+    layout.classList.toggle('sidebar-collapsed');
+    const collapsed = layout.classList.contains('sidebar-collapsed');
+    localStorage.setItem('dsa_sidebar_collapsed', collapsed ? '1' : '0');
+  }
+}
+
+function toggleDetailsPane() {
+  const ws = document.querySelector('.workspace');
+  if (ws) {
+    ws.classList.toggle('details-collapsed');
+    activeDetailsCollapsed = ws.classList.contains('details-collapsed');
+    localStorage.setItem('dsa_details_collapsed', activeDetailsCollapsed ? '1' : '0');
+  }
+}
+
 // ═══════════════════════════════════════════════════════
 // INIT
 // ═══════════════════════════════════════════════════════
+const isSidebarCollapsed = localStorage.getItem('dsa_sidebar_collapsed') === '1';
+if (isSidebarCollapsed) {
+  const appLayout = document.getElementById('appLayout');
+  if (appLayout) {
+    appLayout.classList.add('sidebar-collapsed');
+  }
+}
 loadSyncControls();
 renderAll();
 if (autoSyncLeetcode) {
