@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import type { Problem } from '../data/dsaData';
 import { Brain, Send, Star, CheckCircle, Flame, Award, AlertCircle, Sparkles, ChevronRight, Terminal } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { supabase } from '../supabase';
+import { supabase } from '../services/supabase';
 
 interface CoachProps {
   problems: Problem[];

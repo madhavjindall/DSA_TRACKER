@@ -6,8 +6,8 @@
     --surface: #0e0e11;        /* Dark zinc surface */
     --surface-hover: #18181b;  /* Zinc 800 */
     --surface-active: #27272a; /* Zinc 700 */
-    --border: #1f1f23;         /* Thin borders */
-    --border-hover: #2d2d34;
+    --border: rgba(255, 255, 255, 0.04);         /* Thin borders */
+    --border-hover: rgba(255, 255, 255, 0.08);
     --accent: #6366f1;         /* Clean indigo accent */
     --accent-muted: rgba(99, 102, 241, 0.08);
     --accent-border: rgba(99, 102, 241, 0.2);

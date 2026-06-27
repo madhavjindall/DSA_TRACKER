@@ -1,0 +1,88 @@
+:root {
+  /* ── COLORS (Theme: Obsidian/Coffee Premium) ── */
+  --color-primary: #6366f1;         /* Accent Indigo */
+  --color-primary-foreground: #ffffff;
+  
+  --color-secondary: #27272a;       /* Zinc 700 */
+  --color-secondary-foreground: #fafafa;
+  
+  --color-accent: #f27b50;          /* Soft Legend Orange */
+  --color-accent-foreground: #131211;
+  --color-accent-muted: rgba(242, 123, 80, 0.08);
+  --color-accent-border: rgba(242, 123, 80, 0.2);
+  --color-accent-hover: #e06336;
+
+  --color-success: #52b788;         /* Sage Green */
+  --color-success-bg: rgba(82, 183, 136, 0.06);
+  --color-success-border: rgba(82, 183, 136, 0.2);
+
+  --color-warning: #f39c12;         /* Amber Orange */
+  --color-warning-bg: rgba(243, 156, 18, 0.06);
+  --color-warning-border: rgba(243, 156, 18, 0.2);
+
+  --color-danger: #e76f51;          /* Terracotta Red */
+  --color-danger-bg: rgba(231, 111, 81, 0.06);
+  --color-danger-border: rgba(231, 111, 81, 0.2);
+
+  --color-background: #131211;      /* Espresso Black */
+  --color-foreground: #ded5d0;      /* Sand Cream text */
+  --color-surface: #1e1c1a;         /* Deep Coffee Slate */
+  --color-surface-hover: #262321;   /* Hover Warm Slate */
+  --color-surface-active: #322e2a;  /* Selected/Active Warm Slate */
+  
+  --color-border: rgba(255, 255, 255, 0.04);          /* Neat Coffee Border */
+  --color-border-hover: rgba(255, 255, 255, 0.08);
+  --color-muted: #8c847e;           /* Muted Sand-Grey */
+  --color-muted-foreground: #6e6761;
+  
+  --color-selected: #322e2a;
+  --color-focus: rgba(242, 123, 80, 0.6);
+
+  /* ── TYPOGRAPHY ── */
+  --font-size-display: 32px;
+  --font-size-h1: 28px;
+  --font-size-h2: 24px;
+  --font-size-h3: 20px;
+  --font-size-body: 16px;
+  --font-size-small: 14px;
+  --font-size-caption: 12px;
+  --line-height-base: 1.7;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* ── SPACING ── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --space-10: 64px;
+  --space-11: 80px;
+  --space-12: 96px;
+
+  /* ── RADIUS ── */
+  --radius-card: 16px;
+  --radius-button: 12px;
+  --radius-input: 12px;
+  --radius-dialog: 18px;
+  --radius-badge: 999px;
+
+  /* ── SHADOWS ── */
+  --shadow-small: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-medium: 0 6px 20px rgba(0, 0, 0, 0.5);
+  --shadow-large: 0 12px 36px rgba(0, 0, 0, 0.65);
+  --shadow-floating: 0 20px 50px rgba(0, 0, 0, 0.8);
+
+  /* ── MOTION ── */
+  --duration-fast: 150ms;
+  --duration-medium: 220ms;
+  --duration-slow: 300ms;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+}

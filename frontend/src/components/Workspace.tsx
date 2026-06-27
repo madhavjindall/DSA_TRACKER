@@ -2,8 +2,8 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import type { ProblemItem } from '../data/dsaData';
 import { PROBLEM_LINKS } from '../data/dsaData';
 import { parseMarkdown } from '../utils/markdown';
-import { supabase } from '../supabase';
-import { FileText, Eye, Code, Brain, ArrowRight, Sparkles, Check, X, Copy, Columns, Star, Clock } from 'lucide-react';
+import { supabase } from '../services/supabase';
+import { FileText, Eye, Code, Brain, ArrowRight, Sparkles, Check, X, Copy, Star, Clock, Flame } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 function highlightJS(code: string): string {
@@ -68,6 +68,9 @@ interface WorkspaceProps {
   geminiApiKey: string;
   geminiModel: string;
   showToast: (msg: string, type?: 'success' | 'info' | 'error') => void;
+  solvedDates: Record<string, string>;
+  layoutPreset: 'learning' | 'coding' | 'revision' | 'interview' | 'focus';
+  setLayoutPreset: (preset: 'learning' | 'coding' | 'revision' | 'interview' | 'focus') => void;
 }
 
 export const Workspace: React.FC<WorkspaceProps> = ({
@@ -86,12 +89,23 @@ export const Workspace: React.FC<WorkspaceProps> = ({
   geminiApiKey,
   geminiModel,
   showToast,
+  solvedDates,
+  layoutPreset,
+  setLayoutPreset,
 }) => {
   const [activeDetailsTab, setActiveDetailsTab] = useState<'preview' | 'code' | 'notes' | 'ai'>('preview');
   const [noteText, setNoteText] = useState('');
   const [codeText, setCodeText] = useState('');
   const [sandboxMode, setSandboxMode] = useState<'edit' | 'preview'>('edit');
   const [copiedCode, setCopiedCode] = useState(false);
+
+  // AI Mentor 2.0 Sub-states
+  const [aiMentorSubTab, setAiMentorSubTab] = useState<'chat' | 'hints' | 'dryrun' | 'complexity' | 'summary'>('chat');
+  const [aiHints, setAiHints] = useState<string[]>([]);
+  const [unlockedHintLevel, setUnlockedHintLevel] = useState<number>(0);
+  const [aiDryRun, setAiDryRun] = useState<string>('');
+  const [aiComplexity, setAiComplexity] = useState<string>('');
+  const [aiSummary, setAiSummary] = useState<string>('');
   
   // Learning Panel Resizing states
   const [panelWidth, setPanelWidth] = useState<number>(() => {
@@ -231,14 +245,38 @@ export const Workspace: React.FC<WorkspaceProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [filteredProblems, activeProblemId, setActiveProblemId, toggleSolved, toggleStarred, solvedIds, starredIds, showToast]);
 
-  // Calculate section progress
-  const activeSectionSolvedCount = activeSection
-    ? activeSection.problems.filter(p => solvedIds.has(p.id)).length
-    : 0;
-  const activeSectionTotalCount = activeSection ? activeSection.problems.length : 0;
-  const activeSectionPercentage = activeSectionTotalCount > 0
-    ? Math.round((activeSectionSolvedCount / activeSectionTotalCount) * 100)
-    : 0;
+
+  // Dynamic streakDays calculation inside Workspace
+  const streakDays = useMemo(() => {
+    const dates = Array.from(new Set(Object.values(solvedDates || {}))).sort();
+    if (dates.length === 0) return 0;
+    
+    let streak = 0;
+    const todayStr = new Date().toISOString().split('T')[0];
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = yesterday.toISOString().split('T')[0];
+    
+    let checkDate = new Date();
+    // Streak is active if user solved something today or yesterday
+    if (!dates.includes(todayStr) && !dates.includes(yesterdayStr)) {
+      return 0;
+    }
+    if (!dates.includes(todayStr) && dates.includes(yesterdayStr)) {
+      checkDate.setDate(checkDate.getDate() - 1);
+    }
+    
+    while (true) {
+      const checkStr = checkDate.toISOString().split('T')[0];
+      if (dates.includes(checkStr)) {
+        streak++;
+        checkDate.setDate(checkDate.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+    return streak;
+  }, [solvedDates]);
 
   // Dynamic "Next Up" unsolved problem selection
   const nextProblemToLearn = useMemo(() => {
@@ -268,6 +306,166 @@ export const Workspace: React.FC<WorkspaceProps> = ({
     }
     return null;
   }, [sections, activeSection, normalizedSectionIndex, solvedIds]);
+
+  // Let's compute overall sheet variables:
+  const sheetTotalProblems = useMemo(() => sections.reduce((sum, s) => sum + s.problems.length, 0), [sections]);
+  const sheetSolvedCount = useMemo(() => sections.reduce((sum, s) => sum + s.problems.filter(p => solvedIds.has(p.id)).length, 0), [sections, solvedIds]);
+  const sheetUnsolvedCount = sheetTotalProblems - sheetSolvedCount;
+  const sheetEstHrs = Math.floor((sheetUnsolvedCount * 25) / 60);
+  const sheetProgressPct = sheetTotalProblems > 0 ? Math.round((sheetSolvedCount / sheetTotalProblems) * 100) : 0;
+
+  const isFocusMode = useMemo(() => layoutPreset === 'focus', [layoutPreset]);
+
+  const renderWorkspaceHero = () => {
+    return (
+      <div className="workspace-hero-container grid grid-cols-1 md:grid-cols-3 gap-space-6 p-space-6 rounded-dialog border border-border bg-gradient-to-br from-surface to-background/30 shadow-floating relative overflow-hidden select-none mb-space-2">
+        {/* Glow effect */}
+        <div className="absolute top-0 right-0 w-64 h-64 bg-accent/5 rounded-full blur-[80px] pointer-events-none" />
+
+        {/* Title column */}
+        <div className="flex flex-col justify-between gap-space-3 md:col-span-2 border-b md:border-b-0 md:border-r border-border pb-space-4 md:pb-0 md:pr-space-6">
+          <div>
+            <span className="text-[10px] text-accent font-bold uppercase tracking-wider font-mono">Roadmap Workspace</span>
+            <h2 className="text-h2 font-bold text-foreground m-0 tracking-tight">{title}</h2>
+            <p className="text-small text-muted leading-relaxed m-0 mt-space-1 max-w-[480px]">
+              Track your steps, visualize progress, and complete algorithmic checklists with automated AI assistant mentorship.
+            </p>
+          </div>
+          
+          <div className="flex items-center gap-space-3 flex-wrap">
+            <div className="flex items-center gap-space-2 bg-accent/5 border border-accent/20 rounded-button px-space-3 py-space-1">
+              <Flame size={12} className="text-accent" />
+              <span className="text-caption font-bold text-foreground">{streakDays} Day Streak</span>
+            </div>
+            <div className="flex items-center gap-space-2 bg-white/[0.02] border border-border rounded-button px-space-3 py-space-1">
+              <Clock size={12} className="text-muted-foreground" />
+              <span className="text-caption text-muted">{sheetUnsolvedCount > 0 ? `${sheetEstHrs}h remaining` : 'Done'}</span>
+            </div>
+            <div className="flex items-center gap-space-2 bg-white/[0.02] border border-border rounded-button px-space-3 py-space-1">
+              <span className="text-caption text-muted">Overall Completion: <b>{sheetSolvedCount}/{sheetTotalProblems} ({sheetProgressPct}%)</b></span>
+            </div>
+          </div>
+        </div>
+
+        {/* Recommended next problem CTA column */}
+        <div className="flex flex-col justify-between gap-space-3 md:col-span-1">
+          <div>
+            <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider font-mono block mb-space-1">What to study next?</span>
+            {nextProblemToLearn ? (
+              <div className="flex flex-col gap-0.5">
+                <span className="text-small font-bold text-foreground leading-snug">
+                  {nextProblemToLearn.problem.name}
+                </span>
+                <span className="text-caption text-muted">
+                  {nextProblemToLearn.sectionTitle} • <span className={
+                    nextProblemToLearn.problem.diff === 'Easy' ? 'text-success' :
+                    nextProblemToLearn.problem.diff === 'Medium' ? 'text-warning' : 'text-danger'
+                  }>{nextProblemToLearn.problem.diff}</span>
+                </span>
+              </div>
+            ) : (
+              <span className="text-small text-success font-semibold flex items-center gap-1">✓ Roadmap Completed!</span>
+            )}
+          </div>
+
+          {nextProblemToLearn && (
+            <button
+              onClick={() => {
+                setActiveSectionIndex(nextProblemToLearn.sectionIndex);
+                setActiveProblemId(nextProblemToLearn.problem.id);
+              }}
+              className="w-full bg-accent text-accent-foreground hover:bg-accent-hover active:scale-98 transition-all py-space-2 rounded-button text-caption font-bold cursor-pointer flex items-center justify-center gap-space-2 shadow-glow border-none outline-none animate-pulse"
+            >
+              Solve & Learn <ArrowRight size={12} />
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderActiveStageOverview = () => {
+    if (!activeSection) return null;
+
+    // Calculate counts
+    const total = activeSection.problems.length;
+    const solved = activeSection.problems.filter(p => solvedIds.has(p.id)).length;
+    const pct = total > 0 ? Math.round((solved / total) * 100) : 0;
+    const remaining = total - solved;
+
+    const sEasy = activeSection.problems.filter(p => p.diff === 'Easy').length;
+    const sMed = activeSection.problems.filter(p => p.diff === 'Medium').length;
+    const sHard = activeSection.problems.filter(p => p.diff === 'Hard').length;
+
+    // Next unsolved problem in this active stage
+    const nextProblemInStage = activeSection.problems.find(p => !solvedIds.has(p.id));
+
+    return (
+      <div className="stage-overview-panel p-space-6 rounded-card border border-border bg-surface/30 backdrop-blur-sm flex flex-col gap-space-4 mb-space-2 select-none">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-space-3">
+          <div>
+            <span className="text-[10px] text-accent font-bold uppercase tracking-wider font-mono">Active Stage 0{normalizedSectionIndex + 1}</span>
+            <h3 className="text-h3 font-bold text-foreground m-0">{activeSection.title}</h3>
+          </div>
+          <div className="sm:text-right">
+             <span className="text-caption text-muted block font-medium">Stage Progress</span>
+             <span className="text-small font-bold text-foreground">
+               {solved} <span className="text-caption font-normal text-muted">/ {total} solved ({pct}%)</span>
+             </span>
+          </div>
+        </div>
+
+        {/* Progress Bar */}
+        <div className="w-full bg-white/[0.02] border border-border h-1.5 rounded-full overflow-hidden">
+          <div 
+            className="bg-accent h-full rounded-full transition-all duration-medium ease-standard"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+
+        {/* Detailed stats grids */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-space-4 border-t border-border/50 pt-space-4 mt-space-1">
+          {/* Diff Distribution */}
+          <div className="flex flex-col gap-1">
+            <span className="text-caption text-muted font-semibold uppercase font-mono tracking-wider">Difficulty Distribution</span>
+            <div className="flex items-center gap-space-2 text-small">
+              {sEasy > 0 && <span className="text-success font-medium">{sEasy} Easy</span>}
+              {sEasy > 0 && (sMed > 0 || sHard > 0) && <span className="text-muted-foreground">•</span>}
+              {sMed > 0 && <span className="text-warning font-medium">{sMed} Med</span>}
+              {sMed > 0 && sHard > 0 && <span className="text-muted-foreground">•</span>}
+              {sHard > 0 && <span className="text-danger font-medium">{sHard} Hard</span>}
+            </div>
+          </div>
+
+          {/* Next problem in stage */}
+          <div className="flex flex-col gap-1">
+            <span className="text-caption text-muted font-semibold uppercase font-mono tracking-wider">Next Problem In Stage</span>
+            {nextProblemInStage ? (
+              <button
+                onClick={() => setActiveProblemId(nextProblemInStage.id)}
+                className="text-small text-foreground font-bold hover:text-accent transition-colors text-left bg-transparent border-none p-0 outline-none cursor-pointer w-fit"
+              >
+                🎯 {nextProblemInStage.name}
+              </button>
+            ) : (
+              <span className="text-small text-success font-semibold flex items-center gap-1">✓ Stage Completed!</span>
+            )}
+          </div>
+
+          {/* Time remaining */}
+          <div className="flex flex-col gap-1">
+            <span className="text-caption text-muted font-semibold uppercase font-mono tracking-wider">Est. Remaining Time</span>
+            <div className="flex items-center gap-space-2 text-small font-bold text-foreground">
+              <Clock size={12} className="text-muted-foreground" />
+              <span>
+                {remaining > 0 ? `${Math.floor((remaining * 25) / 60)}h ${(remaining * 25) % 60}m` : 'Completed'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   // AI Mentor Chat submit handler
   const handleSendChatMessage = async () => {
@@ -309,24 +507,111 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
       if (res.ok) {
         const data = await res.json();
-        setMessages(prev => [...prev, { role: 'assistant', text: data.reply || "Let's optimize this. What complexity are you aiming for?" }]);
+        const replyText = data.reply || "";
+
+        // Extract hints
+        const hints: string[] = [];
+        for (let level = 1; level <= 6; level++) {
+          const match = replyText.match(new RegExp(`<hint_${level}>([\\s\\S]*?)<\\/hint_${level}>`));
+          if (match) {
+            hints.push(match[1].trim());
+          }
+        }
+        
+        // Extract dry run
+        const dryRunMatch = replyText.match(/<dry_run>([\s\S]*?)<\/dry_run>/);
+        // Extract complexity
+        const complexityMatch = replyText.match(/<complexity>([\s\S]*?)<\/complexity>/);
+        // Extract summary
+        const summaryMatch = replyText.match(/<summary>([\s\S]*?)<\/summary>/);
+
+        const cleanText = replyText
+          .replace(/<hint_\d>[\s\S]*?<\/hint_\d>/g, '')
+          .replace(/<dry_run>[\s\S]*?<\/dry_run>/g, '')
+          .replace(/<complexity>[\s\S]*?<\/complexity>/g, '')
+          .replace(/<summary>[\s\S]*?<\/summary>/g, '')
+          .trim();
+
+        if (hints.length > 0) {
+          setAiHints(hints);
+          setUnlockedHintLevel(1);
+        }
+        if (dryRunMatch) setAiDryRun(dryRunMatch[1].trim());
+        if (complexityMatch) setAiComplexity(complexityMatch[1].trim());
+        if (summaryMatch) setAiSummary(summaryMatch[1].trim());
+
+        setMessages(prev => [...prev, { role: 'assistant', text: cleanText || "Let's whiteboard the brute force complexity first." }]);
       } else {
         throw new Error("Proxy error");
       }
     } catch (err) {
-      console.warn("AI Coach offline or error. Replying with standard tip.", err);
+      console.warn("AI Coach offline or error. Replying with mock mentor templates.", err);
       setTimeout(() => {
-        setMessages(prev => [
-          ...prev,
-          {
-            role: 'assistant',
-            text: `Analyzing "${p.name}". To optimize, make sure to consider:
-1. Pointers or window constraints (Two Pointers/Sliding Window).
-2. Trading space for time (using a HashMap/HashSet).
-3. Base cases and memoization if recursive.
-Let me know if you would like me to review your code template.`
-          }
-        ]);
+        const mockReply = `I've analyzed "${p.name}". I've initialized some Socratic study items inside the tabs above to help you solve this!
+To start, let's look at the constraints:
+1. What is the maximum size of input data?
+2. What are the edge cases (empty array, null elements)?
+
+Let's discuss. What is the brute force approach for this?
+
+<hint_1>Level 1: Focus on the constraints. Can we do this in linear time?</hint_1>
+<hint_2>Level 2: This is a classic Two Pointer problem or Sliding Window optimization.</hint_2>
+<hint_3>Level 3: HashMap or Array tracking would improve lookup times to O(1).</hint_3>
+<hint_4>Level 4: Track the left boundary and expand the right boundary sequentially.</hint_4>
+<hint_5>Level 5: 
+\`\`\`
+l = 0
+for r in range(len):
+   update(state)
+   while invalid:
+       shrink(l)
+\`\`\`</hint_5>
+<hint_6>Level 6: Full Linear complexity algorithm using hash key index mapping.</hint_6>
+
+<dry_run>
+| Step | Pointer L | Pointer R | Current State | Action |
+|---|---|---|---|---|
+| 0 | 0 | 0 | [2] | Expand |
+| 1 | 0 | 1 | [2, 7] | Solved! |
+</dry_run>
+
+<complexity>
+- **Target Time Complexity**: O(N)
+- **Target Space Complexity**: O(N) or O(1)
+- **Trade-offs**: Time optimized to linear lookup, at the cost of O(N) space map.
+</complexity>
+
+<summary>
+- **Key Takeaway**: Sliding window shrinks dynamically on invalid criteria.
+- **Pattern**: Two-pointers / Shrinking window.
+- **Mistakes to avoid**: Off-by-one pointer increments.
+</summary>`;
+
+        const hints: string[] = [];
+        for (let level = 1; level <= 6; level++) {
+          const match = mockReply.match(new RegExp(`<hint_${level}>([\\s\\S]*?)<\\/hint_${level}>`));
+          if (match) hints.push(match[1].trim());
+        }
+        const dryRunMatch = mockReply.match(/<dry_run>([\s\S]*?)<\/dry_run>/);
+        const complexityMatch = mockReply.match(/<complexity>([\s\S]*?)<\/complexity>/);
+        const summaryMatch = mockReply.match(/<summary>([\s\S]*?)<\/summary>/);
+
+        const cleanText = mockReply
+          .replace(/<hint_\d>[\s\S]*?<\/hint_\d>/g, '')
+          .replace(/<dry_run>[\s\S]*?<\/dry_run>/g, '')
+          .replace(/<complexity>[\s\S]*?<\/complexity>/g, '')
+          .replace(/<summary>[\s\S]*?<\/summary>/g, '')
+          .trim();
+
+        if (hints.length > 0) {
+          setAiHints(hints);
+          setUnlockedHintLevel(1);
+        }
+        if (dryRunMatch) setAiDryRun(dryRunMatch[1].trim());
+        if (complexityMatch) setAiComplexity(complexityMatch[1].trim());
+        if (summaryMatch) setAiSummary(summaryMatch[1].trim());
+
+        setMessages(prev => [...prev, { role: 'assistant', text: cleanText }]);
       }, 800);
     } finally {
       setIsTyping(false);
@@ -500,7 +785,7 @@ Trace details for sample array.
           flex-shrink: 0;
           width: 200px;
           background: rgba(255, 255, 255, 0.015);
-          border: 1px solid var(--border-muted);
+          border: 1px solid var(--border);
           border-radius: var(--radius-md);
           padding: var(--space-3) var(--space-4);
           cursor: pointer;
@@ -558,7 +843,7 @@ Trace details for sample array.
         }
         .premium-card {
           background: rgba(18, 18, 21, 0.4);
-          border: 1px solid var(--border-muted);
+          border: 1px solid var(--border);
           border-radius: var(--radius-lg);
           padding: var(--space-4) var(--space-5);
           display: flex;
@@ -569,7 +854,7 @@ Trace details for sample array.
         }
         .doc-section-card {
           background: rgba(255, 255, 255, 0.01);
-          border: 1px solid var(--border-muted);
+          border: 1px solid var(--border);
           border-radius: var(--radius-md);
           padding: var(--space-4) var(--space-5);
           margin-bottom: var(--space-4);
@@ -600,10 +885,11 @@ Trace details for sample array.
       `}} />
 
       {/* ─── PANE 1: Roadmap Workspace (65-70%) ─── */}
-      <div 
-        className="roadmap-container"
-        style={{
-          flex: 1,
+      {!isFocusMode && (
+        <div 
+          className="roadmap-container"
+          style={{
+            flex: 1,
           height: '100%',
           overflowY: 'auto',
           padding: 'clamp(12px, 3vw, 24px) clamp(16px, 4vw, 36px)',
@@ -613,157 +899,40 @@ Trace details for sample array.
           background: 'var(--bg)'
         }}
       >
-        {/* Header Title & Progress */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <span style={{ fontSize: '0.65rem', textTransform: 'uppercase', fontFamily: "'JetBrains Mono', monospace", color: 'var(--accent)', fontWeight: 700, letterSpacing: '0.08em' }}>Roadmap Guide</span>
-            <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text)', margin: '4px 0 0 0' }}>{title}</h2>
-          </div>
-          
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '0.72rem', color: 'var(--muted)', fontWeight: 500 }}>Active Chapter Solved</div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text)' }}>
-                {activeSectionSolvedCount} / {activeSectionTotalCount} <span style={{ color: 'var(--muted)', fontSize: '0.72rem' }}>({activeSectionPercentage}%)</span>
-              </div>
-            </div>
-            <div style={{ width: '48px', height: '48px', position: 'relative' }}>
-              {/* Simple Radial Progress */}
-              <svg width="48" height="48" viewBox="0 0 36 36">
-                <circle cx="18" cy="18" r="16" fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth="3" />
-                <circle cx="18" cy="18" r="16" fill="none" stroke="var(--accent)" strokeWidth="3"
-                        strokeDasharray="100 100"
-                        strokeDashoffset={100 - activeSectionPercentage}
-                        strokeLinecap="round"
-                        transform="rotate(-90 18 18)" />
-              </svg>
-            </div>
-          </div>
+        {/* Consolidated Workspace Hero Section */}
+        {renderWorkspaceHero()}
+
+        {/* Stage Navigation Switcher */}
+        <div className="stage-navigation-tabs flex gap-space-2 overflow-x-auto pb-space-2 border-b border-border select-none">
+          {sections.map((sec, idx) => {
+            const isSecActive = idx === normalizedSectionIndex;
+            const solved = sec.problems.filter(p => solvedIds.has(p.id)).length;
+            const total = sec.problems.length;
+            
+            return (
+              <button
+                key={idx}
+                onClick={() => {
+                  setActiveSectionIndex(idx);
+                  setActiveProblemId(null);
+                }}
+                className={`flex items-center gap-space-2 px-space-4 py-space-2 rounded-button font-bold text-caption transition-colors outline-none cursor-pointer whitespace-nowrap border ${
+                  isSecActive
+                    ? 'bg-accent/10 border-accent/30 text-accent font-extrabold'
+                    : 'bg-transparent border-transparent text-muted hover:text-foreground hover:bg-surface-hover'
+                }`}
+              >
+                <span>Stage 0{idx + 1}</span>
+                <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${isSecActive ? 'bg-accent/20 text-accent' : 'bg-white/[0.04] text-muted-foreground'}`}>
+                  {solved}/{total}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* 🧠 What Should I Learn Next Module Banner */}
-        {nextProblemToLearn ? (
-          <div 
-            onClick={() => {
-              setActiveSectionIndex(nextProblemToLearn.sectionIndex);
-              setActiveProblemId(nextProblemToLearn.problem.id);
-            }}
-            style={{
-              background: 'radial-gradient(circle at top right, rgba(59, 130, 246, 0.08), transparent 50%), rgba(255, 255, 255, 0.01)',
-              border: '1.5px solid var(--accent)',
-              borderRadius: '16px',
-              padding: '20px 24px',
-              cursor: 'pointer',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.03)',
-              position: 'relative',
-              overflow: 'hidden'
-            }}
-          >
-            <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
-              <div style={{ background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.2)', padding: '10px', borderRadius: '12px', color: 'var(--accent)' }}>
-                <Sparkles size={20} className="animate-pulse" />
-              </div>
-              <div>
-                <span style={{ fontSize: '0.62rem', fontFamily: "'JetBrains Mono', monospace", color: 'var(--accent)', textTransform: 'uppercase', fontWeight: 'bold', letterSpacing: '0.05em' }}>What should I learn next?</span>
-                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text)', margin: '4px 0' }}>
-                  Next Up: {nextProblemToLearn.problem.name}
-                </h3>
-                <p style={{ fontSize: '0.75rem', color: 'var(--muted)', margin: 0 }}>
-                  Active Section: <span style={{ color: 'var(--text)' }}>{nextProblemToLearn.sectionTitle}</span> • Focus on solving and documenting code templates.
-                </p>
-              </div>
-            </div>
-
-            <button 
-              className="details-btn"
-              style={{
-                background: 'var(--accent)',
-                border: 'none',
-                color: '#131211',
-                padding: '8px 16px',
-                borderRadius: '8px',
-                fontSize: '0.78rem',
-                fontWeight: 'bold',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(59, 130, 246, 0.15)'
-              }}
-            >
-              Solve & Learn <ArrowRight size={14} />
-            </button>
-          </div>
-        ) : (
-          <div 
-            style={{
-              background: 'rgba(16, 185, 129, 0.04)',
-              border: '1px dashed #10b981',
-              borderRadius: '16px',
-              padding: '16px 20px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              color: '#10b981'
-            }}
-          >
-            <Check size={18} />
-            <div style={{ fontSize: '0.78rem', fontWeight: 'bold' }}>All problems completed in this roadmap sheet! Outstanding work.</div>
-          </div>
-        )}
-
-        {/* Timeline Chapters / Stage Cards Tracker */}
-        <div>
-          <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', fontFamily: "'JetBrains Mono', monospace", color: 'var(--muted)', fontWeight: 700, letterSpacing: '0.08em', marginBottom: '12px' }}>
-            Roadmap Stages Path
-          </div>
-          <div className="stage-track">
-            {sections.map((sec, idx) => {
-              const isSecActive = idx === normalizedSectionIndex;
-              const total = sec.problems.length;
-              const solved = sec.problems.filter(p => solvedIds.has(p.id)).length;
-              const pct = total > 0 ? Math.round((solved / total) * 100) : 0;
-              
-              // Count details
-              const sEasy = sec.problems.filter(p => p.diff === 'Easy').length;
-              const sMed = sec.problems.filter(p => p.diff === 'Medium').length;
-              const sHard = sec.problems.filter(p => p.diff === 'Hard').length;
-
-              return (
-                <div 
-                  key={idx}
-                  className={`stage-card ${isSecActive ? 'active' : ''}`}
-                  onClick={() => {
-                    setActiveSectionIndex(idx);
-                    setActiveProblemId(null);
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                    <span style={{ fontSize: '0.62rem', fontFamily: "'JetBrains Mono', monospace", color: 'var(--muted)' }}>STAGE 0{idx + 1}</span>
-                    <span style={{ fontSize: '0.65rem', fontWeight: 650, color: 'var(--text)' }}>{solved}/{total} ({pct}%)</span>
-                  </div>
-                  
-                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden', marginBottom: '8px' }} title={sec.title}>
-                    {sec.title}
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '4px', marginBottom: '8px' }}>
-                    {sEasy > 0 && <span style={{ fontSize: '0.58rem', padding: '1px 3px', border: '1px solid rgba(16, 185, 129, 0.2)', background: 'rgba(16, 185, 129, 0.05)', color: '#10b981', borderRadius: '3px' }}>{sEasy}E</span>}
-                    {sMed > 0 && <span style={{ fontSize: '0.58rem', padding: '1px 3px', border: '1px solid rgba(245, 158, 11, 0.2)', background: 'rgba(245, 158, 11, 0.05)', color: '#f59e0b', borderRadius: '3px' }}>{sMed}M</span>}
-                    {sHard > 0 && <span style={{ fontSize: '0.58rem', padding: '1px 3px', border: '1px solid rgba(239, 68, 68, 0.2)', background: 'rgba(239, 68, 68, 0.05)', color: '#ef4444', borderRadius: '3px' }}>{sHard}H</span>}
-                  </div>
-
-                  <div style={{ height: '3px', background: 'rgba(255,255,255,0.03)', borderRadius: '1.5px', overflow: 'hidden' }}>
-                    <div style={{ width: `${pct}%`, background: 'var(--accent)', height: '100%' }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        {/* Premium Stage Summary Overview Widget */}
+        {renderActiveStageOverview()}
 
         {/* Stage Checklist Timeline */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -846,7 +1015,7 @@ Trace details for sample array.
                       className={`premium-card ${isActive ? 'active' : ''}`}
                       style={{
                         background: isActive ? 'rgba(99, 102, 241, 0.04)' : 'rgba(18, 18, 21, 0.4)',
-                        borderColor: isActive ? 'var(--accent)' : 'var(--border-muted)',
+                        borderColor: isActive ? 'var(--accent)' : 'var(--border)',
                         boxShadow: isActive ? 'var(--shadow-elevated)' : 'var(--shadow-soft)',
                         borderRadius: 'var(--radius-lg)',
                         padding: 'var(--space-4) var(--space-5)',
@@ -979,13 +1148,18 @@ Trace details for sample array.
             )}
           </div>
         </div>
-      </div>
+        </div>
+      )}
 
       {/* ─── Resizable Divider handle ─── */}
-      {activeProblemId && !panelCollapsed && (
+      {activeProblemId && !panelCollapsed && !isFocusMode && (
         <div 
           className={`resize-gutter ${isResizing ? 'active' : ''}`}
           onMouseDown={() => setIsResizing(true)}
+          onDoubleClick={() => {
+            setPanelWidth(480);
+            localStorage.setItem('dsa_panel_width', '480');
+          }}
           style={{
             width: '4px',
             cursor: 'col-resize',
@@ -1003,7 +1177,7 @@ Trace details for sample array.
         <div 
           className="learning-panel"
           style={{
-            width: `${panelWidth}px`,
+            width: isFocusMode ? '100%' : `${panelWidth}px`,
             position: 'relative'
           }}
         >
@@ -1030,7 +1204,10 @@ Trace details for sample array.
               </button>
               <button 
                 className={`workspace-tab ${activeDetailsTab === 'code' ? 'active' : ''}`} 
-                onClick={() => setActiveDetailsTab('code')}
+                onClick={() => {
+                  setActiveDetailsTab('code');
+                  if (layoutPreset === 'revision') setLayoutPreset('coding');
+                }}
                 title="Code Reference Sandbox"
               >
                 <Code className="workspace-tab-icon" size={12} />
@@ -1038,7 +1215,10 @@ Trace details for sample array.
               </button>
               <button 
                 className={`workspace-tab ${activeDetailsTab === 'notes' ? 'active' : ''}`} 
-                onClick={() => setActiveDetailsTab('notes')}
+                onClick={() => {
+                  setActiveDetailsTab('notes');
+                  if (layoutPreset === 'coding') setLayoutPreset('revision');
+                }}
                 title="Edit Outline Notes"
               >
                 <FileText className="workspace-tab-icon" size={12} />
@@ -1054,7 +1234,30 @@ Trace details for sample array.
               </button>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {/* Preset Selector */}
+              <select
+                value={layoutPreset}
+                onChange={(e) => {
+                  const val = e.target.value as any;
+                  setLayoutPreset(val);
+                  
+                  // Map presets to details tabs
+                  if (val === 'learning') setActiveDetailsTab('preview');
+                  else if (val === 'coding') setActiveDetailsTab('code');
+                  else if (val === 'revision') setActiveDetailsTab('notes');
+                  else if (val === 'interview') setActiveDetailsTab('code');
+                }}
+                className="bg-[#1c1a18] text-muted-foreground border border-border rounded px-space-2 py-1 text-[10px] outline-none focus:border-accent cursor-pointer font-bold font-mono"
+              >
+                <option value="learning">🎓 Learn Preset</option>
+                <option value="coding">💻 Code Preset</option>
+                <option value="revision">📝 Revise Preset</option>
+                <option value="interview">⏱️ Interview Preset</option>
+                <option value="focus">👁️ Focus Preset</option>
+              </select>
+
+              {/* Collapse Button */}
               <button
                 onClick={() => setPanelCollapsed(true)}
                 title="Collapse Panel"
@@ -1336,7 +1539,30 @@ function solve(input) {
                 {/* Sub-tab 4: 🤖 AI Mentor */}
                 {activeDetailsTab === 'ai' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <span style={{ fontSize: '0.72rem', textTransform: 'uppercase', fontFamily: "'JetBrains Mono', monospace", color: 'var(--muted)' }}>AI Mentor conversation drawer</span>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                      <span style={{ fontSize: '0.72rem', textTransform: 'uppercase', fontFamily: "'JetBrains Mono', monospace", color: 'var(--muted)' }}>AI Mentor 2.0 (FAANG DSA Tutor)</span>
+                      
+                      {/* Sub-tab Switcher */}
+                      <div className="flex gap-1 select-none">
+                        {(['chat', 'hints', 'dryrun', 'complexity', 'summary'] as const).map(tab => (
+                          <button
+                            key={tab}
+                            onClick={() => setAiMentorSubTab(tab)}
+                            className={`px-2 py-0.5 border text-[10px] font-bold rounded cursor-pointer transition-colors ${
+                              aiMentorSubTab === tab 
+                                ? 'bg-accent/15 border-accent/30 text-accent' 
+                                : 'bg-transparent border-transparent text-muted hover:text-foreground'
+                            }`}
+                          >
+                            {tab === 'chat' ? '💬 Chat' :
+                             tab === 'hints' ? '💡 Hints' :
+                             tab === 'dryrun' ? '📊 Dry Run' :
+                             tab === 'complexity' ? '⏱️ Complexity' : '📋 Summary'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
                     <div
                       style={{
                         background: '#09090b',
@@ -1346,82 +1572,168 @@ function solve(input) {
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '12px',
-                        height: '420px',
+                        height: '460px',
                         overflow: 'hidden'
                       }}
                     >
-                      {/* Messages logs */}
-                      <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px', paddingRight: '4px' }}>
-                        {messages.map((m, idx) => {
-                          const isUser = m.role === 'user';
-                          return (
-                            <div
-                              key={idx}
-                              style={{
-                                alignSelf: isUser ? 'flex-end' : 'flex-start',
-                                background: isUser ? 'rgba(59, 130, 246, 0.05)' : 'rgba(255, 255, 255, 0.02)',
-                                border: isUser ? '1px solid rgba(59, 130, 246, 0.15)' : '1px solid var(--border)',
-                                borderRadius: isUser ? '12px 12px 2px 12px' : '12px 12px 12px 2px',
-                                padding: '10px 14px',
-                                maxWidth: '85%',
-                                boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-                              }}
-                            >
+                      {aiMentorSubTab === 'chat' && (
+                        <>
+                          {/* Messages logs */}
+                          <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '14px', paddingRight: '4px' }}>
+                            {messages.map((m, idx) => {
+                              const isUser = m.role === 'user';
+                              return (
+                                <div
+                                  key={idx}
+                                  style={{
+                                    alignSelf: isUser ? 'flex-end' : 'flex-start',
+                                    background: isUser ? 'rgba(59, 130, 246, 0.05)' : 'rgba(255, 255, 255, 0.02)',
+                                    border: isUser ? '1px solid rgba(59, 130, 246, 0.15)' : '1px solid var(--border)',
+                                    borderRadius: isUser ? '12px 12px 2px 12px' : '12px 12px 12px 2px',
+                                    padding: '10px 14px',
+                                    maxWidth: '85%',
+                                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+                                  }}
+                                >
+                                  <div
+                                    style={{
+                                      fontSize: '0.58rem',
+                                      fontFamily: "'JetBrains Mono', monospace",
+                                      fontWeight: 'bold',
+                                      textTransform: 'uppercase',
+                                      letterSpacing: '0.05em',
+                                      marginBottom: '4px',
+                                      color: isUser ? 'var(--accent)' : 'var(--easy)'
+                                    }}
+                                  >
+                                    {isUser ? 'Student' : 'FAANG Mentor'}
+                                  </div>
+                                  <div
+                                    style={{ fontSize: '0.76rem', lineHeight: 1.5, color: 'var(--text)' }}
+                                    dangerouslySetInnerHTML={{ __html: parseMarkdown(m.text) }}
+                                  />
+                                </div>
+                              );
+                            })}
+                            {isTyping && (
                               <div
                                 style={{
-                                  fontSize: '0.58rem',
-                                  fontFamily: "'JetBrains Mono', monospace",
-                                  fontWeight: 'bold',
-                                  textTransform: 'uppercase',
-                                  letterSpacing: '0.05em',
-                                  marginBottom: '4px',
-                                  color: isUser ? 'var(--accent)' : 'var(--easy)'
+                                  alignSelf: 'flex-start',
+                                  background: 'rgba(255, 255, 255, 0.02)',
+                                  border: '1px solid var(--border)',
+                                  borderRadius: '12px 12px 12px 2px',
+                                  padding: '10px 14px',
+                                  maxWidth: '85%',
                                 }}
                               >
-                                {isUser ? 'User' : 'AI Mentor'}
+                                <div style={{ fontSize: '0.58rem', fontFamily: "'JetBrains Mono', monospace", fontWeight: 'bold', color: 'var(--easy)', marginBottom: '4px' }}>FAANG Mentor</div>
+                                <div style={{ fontSize: '0.74rem', color: 'var(--muted)', fontFamily: 'monospace' }} className="animate-pulse">&gt; thinking...</div>
                               </div>
-                              <div
-                                style={{ fontSize: '0.76rem', lineHeight: 1.5, color: 'var(--text)' }}
-                                dangerouslySetInnerHTML={{ __html: parseMarkdown(m.text) }}
-                              />
-                            </div>
-                          );
-                        })}
-                        {isTyping && (
-                          <div
-                            style={{
-                              alignSelf: 'flex-start',
-                              background: 'rgba(255, 255, 255, 0.02)',
-                              border: '1px solid var(--border)',
-                              borderRadius: '12px 12px 12px 2px',
-                              padding: '10px 14px',
-                              maxWidth: '85%',
-                            }}
-                          >
-                            <div style={{ fontSize: '0.58rem', fontFamily: "'JetBrains Mono', monospace", fontWeight: 'bold', color: 'var(--easy)', marginBottom: '4px' }}>AI Mentor</div>
-                            <div style={{ fontSize: '0.74rem', color: 'var(--muted)', fontFamily: 'monospace' }} className="animate-pulse">&gt; typing...</div>
+                            )}
+                            <div ref={chatEndRef} />
                           </div>
-                        )}
-                        <div ref={chatEndRef} />
-                      </div>
-                      
-                      {/* Message Input fields */}
-                      <div style={{ display: 'flex', gap: '6px', borderTop: '1px solid var(--border)', paddingTop: '10px' }}>
-                        <input
-                          type="text"
-                          value={chatInput}
-                          onChange={(e) => setChatInput(e.target.value)}
-                          onKeyDown={(e) => { if (e.key === 'Enter') handleSendChatMessage(); }}
-                          placeholder="Ask a question about optimal approach or hints..."
-                          style={{ flex: 1, background: '#131211', border: '1px solid var(--border)', color: 'var(--text)', outline: 'none', borderRadius: '6px', padding: '6px 10px', fontSize: '0.75rem' }}
-                        />
-                        <button
-                          onClick={handleSendChatMessage}
-                          style={{ background: 'var(--accent)', border: 'none', color: '#131211', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold' }}
-                        >
-                          Send
-                        </button>
-                      </div>
+                          
+                          {/* Message Input fields */}
+                          <div style={{ display: 'flex', gap: '6px', borderTop: '1px solid var(--border)', paddingTop: '10px' }}>
+                            <input
+                              type="text"
+                              value={chatInput}
+                              onChange={(e) => setChatInput(e.target.value)}
+                              onKeyDown={(e) => { if (e.key === 'Enter') handleSendChatMessage(); }}
+                              placeholder="Whiteboard your logic or query with the mentor..."
+                              style={{ flex: 1, background: '#131211', border: '1px solid var(--border)', color: 'var(--text)', outline: 'none', borderRadius: '6px', padding: '6px 10px', fontSize: '0.75rem' }}
+                            />
+                            <button
+                              onClick={handleSendChatMessage}
+                              style={{ background: 'var(--accent)', border: 'none', color: '#131211', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 'bold' }}
+                            >
+                              Send
+                            </button>
+                          </div>
+                        </>
+                      )}
+
+                      {aiMentorSubTab === 'hints' && (
+                        <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                          <h4 className="text-caption font-bold text-foreground font-mono m-0 mb-1">💡 PROGRESSIVE STUDY HINTS</h4>
+                          {aiHints.length === 0 ? (
+                            <p className="text-caption text-muted text-center py-8">No hints generated yet. Ask the Socratic Mentor a question to initialize hints.</p>
+                          ) : (
+                            <div className="flex flex-col gap-space-3">
+                              {aiHints.map((hint, idx) => {
+                                const isUnlocked = idx < unlockedHintLevel;
+                                return (
+                                  <div 
+                                    key={idx} 
+                                    className="p-space-4 border rounded-card transition-all"
+                                    style={{
+                                      background: isUnlocked ? 'rgba(255, 255, 255, 0.015)' : 'rgba(255, 255, 255, 0.005)',
+                                      borderColor: isUnlocked ? 'var(--border)' : 'rgba(255, 255, 255, 0.02)',
+                                      opacity: isUnlocked ? 1 : 0.6
+                                    }}
+                                  >
+                                    <div className="flex items-center justify-between mb-space-2 select-none">
+                                      <span className="text-[10px] text-accent font-bold uppercase font-mono">
+                                        {idx === 0 ? 'Concept nudge' :
+                                         idx === 1 ? 'Algorithm Family' :
+                                         idx === 2 ? 'Data Structure' :
+                                         idx === 3 ? 'Core Insight' :
+                                         idx === 4 ? 'Pseudocode' : 'Full Explanation'} (Level {idx + 1})
+                                      </span>
+                                      {!isUnlocked && idx === unlockedHintLevel && (
+                                        <button 
+                                          onClick={() => setUnlockedHintLevel(prev => prev + 1)} 
+                                          className="bg-accent text-accent-foreground border-none font-bold text-[9px] px-space-2 py-0.5 rounded cursor-pointer hover:bg-accent-hover transition-colors"
+                                        >
+                                          Unlock Level {idx + 1}
+                                        </button>
+                                      )}
+                                    </div>
+                                    {isUnlocked ? (
+                                      <div className="text-small text-foreground leading-relaxed font-medium" dangerouslySetInnerHTML={{ __html: parseMarkdown(hint) }} />
+                                    ) : (
+                                      <div className="text-caption text-muted font-mono italic filter blur-[2px]">Locked nudge detail</div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {aiMentorSubTab === 'dryrun' && (
+                        <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          <h4 className="text-caption font-bold text-foreground font-mono m-0 mb-1">📊 ACTIVE DRY RUN ASSISTANT</h4>
+                          {aiDryRun ? (
+                            <div className="text-small text-foreground leading-relaxed" dangerouslySetInnerHTML={{ __html: parseMarkdown(aiDryRun) }} />
+                          ) : (
+                            <p className="text-caption text-muted text-center py-8">No dry run trace tables populated. Ask the Socratic Mentor for an example walkthrough.</p>
+                          )}
+                        </div>
+                      )}
+
+                      {aiMentorSubTab === 'complexity' && (
+                        <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          <h4 className="text-caption font-bold text-foreground font-mono m-0 mb-1">⏱️ COMPLEXITY COACH ANALYSIS</h4>
+                          {aiComplexity ? (
+                            <div className="text-small text-foreground leading-relaxed" dangerouslySetInnerHTML={{ __html: parseMarkdown(aiComplexity) }} />
+                          ) : (
+                            <p className="text-caption text-muted text-center py-8">No complexity trade-off details logged yet.</p>
+                          )}
+                        </div>
+                      )}
+
+                      {aiMentorSubTab === 'summary' && (
+                        <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          <h4 className="text-caption font-bold text-foreground font-mono m-0 mb-1">📋 SESSION LEARNING SUMMARY</h4>
+                          {aiSummary ? (
+                            <div className="text-small text-foreground leading-relaxed" dangerouslySetInnerHTML={{ __html: parseMarkdown(aiSummary) }} />
+                          ) : (
+                            <p className="text-caption text-muted text-center py-8">The learning summary will generate automatically once the problem is solved.</p>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1433,31 +1745,38 @@ function solve(input) {
         </div>
       )}
 
-      {/* Floating Expand Tab control when learning panel collapsed */}
+      {/* Collapsed vertical sidebar tabs for panel access */}
       {activeProblemId && panelCollapsed && (
-        <button
-          onClick={() => setPanelCollapsed(false)}
-          title="Show Workspace Panel"
-          style={{
-            position: 'absolute',
-            bottom: '24px',
-            right: '24px',
-            width: '42px',
-            height: '42px',
-            borderRadius: '50%',
-            background: 'var(--accent)',
-            color: '#131211',
-            border: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            boxShadow: '0 8px 24px rgba(59, 130, 246, 0.3)',
-            zIndex: 100
-          }}
-        >
-          <Columns size={18} />
-        </button>
+        <div className="collapsed-vertical-bar flex flex-col items-center py-space-4 gap-space-4 bg-[#131211] border-l border-border w-10 h-full select-none flex-shrink-0 z-[100]">
+          <button 
+            onClick={() => { setPanelCollapsed(false); setActiveDetailsTab('preview'); }} 
+            className="p-2 text-muted hover:text-accent transition-colors cursor-pointer border-none bg-transparent outline-none flex items-center justify-center animate-fade-in" 
+            title="Expand Learn Tab"
+          >
+            <Eye size={16} />
+          </button>
+          <button 
+            onClick={() => { setPanelCollapsed(false); setActiveDetailsTab('code'); }} 
+            className="p-2 text-muted hover:text-accent transition-colors cursor-pointer border-none bg-transparent outline-none flex items-center justify-center animate-fade-in" 
+            title="Expand Sandbox Tab"
+          >
+            <Code size={16} />
+          </button>
+          <button 
+            onClick={() => { setPanelCollapsed(false); setActiveDetailsTab('notes'); }} 
+            className="p-2 text-muted hover:text-accent transition-colors cursor-pointer border-none bg-transparent outline-none flex items-center justify-center animate-fade-in" 
+            title="Expand Notes Tab"
+          >
+            <FileText size={16} />
+          </button>
+          <button 
+            onClick={() => { setPanelCollapsed(false); setActiveDetailsTab('ai'); }} 
+            className="p-2 text-muted hover:text-accent transition-colors cursor-pointer border-none bg-transparent outline-none flex items-center justify-center animate-fade-in" 
+            title="Expand Mentor Tab"
+          >
+            <Brain size={16} />
+          </button>
+        </div>
       )}
     </div>
   );

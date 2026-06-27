@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import type { ProblemItem } from '../data/dsaData';
 import { PROBLEM_LINKS } from '../data/dsaData';
 import { parseMarkdown } from '../utils/markdown';
-import { supabase } from '../supabase';
+import { supabase } from '../services/supabase';
 import { FileText, Eye, Code, Brain, Sparkles, Check, X, Copy, Columns, Trash2, ArrowRight, Plus, Star, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 
@@ -489,7 +489,7 @@ Format your output as a single JSON object matching this schema:
           flex-shrink: 0;
           width: 200px;
           background: rgba(255, 255, 255, 0.015);
-          border: 1px solid var(--border-muted);
+          border: 1px solid var(--border);
           border-radius: var(--radius-md);
           padding: var(--space-3) var(--space-4);
           cursor: pointer;
@@ -546,7 +546,7 @@ Format your output as a single JSON object matching this schema:
         }
         .premium-card {
           background: rgba(18, 18, 21, 0.4);
-          border: 1px solid var(--border-muted);
+          border: 1px solid var(--border);
           border-radius: var(--radius-lg);
           padding: var(--space-4) var(--space-5);
           display: flex;
@@ -557,7 +557,7 @@ Format your output as a single JSON object matching this schema:
         }
         .doc-section-card {
           background: rgba(255, 255, 255, 0.01);
-          border: 1px solid var(--border-muted);
+          border: 1px solid var(--border);
           border-radius: var(--radius-md);
           padding: var(--space-4) var(--space-5);
           margin-bottom: var(--space-4);
@@ -1025,7 +1025,7 @@ Format your output as a single JSON object matching this schema:
                         className={`premium-card ${isActive ? 'active' : ''}`}
                         style={{
                           background: isActive ? 'rgba(99, 102, 241, 0.04)' : 'rgba(18, 18, 21, 0.4)',
-                          borderColor: isActive ? 'var(--accent)' : 'var(--border-muted)',
+                          borderColor: isActive ? 'var(--accent)' : 'var(--border)',
                           boxShadow: isActive ? 'var(--shadow-elevated)' : 'var(--shadow-soft)',
                           borderRadius: 'var(--radius-lg)',
                           padding: 'var(--space-4) var(--space-5)',

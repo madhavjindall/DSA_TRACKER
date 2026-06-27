@@ -10,23 +10,22 @@ import { Dashboard } from './components/Dashboard';
 import { Workspace } from './components/Workspace';
 import { AICustomSheets } from './components/AICustomSheets';
 import { Coach } from './components/Coach';
-import { supabase } from './supabase';
-import { 
-  LayoutDashboard, 
-  Layers, 
-  GraduationCap, 
-  ListTodo, 
-  Star, 
-  HelpCircle, 
-  Sparkles, 
-  Brain 
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { supabase } from './services/supabase';
+import { AnimatePresence } from 'framer-motion';
+import { AppShell } from './layout/AppShell';
+import { Modal } from './components/ui/Overlay';
+import { Toast } from './components/ui/Feedback';
+import { Input } from './components/ui/Input';
+import { CommandPalette } from './components/ui/CommandPalette';
+import { LandingPage } from './components/LandingPage';
 
 export default function App() {
   // Navigation & Boot States
-  const [isDecrypted, setIsDecrypted] = useState<boolean>(true);
+  const [isDecrypted, setIsDecrypted] = useState<boolean>(() => {
+    return localStorage.getItem('dsa_boss_decrypted') === 'true';
+  });
   const [currentTab, setCurrentTab] = useState<string>('overview');
+  const [viewState, setViewState] = useState<'landing' | 'app'>('landing');
   
   // Scramble / Decrypt effect states on boot
   const [bootTextLog, setBootTextLog] = useState<string[]>([]);
@@ -54,6 +53,10 @@ export default function App() {
   // Search & Filters
   const [searchQuery, setSearchQuery] = useState('');
   const [filterDiff, setFilterDiff] = useState<string | null>(null);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [layoutPreset, setLayoutPreset] = useState<'learning' | 'coding' | 'revision' | 'interview' | 'focus'>(() => {
+    return (localStorage.getItem('dsa_layout_preset') as any) || 'learning';
+  });
 
   // Auth & Database Sync States
   const [user, setUser] = useState<any>(null);
@@ -310,6 +313,22 @@ export default function App() {
       if (e.key === 'Escape') {
         setIsSettingsModalOpen(false);
         setIsShortcutsOpen(false);
+        setIsCommandPaletteOpen(false);
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandPaletteOpen(prev => !prev);
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        setIsCommandPaletteOpen(prev => !prev);
+      }
+
+      if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        setIsCommandPaletteOpen(true);
       }
 
       if (e.key === '?' && e.shiftKey && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
@@ -832,6 +851,10 @@ export default function App() {
   }, [isDecrypted, solvedCount, starredIds.size, totalProblemsCount]);
 
   const launchApp = () => {
+    if (isDecrypted) {
+      setViewState('app');
+      return;
+    }
     setLaunchButtonDisabled(true);
     setLaunchButtonText('[ DECRYPTING CORE DATAFEED... ]');
     setIsWarping(true);
@@ -839,856 +862,435 @@ export default function App() {
     setTimeout(() => {
       setIsDecrypted(true);
       localStorage.setItem('dsa_boss_decrypted', 'true');
+      setViewState('app');
     }, 900);
   };
 
-  // Render Gatekeeper screen if not decrypted
-  if (!isDecrypted) {
+  // Render Landing Page if active view is landing
+  if (viewState === 'landing') {
     return (
-      <div className={`gatekeeper ${isWarping ? 'fade-out' : ''}`}>
-        <canvas ref={canvasRef} style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', zIndex: -1, pointerEvents: 'none', opacity: 0.15 }} />
-        <div className="bg-grid" />
-        <div className="terminal-box" id="terminalBox" style={{ transform: isWarping ? 'scale(0.8) rotateX(15deg)' : 'none', opacity: isWarping ? 0 : 1 }}>
-          <div className="terminal-header">
-            <div className="terminal-dots">
-              <div className="terminal-dot r" />
-              <div className="terminal-dot y" />
-              <div className="terminal-dot g" />
-            </div>
-            <div className="terminal-title">dsa.boss // boot_loader.sh</div>
-            <div />
-          </div>
-          <div className="terminal-content">
-            {bootTextLog.filter(Boolean).map((line, idx) => (
-              <p key={idx} className="terminal-line printed" style={{ color: line.startsWith('$') ? '#3b82f6' : (line.includes('ONLINE') ? '#10b981' : (line.includes('OFFLINE') ? '#f59e0b' : 'var(--muted)')) }}>
-                {line}
-              </p>
-            ))}
-          </div>
-          <button
-            className="launch-btn"
-            id="launchBtn"
-            onClick={launchApp}
-            disabled={launchButtonDisabled}
-            style={{ cursor: 'pointer', background: 'transparent', border: '1px solid rgba(59, 130, 246, 0.4)', borderRadius: '6px', color: 'var(--text)', padding: '10px', fontFamily: 'inherit', fontWeight: 'bold', fontSize: '0.8rem', transition: 'all 0.2s ease' }}
-          >
-            {launchButtonText}
-          </button>
-        </div>
-      </div>
+      <LandingPage
+        bootTextLog={bootTextLog}
+        launchApp={launchApp}
+        launchButtonDisabled={launchButtonDisabled}
+        launchButtonText={launchButtonText}
+        isWarping={isWarping}
+      />
     );
   }
 
   return (
-    <div className={`app-layout active ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-      <style dangerouslySetInnerHTML={{ __html: `
-        .settings-modal-overlay {
-          position: fixed;
-          top: 0;
-          left: 0;
-          width: 100vw;
-          height: 100vh;
-          background: rgba(0, 0, 0, 0.75);
-          backdrop-filter: blur(8px);
-          z-index: 1000;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-        .settings-modal {
-          background: var(--card);
-          border: 1px solid var(--border-muted);
-          border-radius: var(--radius-lg);
-          width: 100%;
-          max-width: 680px;
-          height: 480px;
-          display: flex;
-          box-shadow: var(--shadow-elevated);
-          overflow: hidden;
-        }
-        .settings-sidebar {
-          width: 200px;
-          background: #09090b;
-          border-right: 1px solid var(--border-muted);
-          padding: var(--space-6) var(--space-4);
-          display: flex;
-          flex-direction: column;
-          gap: var(--space-1);
-        }
-        .settings-tab-btn {
-          background: transparent;
-          border: none;
-          color: var(--muted);
-          font-size: var(--font-small);
-          padding: var(--space-2) var(--space-3);
-          text-align: left;
-          border-radius: var(--radius-sm);
-          cursor: pointer;
-          transition: all 180ms ease;
-          display: flex;
-          align-items: center;
-          gap: var(--space-2);
-        }
-        .settings-tab-btn:hover {
-          color: var(--foreground);
-          background: rgba(255, 255, 255, 0.02);
-        }
-        .settings-tab-btn.active {
-          color: var(--foreground) !important;
-          background: rgba(99, 102, 241, 0.08) !important;
-          border: 1px solid rgba(99, 102, 241, 0.15);
-          font-weight: 600;
-        }
-        .settings-content {
-          flex: 1;
-          padding: var(--space-7);
-          overflow-y: auto;
-          display: flex;
-          flex-direction: column;
-          gap: var(--space-5);
-        }
+    <AppShell
+      currentTab={currentTab}
+      onTabClick={(tab) => handleTabClick(tab)}
+      totalProblemsCount={totalProblemsCount}
+      solvedCount={solvedCount}
+      easySolved={easySolved}
+      mediumSolved={mediumSolved}
+      hardSolved={hardSolved}
+      progressPercentage={progressPercentage}
+      sidebarCollapsed={sidebarCollapsed}
+      toggleSidebar={toggleSidebar}
+      onOpenSettings={() => setIsSettingsModalOpen(true)}
+      onOpenShortcuts={() => setIsShortcutsOpen(true)}
+      searchQuery={searchQuery}
+      setSearchQuery={setSearchQuery}
+      filterDiff={filterDiff}
+      setFilterDiff={setFilterDiff}
+    >
+      {currentTab === 'overview' && (
+        <Dashboard
+          patterns={PATTERNS}
+          curatedSheets={resolvedCuratedSheets}
+          solvedIds={solvedIds}
+          solvedDates={solvedDates}
+          setTab={setCurrentTab}
+          setActiveSectionIndex={setActiveSectionIndex}
+          setActiveProblemId={setActiveProblemId}
+        />
+      )}
 
-        @media (max-width: 640px) {
-          .settings-modal {
-            flex-direction: column !important;
-            height: 90vh !important;
-            max-height: 520px !important;
-            width: calc(100% - 32px) !important;
-            margin: auto !important;
-          }
-          .settings-sidebar {
-            width: 100% !important;
-            height: auto !important;
-            border-right: none !important;
-            border-bottom: 1px solid var(--border-muted) !important;
-            flex-direction: row !important;
-            overflow-x: auto !important;
-            padding: var(--space-2) var(--space-4) !important;
-            gap: var(--space-2) !important;
-            white-space: nowrap !important;
-          }
-          .settings-sidebar div:first-child {
-            display: none !important;
-          }
-          .settings-sidebar div:last-child {
-            margin-top: 0 !important;
-            border-top: none !important;
-            padding: 0 !important;
-            display: flex !important;
-            align-items: center !important;
-          }
-          .settings-tab-btn {
-            padding: var(--space-2) var(--space-3) !important;
-            white-space: nowrap !important;
-          }
-          .settings-content {
-            padding: var(--space-4) !important;
-            flex: 1 !important;
-          }
-        }
+      {currentTab === 'ai_custom' && (
+        <AICustomSheets
+          solvedIds={solvedIds}
+          toggleSolved={toggleSolved}
+          starredIds={starredIds}
+          toggleStarred={toggleStarred}
+          geminiApiKey={geminiApiKey}
+          geminiModel={geminiModel}
+          showToast={showToast}
+        />
+      )}
 
-        /* Stateful premium toast alerts stack styling */
-        .toast-stack {
-          position: fixed;
-          bottom: 24px;
-          right: 24px;
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          z-index: 9999;
-          pointer-events: none;
-        }
-        .toast-item {
-          pointer-events: auto;
-          background: rgba(18, 18, 21, 0.85);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-left: 4px solid var(--accent);
-          border-radius: 12px;
-          padding: 12px 18px;
-          min-width: 290px;
-          max-width: 400px;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-          color: var(--foreground);
-          font-size: 13px;
-        }
-        .toast-item.success {
-          border-left-color: #10b981;
-        }
-        .toast-item.error {
-          border-left-color: #ef4444;
-        }
-        .toast-item.info {
-          border-left-color: var(--accent);
-        }
+      {currentTab === 'coach' && (
+        <Coach
+          problems={resolvedProblemsList}
+          selectedProblemId={activeProblemId}
+          setSelectedProblemId={setActiveProblemId}
+          solvedIds={solvedIds}
+          toggleSolved={toggleSolved}
+          starredIds={starredIds}
+          toggleStarred={toggleStarred}
+          needRevisionIds={new Set<string>()}
+          toggleNeedRevision={() => {}}
+          hardProblems={new Set<string>()}
+          toggleHard={() => {}}
+          geminiApiKey={geminiApiKey}
+          geminiModel={geminiModel}
+          showToast={showToast}
+        />
+      )}
 
-        /* Keyboard Shortcuts Modal styling */
-        .shortcuts-modal-overlay {
-          position: fixed;
-          top: 0;
-          left: 0;
-          width: 100vw;
-          height: 100vh;
-          background: rgba(0, 0, 0, 0.8);
-          backdrop-filter: blur(6px);
-          z-index: 2000;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+      {currentTab !== 'overview' && currentTab !== 'ai_custom' && currentTab !== 'coach' && (
+        <Workspace
+          title={workspaceData.title}
+          sections={workspaceData.sections}
+          activeSectionIndex={activeSectionIndex}
+          setActiveSectionIndex={setActiveSectionIndex}
+          activeProblemId={activeProblemId}
+          setActiveProblemId={setActiveProblemId}
+          solvedIds={solvedIds}
+          toggleSolved={toggleSolved}
+          starredIds={starredIds}
+          toggleStarred={toggleStarred}
+          searchQuery={searchQuery}
+          filterDiff={filterDiff}
+          geminiApiKey={geminiApiKey}
+          geminiModel={geminiModel}
+          showToast={showToast}
+          solvedDates={solvedDates}
+          layoutPreset={layoutPreset}
+          setLayoutPreset={setLayoutPreset}
+        />
+      )}
+
+      {/* settings Modal */}
+      <Modal
+        isOpen={isSettingsModalOpen}
+        onClose={() => setIsSettingsModalOpen(false)}
+        title={
+          settingsTab === 'sync' ? '🔄 LeetCode Sync Settings' :
+          settingsTab === 'cloud' ? '☁️ Cloud Database Settings' :
+          settingsTab === 'ai' ? '🤖 Gemini AI Engine Settings' :
+          '📖 Sync Setup Guide'
         }
-        .shortcuts-modal {
-          background: var(--card);
-          border: 1px solid var(--border-muted);
-          border-radius: var(--radius-lg);
-          width: 100%;
-          max-width: 480px;
-          padding: 24px;
-          box-shadow: var(--shadow-elevated);
-          display: flex;
-          flex-direction: column;
-          gap: 16px;
-        }
-        .shortcut-row {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.03);
-          padding-bottom: 10px;
-        }
-        .shortcut-row:last-child {
-          border-bottom: none;
-          padding-bottom: 0;
-        }
-        .shortcut-label {
-          font-size: 13px;
-          color: var(--muted);
-        }
-        .shortcut-keys {
-          display: flex;
-          gap: 4px;
-        }
-        .shortcut-key {
-          background: rgba(255, 255, 255, 0.06);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          border-radius: 4px;
-          padding: 2px 6px;
-          font-size: 11px;
-          font-family: 'JetBrains Mono', monospace;
-          color: var(--foreground);
-          box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
-        }
-
-        /* Shimmering pulse skeletons */
-        .skeleton-pulse {
-          background: linear-gradient(90deg, rgba(255,255,255,0.015) 25%, rgba(255,255,255,0.04) 50%, rgba(255,255,255,0.015) 75%);
-          background-size: 200% 100%;
-          animation: skeleton-shimmer 1.5s infinite;
-          border-radius: 4px;
-        }
-        @keyframes skeleton-shimmer {
-          0% { background-position: 200% 0; }
-          100% { background-position: -200% 0; }
-        }
-
-        /* Responsive checklist drawer styling */
-        @media (max-width: 1023px) {
-          .workspace-container {
-            flex-direction: column !important;
-            overflow-y: auto !important;
-          }
-          .learning-panel {
-            width: 100% !important;
-            border-left: none !important;
-            border-top: 1px solid var(--border) !important;
-            height: auto !important;
-            min-height: 480px;
-          }
-          .resize-gutter {
-            display: none !important;
-          }
-        }
-      `}} />
-      {/* Mobile Sidebar Backdrop Overlay */}
-      <div className="sidebar-overlay" onClick={() => setSidebarCollapsed(true)} />
-
-      {/* ─── Sidebar Navigation ─── */}
-      <aside className="sidebar">
-        <div className="sidebar-brand-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '28px' }}>
-          <div className="logo" style={{ marginBottom: 0 }}>
-            dsa<span>.boss</span>
-          </div>
-          <button className="sidebar-collapse-btn" onClick={toggleSidebar} title="Collapse Sidebar">
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 18 9 12 15 6"></polyline>
-            </svg>
-          </button>
-        </div>
-
-        <nav className="nav-tabs" id="navTabs">
-          <style dangerouslySetInnerHTML={{ __html: `
-            .sidebar .nav-tab {
-              display: flex !important;
-              align-items: center !important;
-              justify-content: space-between !important;
-              font-size: 0.82rem !important;
-              padding: 8px 12px !important;
-              border-radius: 8px !important;
-              margin-bottom: 4px !important;
-              transition: all 0.2s ease !important;
-              border-left: none !important;
-              cursor: pointer !important;
-              user-select: none !important;
-              color: var(--muted) !important;
-            }
-            .sidebar .nav-tab:hover {
-              color: var(--text) !important;
-              background: var(--surface-hover) !important;
-            }
-            .sidebar .nav-tab.active {
-              background: rgba(255, 255, 255, 0.05) !important;
-              color: var(--text) !important;
-              font-weight: 600 !important;
-              border-left: 3px solid var(--accent) !important;
-              border-radius: 0 8px 8px 0 !important;
-              box-shadow: inset 2px 0 8px rgba(59, 130, 246, 0.05) !important;
-            }
-            .sidebar .nav-tab-icon {
-              opacity: 0.65;
-              transition: opacity 0.2s ease;
-              flex-shrink: 0;
-            }
-            .sidebar .nav-tab:hover .nav-tab-icon,
-            .sidebar .nav-tab.active .nav-tab-icon {
-              opacity: 1;
-            }
-          `}} />
-          <div className={`nav-tab ${currentTab === 'overview' ? 'active' : ''}`} onClick={() => handleTabClick('overview', false)}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <LayoutDashboard className="nav-tab-icon" size={14} />
-              <span>Overview</span>
-            </div>
-          </div>
-          <div className={`nav-tab ${currentTab === 'all' ? 'active' : ''}`} onClick={() => handleTabClick('all')}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Layers className="nav-tab-icon" size={14} />
-              <span>All Problems</span>
-            </div>
-            <span className="count-badge">{totalProblemsCount}</span>
-          </div>
-          <div className={`nav-tab ${currentTab === 'a2z' ? 'active' : ''}`} onClick={() => handleTabClick('a2z')}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <GraduationCap className="nav-tab-icon" size={14} />
-              <span>A2Z Sheet</span>
-            </div>
-          </div>
-          <div className={`nav-tab ${currentTab === 'neetcode150' ? 'active' : ''}`} onClick={() => handleTabClick('neetcode150')}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <ListTodo className="nav-tab-icon" size={14} />
-              <span>NeetCode 150</span>
-            </div>
-          </div>
-          <div className={`nav-tab ${currentTab === 'starred' ? 'active' : ''}`} onClick={() => handleTabClick('starred')}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Star className="nav-tab-icon" size={14} />
-              <span>Starred</span>
-            </div>
-          </div>
-          <div className={`nav-tab ${currentTab === 'unsolved' ? 'active' : ''}`} onClick={() => handleTabClick('unsolved')}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <HelpCircle className="nav-tab-icon" size={14} />
-              <span>Unsolved</span>
-            </div>
-          </div>
-          <div className={`nav-tab ${currentTab === 'pratyush' ? 'active' : ''}`} style={{ color: 'var(--accent3)' }} onClick={() => handleTabClick('pratyush')}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <GraduationCap className="nav-tab-icon" size={14} />
-              <span>Pratyush Sheet</span>
-            </div>
-          </div>
-          <div className={`nav-tab ${currentTab === 'ai_custom' ? 'active' : ''}`} style={{ color: 'var(--accent)', fontWeight: 600, borderTop: '1px dashed var(--border)', marginTop: '6px', paddingTop: '10px' }} onClick={() => handleTabClick('ai_custom', false)}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Sparkles className="nav-tab-icon" size={14} />
-              <span>AI Custom Sheets</span>
-            </div>
-          </div>
-          <div className={`nav-tab ${currentTab === 'coach' ? 'active' : ''}`} style={{ color: '#8b5cf6', fontWeight: 600, borderTop: '1px dashed var(--border)', marginTop: '2px', paddingTop: '6px' }} onClick={() => handleTabClick('coach', false)}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Brain className="nav-tab-icon" size={14} />
-              <span>AI DSA Coach</span>
-            </div>
-          </div>
-        </nav>
-
-        <div className="sidebar-footer" style={{ borderTop: '1px solid var(--border)', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <button 
-            onClick={() => setIsSettingsModalOpen(true)}
-            style={{
-              width: '100%',
-              background: 'rgba(255, 255, 255, 0.03)',
-              border: '1px solid var(--border)',
-              borderRadius: '6px',
-              color: 'var(--text)',
-              padding: '8px 12px',
-              fontSize: '0.8rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              cursor: 'pointer',
-              transition: 'background 0.2s ease'
-            }}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="3"/>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-            </svg>
-            ⚙️ Settings & Configuration
-          </button>
-          <button 
-            onClick={() => setIsShortcutsOpen(true)}
-            style={{
-              width: '100%',
-              background: 'rgba(255, 255, 255, 0.03)',
-              border: '1px solid var(--border)',
-              borderRadius: '6px',
-              color: 'var(--text)',
-              padding: '8px 12px',
-              fontSize: '0.8rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              cursor: 'pointer',
-              transition: 'background 0.2s ease'
-            }}
-          >
-            ⌨️ Keyboard Shortcuts
-          </button>
-        </div>
-      </aside>
-
-      {/* ─── Right Panel / Wrapper ─── */}
-      <div className="content-wrapper">
-        <header className="top-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
-            <button className="header-sidebar-toggle" id="headerSidebarToggle" onClick={toggleSidebar} title="Toggle Sidebar">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                <line x1="9" y1="3" x2="9" y2="21"/>
-              </svg>
-            </button>
-            <div className="search-wrapper" style={{ width: '100%', maxWidth: '320px' }}>
-              <input
-                className="search-box"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search problem or tag..."
-                type="text"
-              />
-            </div>
-          </div>
-
-          <div className="header-actions">
-            <div className="difficulty-filters">
-              <button className={`filter-btn easy ${filterDiff === 'Easy' ? 'active' : ''}`} onClick={() => setFilterDiff(filterDiff === 'Easy' ? null : 'Easy')}>Easy</button>
-              <button className={`filter-btn medium ${filterDiff === 'Medium' ? 'active' : ''}`} onClick={() => setFilterDiff(filterDiff === 'Medium' ? null : 'Medium')}>Medium</button>
-              <button className={`filter-btn hard ${filterDiff === 'Hard' ? 'active' : ''}`} onClick={() => setFilterDiff(filterDiff === 'Hard' ? null : 'Hard')}>Hard</button>
-            </div>
-
-            <div className="global-stats">
-              <div className="stat-pill">
-                <span>Solved</span>
-                <span className="num" id="statTotal">{solvedCount}/{totalProblemsCount}</span>
-              </div>
-              <div className="stat-pill"><span className="num easy">{easySolved}</span><span>Easy</span></div>
-              <div className="stat-pill"><span className="num med">{mediumSolved}</span><span>Med</span></div>
-              <div className="stat-pill"><span className="num hard">{hardSolved}</span><span>Hard</span></div>
-              <div className="stat-pill highlight"><span className="num">{progressPercentage}%</span></div>
-            </div>
-          </div>
-        </header>
-
-        {/* Global Progress Bar */}
-        <div className="global-progress-bar">
-          <div className="global-progress-fill" style={{ width: `${progressPercentage}%` }} />
-        </div>
-
-        {/* Main tabs routing */}
-        <main className="main-content">
-          {currentTab === 'overview' && (
-            <Dashboard
-              patterns={PATTERNS}
-              curatedSheets={resolvedCuratedSheets}
-              solvedIds={solvedIds}
-              solvedDates={solvedDates}
-              setTab={setCurrentTab}
-              setActiveSectionIndex={setActiveSectionIndex}
-              setActiveProblemId={setActiveProblemId}
-            />
-          )}
-
-          {currentTab === 'ai_custom' && (
-            <AICustomSheets
-              solvedIds={solvedIds}
-              toggleSolved={toggleSolved}
-              starredIds={starredIds}
-              toggleStarred={toggleStarred}
-              geminiApiKey={geminiApiKey}
-              geminiModel={geminiModel}
-              showToast={showToast}
-            />
-          )}
-
-          {currentTab === 'coach' && (
-            <Coach
-              problems={resolvedProblemsList}
-              selectedProblemId={activeProblemId}
-              setSelectedProblemId={setActiveProblemId}
-              solvedIds={solvedIds}
-              toggleSolved={toggleSolved}
-              starredIds={starredIds}
-              toggleStarred={toggleStarred}
-              needRevisionIds={new Set<string>()}
-              toggleNeedRevision={() => {}}
-              hardProblems={new Set<string>()}
-              toggleHard={() => {}}
-              geminiApiKey={geminiApiKey}
-              geminiModel={geminiModel}
-              showToast={showToast}
-            />
-          )}
-
-          {currentTab !== 'overview' && currentTab !== 'ai_custom' && currentTab !== 'coach' && (
-            <Workspace
-              title={workspaceData.title}
-              sections={workspaceData.sections}
-              activeSectionIndex={activeSectionIndex}
-              setActiveSectionIndex={setActiveSectionIndex}
-              activeProblemId={activeProblemId}
-              setActiveProblemId={setActiveProblemId}
-              solvedIds={solvedIds}
-              toggleSolved={toggleSolved}
-              starredIds={starredIds}
-              toggleStarred={toggleStarred}
-              searchQuery={searchQuery}
-              filterDiff={filterDiff}
-              geminiApiKey={geminiApiKey}
-              geminiModel={geminiModel}
-              showToast={showToast}
-            />
-          )}
-        </main>
-      </div>
-
-      <AnimatePresence>
-        {isSettingsModalOpen && (
-          <motion.div 
-            className="settings-modal-overlay" 
-            onClick={() => setIsSettingsModalOpen(false)}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-          >
-            <motion.div 
-              className="settings-modal" 
-              onClick={(e) => e.stopPropagation()}
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
+        size="lg"
+      >
+        <div className="flex h-[400px] -mx-space-6 -my-space-5 overflow-hidden">
+          {/* Settings Sidebar */}
+          <div className="w-[200px] bg-[#09090b] border-r border-border p-space-4 flex flex-col gap-1 select-none">
+            <button 
+              className={`flex items-center gap-space-2 text-small text-left w-full px-space-3 py-space-2 rounded-button transition-colors outline-none cursor-pointer ${
+                settingsTab === 'sync' ? 'bg-accent/10 text-accent font-bold border border-accent/20' : 'text-muted hover:text-foreground hover:bg-surface-hover'
+              }`}
+              onClick={() => setSettingsTab('sync')}
             >
-              <div className="settings-sidebar">
-                <div style={{ fontSize: '10px', color: 'var(--muted-foreground)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 'var(--space-3)', paddingLeft: 'var(--space-3)' }}>Configuration</div>
-                <button className={`settings-tab-btn ${settingsTab === 'sync' ? 'active' : ''}`} onClick={() => setSettingsTab('sync')}>🔄 LeetCode Sync</button>
-                <button className={`settings-tab-btn ${settingsTab === 'cloud' ? 'active' : ''}`} onClick={() => setSettingsTab('cloud')}>☁️ Cloud Database</button>
-                <button className={`settings-tab-btn ${settingsTab === 'ai' ? 'active' : ''}`} onClick={() => setSettingsTab('ai')}>🤖 Gemini AI Engine</button>
-                <button className={`settings-tab-btn ${settingsTab === 'setup' ? 'active' : ''}`} onClick={() => setSettingsTab('setup')}>📖 Setup Guide</button>
-                <div style={{ marginTop: 'auto', padding: 'var(--space-3) var(--space-3) 0 var(--space-3)', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                  <button className="reset-btn" onClick={handleResetProgress} style={{ width: '100%', fontSize: '11px', padding: 'var(--space-2)' }}>Reset Progress</button>
+              🔄 LeetCode Sync
+            </button>
+            <button 
+              className={`flex items-center gap-space-2 text-small text-left w-full px-space-3 py-space-2 rounded-button transition-colors outline-none cursor-pointer ${
+                settingsTab === 'cloud' ? 'bg-accent/10 text-accent font-bold border border-accent/20' : 'text-muted hover:text-foreground hover:bg-surface-hover'
+              }`}
+              onClick={() => setSettingsTab('cloud')}
+            >
+              ☁️ Cloud Sync
+            </button>
+            <button 
+              className={`flex items-center gap-space-2 text-small text-left w-full px-space-3 py-space-2 rounded-button transition-colors outline-none cursor-pointer ${
+                settingsTab === 'ai' ? 'bg-accent/10 text-accent font-bold border border-accent/20' : 'text-muted hover:text-foreground hover:bg-surface-hover'
+              }`}
+              onClick={() => setSettingsTab('ai')}
+            >
+              🤖 Gemini AI
+            </button>
+            <button 
+              className={`flex items-center gap-space-2 text-small text-left w-full px-space-3 py-space-2 rounded-button transition-colors outline-none cursor-pointer ${
+                settingsTab === 'setup' ? 'bg-accent/10 text-accent font-bold border border-accent/20' : 'text-muted hover:text-foreground hover:bg-surface-hover'
+              }`}
+              onClick={() => setSettingsTab('setup')}
+            >
+              📖 Setup Guide
+            </button>
+            
+            <div className="mt-auto pt-space-3 border-t border-border">
+              <button 
+                className="w-full text-caption py-space-2 border border-border rounded-button bg-transparent text-muted hover:bg-danger/10 hover:text-danger hover:border-danger transition-colors cursor-pointer outline-none"
+                onClick={handleResetProgress}
+              >
+                Reset Progress
+              </button>
+            </div>
+          </div>
+
+          {/* Settings Content */}
+          <div className="flex-1 p-space-6 overflow-y-auto flex flex-col gap-space-4 bg-surface text-foreground">
+            {settingsTab === 'sync' && (
+              <div className="flex flex-col gap-space-4">
+                <div>
+                  <Input
+                    label="LeetCode Local Sync URL"
+                    value={leetcodeSyncUrl}
+                    onChange={(e) => {
+                      setLeetcodeSyncUrl(e.target.value);
+                      localStorage.setItem('dsa_boss_leetcode_sync_url', e.target.value);
+                    }}
+                    placeholder="Proxy URL (e.g. http://127.0.0.1:8787)"
+                  />
+                </div>
+
+                <div className="flex gap-space-4 items-center mt-space-2">
+                  <button 
+                    className="flex-1 bg-secondary text-foreground border border-border rounded-button hover:bg-surface-hover py-space-2 font-semibold text-small cursor-pointer transition-colors outline-none"
+                    onClick={() => syncLeetCode(false)} 
+                    type="button"
+                  >
+                    Sync Solved Problems
+                  </button>
+                  <label className="flex items-center gap-space-2 cursor-pointer select-none" htmlFor="modalAutoSyncToggle">
+                    <input
+                      id="modalAutoSyncToggle"
+                      type="checkbox"
+                      className="cursor-pointer"
+                      checked={autoSyncLeetcode}
+                      onChange={(e) => {
+                        setAutoSyncLeetcode(e.target.checked);
+                        localStorage.setItem('dsa_boss_leetcode_auto', e.target.checked ? '1' : '0');
+                      }}
+                    />
+                    <span className="text-small text-foreground">Auto Sync stats</span>
+                  </label>
+                </div>
+
+                <div className="p-space-3 bg-white/[0.01] border border-border rounded-card">
+                  <div className="text-caption text-muted mb-1">Sync Connection Status</div>
+                  <span className={`sync-status ${syncStatusClass} text-small font-bold`}>{syncStatus}</span>
+                </div>
+
+                <div className="flex flex-col gap-space-2 border-t border-border pt-space-4 mt-space-2">
+                  <div className="text-caption text-muted font-semibold">Cookies Credentials (Saved locally to config.json):</div>
+                  <Input
+                    value={configSession}
+                    onChange={(e) => setConfigSession(e.target.value)}
+                    placeholder="LEETCODE_SESSION cookie"
+                    type="password"
+                  />
+                  <Input
+                    value={configCsrf}
+                    onChange={(e) => setConfigCsrf(e.target.value)}
+                    placeholder="csrftoken cookie (Optional)"
+                    type="text"
+                  />
+                  <button
+                    id="saveCredentialsBtn"
+                    className="bg-accent text-accent-foreground hover:bg-accent-hover rounded-button font-bold text-small py-space-2 cursor-pointer transition-colors outline-none mt-space-2"
+                    onClick={saveCredentials}
+                  >
+                    Save Credentials & Link
+                  </button>
                 </div>
               </div>
+            )}
 
-              <div className="settings-content">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>
-                  <h3 style={{ margin: 0, fontSize: 'var(--font-h3)', color: 'var(--foreground)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                    {settingsTab === 'sync' && '🔄 LeetCode Sync Settings'}
-                    {settingsTab === 'cloud' && '☁️ Cloud Database Settings'}
-                    {settingsTab === 'ai' && '🤖 Gemini AI Engine Settings'}
-                    {settingsTab === 'setup' && '📖 Sync Setup Guide'}
-                  </h3>
-                  <button onClick={() => setIsSettingsModalOpen(false)} style={{ background: 'transparent', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: 'var(--font-h3)' }}>✕</button>
+            {settingsTab === 'cloud' && (
+              <div className="flex flex-col gap-space-4">
+                <p className="text-small text-muted leading-relaxed m-0">
+                  Synchronize your solved progress across multiple browsers and devices using our secure cloud database sync.
+                </p>
+                
+                <div className="p-space-5 bg-white/[0.01] border border-border rounded-card flex flex-col gap-space-3">
+                  <div className="text-caption text-muted font-semibold uppercase tracking-wider">Connection Status</div>
+                  {authLoading ? (
+                    <span className="text-small text-muted">Loading authentication state...</span>
+                  ) : user ? (
+                    <div className="flex flex-col gap-space-3">
+                      <div className="flex items-center gap-space-2">
+                        <span className="text-success text-[1.2rem]">●</span>
+                        <span className="text-small font-bold text-foreground">Linked Account: {user.email}</span>
+                      </div>
+                      <button
+                        onClick={handleSignOut}
+                        className="text-caption border border-border rounded-button bg-transparent text-muted hover:bg-danger/10 hover:text-danger hover:border-danger transition-colors py-space-2 px-space-3 cursor-pointer outline-none w-fit"
+                      >
+                        Disconnect Cloud Sync
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-space-3">
+                      <div className="flex items-center gap-space-2">
+                        <span className="text-warning text-[1.2rem]">●</span>
+                        <span className="text-small text-muted font-medium">Cloud Sync is Disconnected</span>
+                      </div>
+                      <button
+                        onClick={handleGoogleLogin}
+                        className="btn-premium w-fit"
+                      >
+                        Sign In with Google
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {settingsTab === 'ai' && (
+              <div className="flex flex-col gap-space-4">
+                <p className="text-small text-muted leading-relaxed m-0">
+                  Configure the Gemini AI Engine credentials. These settings enable generating custom study sheets, roadmap paths, code reviews, and mentorship tips.
+                </p>
+
+                <div>
+                  <Input
+                    label="Gemini API Key"
+                    type="password"
+                    value={geminiApiKey}
+                    onChange={(e) => setGeminiApiKey(e.target.value)}
+                    placeholder="AIzaSy... (Enter API Key)"
+                  />
                 </div>
 
-                {settingsTab === 'sync' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-                    <div>
-                      <label style={{ fontSize: 'var(--font-caption)', color: 'var(--muted)', display: 'block', marginBottom: 'var(--space-2)' }}>LeetCode Local Sync URL</label>
-                      <input
-                        className="sync-input"
-                        value={leetcodeSyncUrl}
-                        onChange={(e) => {
-                          setLeetcodeSyncUrl(e.target.value);
-                          localStorage.setItem('dsa_boss_leetcode_sync_url', e.target.value);
-                        }}
-                        placeholder="Proxy URL (e.g. http://127.0.0.1:8787)"
-                        type="text"
-                        style={{ width: '100%', boxSizing: 'border-box' }}
-                      />
-                    </div>
+                <div className="flex flex-col gap-space-2">
+                  <label className="text-caption font-semibold text-muted tracking-wide">Preferred AI Model</label>
+                  <select
+                    value={geminiModel}
+                    onChange={(e) => setGeminiModel(e.target.value)}
+                    className="input-premium bg-background text-foreground border border-border rounded-input px-space-3 py-space-2 text-small w-full outline-none focus:border-accent focus:ring-1 focus:ring-accent-border cursor-pointer"
+                  >
+                    <option value="gemini-2.5-flash">Gemini 2.5 Flash (Fast & Free)</option>
+                    <option value="gemini-2.5-pro">Gemini 2.5 Pro (Smarter & Free)</option>
+                  </select>
+                </div>
 
-                    <div style={{ display: 'flex', gap: 'var(--space-4)', alignItems: 'center' }}>
-                      <button className="sync-btn" onClick={() => syncLeetCode(false)} type="button" style={{ flex: 1 }}>Sync Solved Problems</button>
-                      <label className="sync-toggle" htmlFor="modalAutoSyncToggle" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', cursor: 'pointer' }}>
-                        <input
-                          id="modalAutoSyncToggle"
-                          type="checkbox"
-                          checked={autoSyncLeetcode}
-                          onChange={(e) => {
-                            setAutoSyncLeetcode(e.target.checked);
-                            localStorage.setItem('dsa_boss_leetcode_auto', e.target.checked ? '1' : '0');
-                          }}
-                        />
-                        <span className="toggle-track" />
-                        <span style={{ fontSize: 'var(--font-small)', color: 'var(--foreground)' }}>Auto Sync solved stats</span>
-                      </label>
-                    </div>
-
-                    <div style={{ padding: 'var(--space-3)', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-muted)', borderRadius: 'var(--radius-sm)' }}>
-                      <div style={{ fontSize: 'var(--font-caption)', color: 'var(--muted)', marginBottom: 'var(--space-1)' }}>Sync Connection Status</div>
-                      <span className={`sync-status ${syncStatusClass}`} style={{ fontSize: 'var(--font-small)', fontWeight: 'bold' }}>{syncStatus}</span>
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 'var(--space-4)' }}>
-                      <div style={{ fontSize: 'var(--font-caption)', color: 'var(--muted)' }}>Cookies Credentials (Saved locally to config.json):</div>
-                      <input
-                        className="sync-input"
-                        value={configSession}
-                        onChange={(e) => setConfigSession(e.target.value)}
-                        placeholder="LEETCODE_SESSION cookie"
-                        type="password"
-                        style={{ width: '100%', boxSizing: 'border-box' }}
-                      />
-                      <input
-                        className="sync-input"
-                        value={configCsrf}
-                        onChange={(e) => setConfigCsrf(e.target.value)}
-                        placeholder="csrftoken cookie (Optional)"
-                        type="text"
-                        style={{ width: '100%', boxSizing: 'border-box' }}
-                      />
-                      <button
-                        id="saveCredentialsBtn"
-                        className="sync-btn"
-                        onClick={saveCredentials}
-                        style={{ marginTop: 'var(--space-1)' }}
-                      >
-                        Save Credentials
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {settingsTab === 'cloud' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-                    <p style={{ fontSize: 'var(--font-small)', color: 'var(--muted)', lineHeight: 1.4, margin: 0 }}>
-                      Synchronize your solved progress across multiple browsers and devices using our secure cloud database sync.
-                    </p>
-                    
-                    <div style={{ padding: 'var(--space-5)', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-muted)', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-                      <div style={{ fontSize: 'var(--font-caption)', color: 'var(--muted)' }}>Connection Status</div>
-                      {authLoading ? (
-                        <span style={{ fontSize: 'var(--font-small)', color: 'var(--muted)' }}>Loading authentication state...</span>
-                      ) : user ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                            <span style={{ color: '#10b981', fontSize: '1.2rem' }}>●</span>
-                            <span style={{ fontSize: 'var(--font-small)', fontWeight: 'bold', color: 'var(--foreground)' }}>Linked Account: {user.email}</span>
-                          </div>
-                          <button
-                            onClick={handleSignOut}
-                            className="reset-btn"
-                            style={{ padding: 'var(--space-2) var(--space-3)', fontSize: 'var(--font-caption)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--hard)', width: 'fit-content' }}
-                          >
-                            Disconnect Cloud Sync
-                          </button>
-                        </div>
-                      ) : (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                            <span style={{ color: '#f59e0b', fontSize: '1.2rem' }}>●</span>
-                            <span style={{ fontSize: 'var(--font-small)', color: 'var(--muted)' }}>Cloud Sync is Disconnected</span>
-                          </div>
-                          <button
-                            onClick={handleGoogleLogin}
-                            className="sync-btn"
-                            style={{ background: 'var(--accent)', border: '1px solid var(--accent)', fontSize: 'var(--font-small)', padding: 'var(--space-2) var(--space-4)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)', width: 'fit-content' }}
-                          >
-                            Sign In with Google
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {settingsTab === 'ai' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-                    <p style={{ fontSize: 'var(--font-small)', color: 'var(--muted)', lineHeight: 1.4, margin: 0 }}>
-                      Configure the Gemini AI Engine credentials. These settings enable generating custom study sheets, roadmap paths, code reviews, and mentorship tips.
-                    </p>
-
-                    <div>
-                      <label style={{ fontSize: 'var(--font-caption)', color: 'var(--muted)', display: 'block', marginBottom: 'var(--space-2)' }}>Gemini API Key</label>
-                      <input
-                        type="password"
-                        value={geminiApiKey}
-                        onChange={(e) => setGeminiApiKey(e.target.value)}
-                        placeholder="AIzaSy... (Enter API Key)"
-                        className="sync-input"
-                        style={{ width: '100%', boxSizing: 'border-box' }}
-                      />
-                    </div>
-
-                    <div>
-                      <label style={{ fontSize: 'var(--font-caption)', color: 'var(--muted)', display: 'block', marginBottom: 'var(--space-2)' }}>Preferred AI Model</label>
-                      <select
-                        value={geminiModel}
-                        onChange={(e) => setGeminiModel(e.target.value)}
-                        className="sync-input"
-                        style={{ background: 'var(--bg)', color: 'var(--foreground)', border: '1px solid var(--border)', padding: 'var(--space-2)', width: '100%', boxSizing: 'border-box', cursor: 'pointer' }}
-                      >
-                        <option value="gemini-2.5-flash">Gemini 2.5 Flash (Fast & Free)</option>
-                        <option value="gemini-2.5-pro">Gemini 2.5 Pro (Smarter & Free)</option>
-                      </select>
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 'var(--space-4)' }}>
-                      <button
-                        className="sync-btn"
-                        onClick={saveCredentials}
-                        style={{ width: 'fit-content' }}
-                      >
-                        Save Configuration
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {settingsTab === 'setup' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', overflowY: 'auto', maxHeight: '350px', paddingRight: 'var(--space-2)' }}>
-                    <div className="step-card" style={{ background: 'rgba(255,255,255,0.01)', border: '1px solid var(--border-muted)', padding: 'var(--space-3)', borderRadius: 'var(--radius-sm)' }}>
-                      <span className="step-num" style={{ fontSize: '10px', color: 'var(--accent)', fontWeight: 'bold' }}>STEP 01</span>
-                      <h4 style={{ margin: 'var(--space-1) 0', fontSize: 'var(--font-small)' }}>Start Local Proxy Server</h4>
-                      <p style={{ margin: 0, fontSize: 'var(--font-caption)', color: 'var(--muted)', lineHeight: 1.4 }}>Open your terminal inside the project directory and run the sync proxy server:</p>
-                      <pre style={{ background: '#0a0909', padding: 'var(--space-2)', borderRadius: '4px', marginTop: 'var(--space-2)', border: '1px solid var(--border)', overflowX: 'auto' }}><code style={{ fontSize: 'var(--font-caption)', fontFamily: 'monospace' }}>cd backend && npm start</code></pre>
-                      <p style={{ margin: 'var(--space-1) 0 0 0', fontSize: '11px', color: 'var(--easy)' }}>Keep this server running in the background.</p>
-                    </div>
-                    
-                    <div className="step-card" style={{ background: 'rgba(255,255,255,0.01)', border: '1px solid var(--border-muted)', padding: 'var(--space-3)', borderRadius: 'var(--radius-sm)' }}>
-                      <span className="step-num" style={{ fontSize: '10px', color: 'var(--accent)', fontWeight: 'bold' }}>STEP 02</span>
-                      <h4 style={{ margin: 'var(--space-1) 0', fontSize: 'var(--font-small)' }}>Obtain LeetCode Cookies</h4>
-                      <p style={{ margin: 0, fontSize: 'var(--font-caption)', color: 'var(--muted)', lineHeight: 1.4 }}>Log in to LeetCode, open Developer Console (F12) ➔ Network tab. Reload the page, click any request, and copy the values of <code>LEETCODE_SESSION</code> and <code>csrftoken</code> from request headers.</p>
-                    </div>
-                    
-                    <div className="step-card" style={{ background: 'rgba(255,255,255,0.01)', border: '1px solid var(--border-muted)', padding: 'var(--space-3)', borderRadius: 'var(--radius-sm)' }}>
-                      <span className="step-num" style={{ fontSize: '10px', color: 'var(--accent)', fontWeight: 'bold' }}>STEP 03</span>
-                      <h4 style={{ margin: 'var(--space-1) 0', fontSize: 'var(--font-small)' }}>Enter credentials in LeetCode Sync Tab</h4>
-                      <p style={{ margin: 0, fontSize: 'var(--font-caption)', color: 'var(--muted)', lineHeight: 1.4 }}>Go back to the <b>LeetCode Sync</b> settings tab inside this modal, paste your LEETCODE_SESSION, and click <b>Save Credentials</b>.</p>
-                    </div>
-                  </div>
-                )}
+                <div className="flex justify-end border-t border-border pt-space-4 mt-space-2">
+                  <button
+                    className="btn-premium"
+                    onClick={saveCredentials}
+                  >
+                    Save Configuration
+                  </button>
+                </div>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            )}
 
-      {/* ─── Premium Toasts Rendering ─── */}
-      <div className="toast-stack">
+            {settingsTab === 'setup' && (
+              <div className="flex flex-col gap-space-4 overflow-y-auto max-h-[340px] pr-space-1">
+                <div className="step-card bg-white/[0.01] border border-border p-space-3 rounded-card">
+                  <span className="step-num text-[10px] text-accent font-bold bg-accent-muted border border-accent-border px-1.5 py-0.5 rounded">STEP 01</span>
+                  <h4 className="m-0 mt-2 text-small font-bold text-foreground">Start Local Proxy Server</h4>
+                  <p className="m-0 mt-1 text-caption text-muted leading-relaxed">Open your terminal inside the project directory and run the sync proxy server:</p>
+                  <pre className="bg-[#0a0909] p-space-2 rounded border border-border mt-2 overflow-x-auto"><code className="text-caption font-mono">cd backend && npm start</code></pre>
+                  <p className="m-0 mt-2 text-caption text-success">Keep this server running in the background.</p>
+                </div>
+                
+                <div className="step-card bg-white/[0.01] border border-border p-space-3 rounded-card">
+                  <span className="step-num text-[10px] text-accent font-bold bg-accent-muted border border-accent-border px-1.5 py-0.5 rounded">STEP 02</span>
+                  <h4 className="m-0 mt-2 text-small font-bold text-foreground">Obtain LeetCode Cookies</h4>
+                  <p className="m-0 mt-1 text-caption text-muted leading-relaxed">Log in to LeetCode, open Developer Console (F12) ➔ Network tab. Reload the page, click any request, and copy the values of <code>LEETCODE_SESSION</code> and <code>csrftoken</code> from request headers.</p>
+                </div>
+                
+                <div className="step-card bg-white/[0.01] border border-border p-space-3 rounded-card">
+                  <span className="step-num text-[10px] text-accent font-bold bg-accent-muted border border-accent-border px-1.5 py-0.5 rounded">STEP 03</span>
+                  <h4 className="m-0 mt-2 text-small font-bold text-foreground">Enter credentials in LeetCode Sync Tab</h4>
+                  <p className="m-0 mt-1 text-caption text-muted leading-relaxed">Go back to the <b>LeetCode Sync</b> settings tab inside this modal, paste your LEETCODE_SESSION, and click <b>Save Credentials</b>.</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </Modal>
+
+      {/* Keyboard Shortcuts Modal */}
+      <Modal
+        isOpen={isShortcutsOpen}
+        onClose={() => setIsShortcutsOpen(false)}
+        title="⌨️ Keyboard Shortcuts Matrix"
+        size="sm"
+      >
+        <div className="flex flex-col gap-space-2">
+          <div className="flex justify-between items-center border-b border-white/[0.03] pb-2">
+            <span className="text-caption text-muted">Focus search input</span>
+            <div className="flex gap-1">
+              <kbd className="bg-white/[0.06] border border-white/10 rounded px-1.5 py-0.5 text-[11px] font-mono text-foreground">/</kbd>
+              <span className="text-caption text-muted">or</span>
+              <kbd className="bg-white/[0.06] border border-white/10 rounded px-1.5 py-0.5 text-[11px] font-mono text-foreground">Ctrl</kbd>
+              <kbd className="bg-white/[0.06] border border-white/10 rounded px-1.5 py-0.5 text-[11px] font-mono text-foreground">K</kbd>
+            </div>
+          </div>
+          <div className="flex justify-between items-center border-b border-white/[0.03] pb-2">
+            <span className="text-caption text-muted">Toggle this shortcuts cheat sheet</span>
+            <div className="flex gap-1">
+              <kbd className="bg-white/[0.06] border border-white/10 rounded px-1.5 py-0.5 text-[11px] font-mono text-foreground">Shift</kbd>
+              <kbd className="bg-white/[0.06] border border-white/10 rounded px-1.5 py-0.5 text-[11px] font-mono text-foreground">?</kbd>
+            </div>
+          </div>
+          <div className="flex justify-between items-center border-b border-white/[0.03] pb-2">
+            <span className="text-caption text-muted">Close settings / modal / collapse drawer</span>
+            <div className="flex gap-1">
+              <kbd className="bg-white/[0.06] border border-white/10 rounded px-1.5 py-0.5 text-[11px] font-mono text-foreground">Esc</kbd>
+            </div>
+          </div>
+          <div className="flex justify-between items-center border-b border-white/[0.03] pb-2">
+            <span className="text-caption text-muted">Select tabs overview to coach</span>
+            <div className="flex gap-1">
+              <kbd className="bg-white/[0.06] border border-white/10 rounded px-1.5 py-0.5 text-[11px] font-mono text-foreground">Alt</kbd>
+              <kbd className="bg-white/[0.06] border border-white/10 rounded px-1.5 py-0.5 text-[11px] font-mono text-foreground">1-9</kbd>
+            </div>
+          </div>
+          <div className="flex justify-between items-center border-b border-white/[0.03] pb-2">
+            <span className="text-caption text-muted">Navigate active problems checklist</span>
+            <div className="flex gap-1">
+              <kbd className="bg-white/[0.06] border border-white/10 rounded px-1.5 py-0.5 text-[11px] font-mono text-foreground">▲</kbd>
+              <kbd className="bg-white/[0.06] border border-white/10 rounded px-1.5 py-0.5 text-[11px] font-mono text-foreground">▼</kbd>
+              <span className="text-caption text-muted">or</span>
+              <kbd className="bg-white/[0.06] border border-white/10 rounded px-1.5 py-0.5 text-[11px] font-mono text-foreground">j</kbd>
+              <kbd className="bg-white/[0.06] border border-white/10 rounded px-1.5 py-0.5 text-[11px] font-mono text-foreground">k</kbd>
+            </div>
+          </div>
+          <div className="flex justify-between items-center border-b border-white/[0.03] pb-2">
+            <span className="text-caption text-muted">Toggle problem solved status</span>
+            <div className="flex gap-1">
+              <kbd className="bg-white/[0.06] border border-white/10 rounded px-1.5 py-0.5 text-[11px] font-mono text-foreground">c</kbd>
+              <span className="text-caption text-muted">or</span>
+              <kbd className="bg-white/[0.06] border border-white/10 rounded px-1.5 py-0.5 text-[11px] font-mono text-foreground">x</kbd>
+            </div>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-caption text-muted">Toggle problem starred status</span>
+            <div className="flex gap-1">
+              <kbd className="bg-white/[0.06] border border-white/10 rounded px-1.5 py-0.5 text-[11px] font-mono text-foreground">s</kbd>
+            </div>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Premium Toasts Rendering */}
+      <div className="toast-stack fixed bottom-space-6 right-space-6 flex flex-col gap-space-2 z-[9999] pointer-events-none">
         <AnimatePresence>
           {toasts.map(toast => (
-            <motion.div
+            <Toast
               key={toast.id}
-              className={`toast-item ${toast.type}`}
-              initial={{ opacity: 0, y: 20, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.15 } }}
-              transition={{ type: "spring", stiffness: 350, damping: 25 }}
-            >
-              {toast.type === 'success' && <span style={{ color: '#10b981', fontWeight: 'bold' }}>✓</span>}
-              {toast.type === 'error' && <span style={{ color: '#ef4444', fontWeight: 'bold' }}>✕</span>}
-              {toast.type === 'info' && <span style={{ color: 'var(--accent)', fontWeight: 'bold' }}>ℹ</span>}
-              <div>{toast.message}</div>
-            </motion.div>
+              message={toast.message}
+              type={toast.type}
+              onClose={() => setToasts(prev => prev.filter(t => t.id !== toast.id))}
+            />
           ))}
         </AnimatePresence>
       </div>
 
-      {/* ─── Keyboard Shortcuts Sheet Modal ─── */}
-      <AnimatePresence>
-        {isShortcutsOpen && (
-          <motion.div
-            className="shortcuts-modal-overlay"
-            onClick={() => setIsShortcutsOpen(false)}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-          >
-            <motion.div
-              className="shortcuts-modal"
-              onClick={(e) => e.stopPropagation()}
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '12px', marginBottom: '8px' }}>
-                <h3 style={{ margin: 0, fontSize: '18px', color: 'var(--foreground)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  ⌨️ Keyboard Shortcuts Matrix
-                </h3>
-                <button onClick={() => setIsShortcutsOpen(false)} style={{ background: 'transparent', border: 'none', color: 'var(--muted)', cursor: 'pointer', fontSize: '18px' }}>✕</button>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <div className="shortcut-row">
-                  <span className="shortcut-label">Focus search input</span>
-                  <div className="shortcut-keys"><span className="shortcut-key">/</span> <span className="shortcut-label">or</span> <span className="shortcut-key">Ctrl</span><span className="shortcut-key">K</span></div>
-                </div>
-                <div className="shortcut-row">
-                  <span className="shortcut-label">Toggle this shortcuts cheat sheet</span>
-                  <div className="shortcut-keys"><span className="shortcut-key">Shift</span><span className="shortcut-key">?</span></div>
-                </div>
-                <div className="shortcut-row">
-                  <span className="shortcut-label">Close settings / modal / collapse drawer</span>
-                  <div className="shortcut-keys"><span className="shortcut-key">Esc</span></div>
-                </div>
-                <div className="shortcut-row">
-                  <span className="shortcut-label">Select tabs overview to coach</span>
-                  <div className="shortcut-keys"><span className="shortcut-key">Alt</span><span className="shortcut-key">1-9</span></div>
-                </div>
-                <div className="shortcut-row">
-                  <span className="shortcut-label">Navigate active problems checklist</span>
-                  <div className="shortcut-keys"><span className="shortcut-key">▲</span><span className="shortcut-key">▼</span> <span className="shortcut-label">or</span> <span className="shortcut-key">j</span><span className="shortcut-key">k</span></div>
-                </div>
-                <div className="shortcut-row">
-                  <span className="shortcut-label">Toggle problem solved status</span>
-                  <div className="shortcut-keys"><span className="shortcut-key">c</span> <span className="shortcut-label">or</span> <span className="shortcut-key">x</span></div>
-                </div>
-                <div className="shortcut-row">
-                  <span className="shortcut-label">Toggle problem starred status</span>
-                  <div className="shortcut-keys"><span className="shortcut-key">s</span></div>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+      {/* Command Palette */}
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        onSelectTab={(tab) => handleTabClick(tab)}
+        onSelectProblem={(sectIdx, probId) => {
+          setActiveSectionIndex(sectIdx);
+          setActiveProblemId(probId);
+        }}
+        onSelectPreset={(preset) => {
+          setLayoutPreset(preset);
+          localStorage.setItem('dsa_layout_preset', preset);
+        }}
+        onOpenSettings={() => setIsSettingsModalOpen(true)}
+      />
+    </AppShell>
   );
 }
