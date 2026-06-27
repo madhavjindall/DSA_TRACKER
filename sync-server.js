@@ -13,7 +13,7 @@ let config = {
   LEETCODE_CSRFTOKEN: '',
   PORT: 8787,
   GEMINI_API_KEY: '',
-  GEMINI_MODEL: 'gemini-1.5-flash'
+  GEMINI_MODEL: 'gemini-2.5-flash'
 };
 
 // 1. Load config from config.json or .env

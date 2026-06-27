@@ -1,7 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import type { Problem } from '../data/dsaData';
 import { Brain, Send, Star, CheckCircle, Flame, Award, AlertCircle, Sparkles, ChevronRight, Terminal } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { supabase } from '../supabase';
 
 interface CoachProps {
   problems: Problem[];
@@ -15,6 +16,9 @@ interface CoachProps {
   toggleNeedRevision: (id: string) => void;
   hardProblems: Set<string>;
   toggleHard: (id: string) => void;
+  geminiApiKey: string;
+  geminiModel: string;
+  showToast: (msg: string, type?: 'success' | 'info' | 'error') => void;
 }
 
 export const Coach: React.FC<CoachProps> = ({
@@ -29,6 +33,9 @@ export const Coach: React.FC<CoachProps> = ({
   toggleNeedRevision,
   hardProblems,
   toggleHard,
+  geminiApiKey,
+  geminiModel,
+  showToast,
 }) => {
   const [messages, setMessages] = useState<{ role: 'user' | 'assistant'; text: string }[]>([]);
   const [chatInput, setChatInput] = useState('');
@@ -38,8 +45,21 @@ export const Coach: React.FC<CoachProps> = ({
   const [reviewData, setReviewData] = useState<any>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 1024);
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   // Interactive Recursion Tree state
   const [selectedTreeNode, setSelectedTreeNode] = useState<string | null>(null);
+  
+  // Custom Searchable Combobox state
+  const [isComboboxOpen, setIsComboboxOpen] = useState(false);
+  const [comboboxSearch, setComboboxSearch] = useState('');
+  const comboboxRef = useRef<HTMLDivElement>(null);
 
   const activeProblem = problems.find(p => p.id === selectedProblemId) || null;
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -48,6 +68,37 @@ export const Coach: React.FC<CoachProps> = ({
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
+
+  // Click outside to close combobox handler
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (comboboxRef.current && !comboboxRef.current.contains(event.target as Node)) {
+        setIsComboboxOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
+  // Filter and group problems for custom search dropdown
+  const filteredProblems = useMemo(() => {
+    return problems.filter(p => 
+      p.name.toLowerCase().includes(comboboxSearch.toLowerCase()) || 
+      p.pattern.toLowerCase().includes(comboboxSearch.toLowerCase())
+    );
+  }, [problems, comboboxSearch]);
+
+  const groupedFilteredProblems = useMemo(() => {
+    const groups: Record<string, typeof problems> = {};
+    filteredProblems.forEach(p => {
+      const pat = p.pattern || 'Other';
+      if (!groups[pat]) groups[pat] = [];
+      groups[pat].push(p);
+    });
+    return groups;
+  }, [filteredProblems]);
 
   // Clear messages when problem changes
   useEffect(() => {
@@ -81,25 +132,34 @@ export const Coach: React.FC<CoachProps> = ({
     setIsTyping(true);
 
     try {
-      const res = await fetch('http://127.0.0.1:8787/ai', {
+      const headers: Record<string, string> = { 
+        'Content-Type': 'application/json',
+        'x-gemini-key': geminiApiKey
+      };
+      if (supabase) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          headers['Authorization'] = `Bearer ${session.access_token}`;
+        }
+      }
+
+      const res = await fetch('http://127.0.0.1:8787/api/teach', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers,
         body: JSON.stringify({
-          prompt: `You are a world-class DSA coach. Help the student with problem "${activeProblem.name}" (Description: ${activeProblem.description}). 
-The student says: "${userText}".
-Guidelines:
-1. Be a mentor. Do NOT give the full solution code immediately.
-2. Guide them using hints, leading questions, and step-by-step logic.
-3. Keep answers concise.`,
-          model: 'gemini-1.5-flash'
+          topic: activeProblem.pattern,
+          problemName: activeProblem.name,
+          problemDescription: activeProblem.description,
+          userMessage: userText,
+          history: messages.map(m => ({ role: m.role === 'user' ? 'user' : 'model', text: m.text })),
+          isIntroduction: false,
+          model: geminiModel
         })
       });
 
       if (res.ok) {
         const data = await res.json();
-        const coachReply = data.candidates?.[0]?.content?.parts?.[0]?.text || data.reply || "Let's review the constraints. What do you think the next step should be?";
+        const coachReply = data.reply || "Let's review the constraints. What do you think the next step should be?";
         setMessages(prev => [...prev, { role: 'assistant', text: coachReply }]);
       } else {
         throw new Error("Proxy error");
@@ -128,32 +188,33 @@ Guidelines:
     showToast("Analyzing code sandbox...");
 
     try {
-      const res = await fetch('http://127.0.0.1:8787/ai', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          prompt: `Review this student code for problem "${activeProblem.name}". 
-Code:
-${codeSandbox}
+      const headers: Record<string, string> = { 
+        'Content-Type': 'application/json',
+        'x-gemini-key': geminiApiKey
+      };
+      if (supabase) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          headers['Authorization'] = `Bearer ${session.access_token}`;
+        }
+      }
 
-Output a single JSON object matching this schema:
-{
-  "wellDone": "What they did well",
-  "mistakes": "What mistakes or inefficiencies exist",
-  "alternatives": "Alternative approaches (e.g. space optimization)",
-  "nextProblem": "Recommended next problem to solve (e.g. 3Sum)"
-}`,
-          model: 'gemini-1.5-flash'
+      const res = await fetch('http://127.0.0.1:8787/api/teach', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          topic: activeProblem.pattern,
+          problemName: activeProblem.name,
+          problemDescription: activeProblem.description,
+          requestType: 'review',
+          code: codeSandbox,
+          model: geminiModel
         })
       });
 
       if (res.ok) {
         const data = await res.json();
-        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        const parsed = text ? JSON.parse(text) : data;
-        setReviewData(parsed);
+        setReviewData(data);
         setShowReview(true);
       } else {
         throw new Error("Server error");
@@ -165,21 +226,13 @@ Output a single JSON object matching this schema:
           wellDone: "Good modular code structure and proper loop boundaries.",
           mistakes: "Potential edge case failure when arrays are empty, and space complexity is O(N) instead of O(1).",
           alternatives: "Can be optimized to O(1) space by sorting first and using two pointers.",
-          nextProblem: activeProblem.unlocks[0] || "3Sum"
+          nextProblem: activeProblem.unlocks?.[0] || "3Sum"
         });
         setShowReview(true);
       }, 1200);
     } finally {
       setIsTyping(false);
     }
-  };
-
-  const showToast = (msg: string) => {
-    const t = document.createElement('div');
-    t.className = 'fixed bottom-4 right-4 bg-zinc-900 border border-zinc-800 px-4 py-2 rounded-lg text-xs font-mono z-50 text-foreground animate-fade-in shadow-lg';
-    t.innerText = msg;
-    document.body.appendChild(t);
-    setTimeout(() => t.remove(), 2500);
   };
 
   // Mock recursion tree node coordinates & properties
@@ -210,29 +263,75 @@ Output a single JSON object matching this schema:
   const activeTreeNode = nodes.find(n => n.id === selectedTreeNode) || nodes[0];
 
   return (
-    <div className="flex gap-6 h-[calc(100vh-140px)] w-full overflow-hidden relative">
+    <div className="flex flex-col lg:flex-row gap-6 h-full lg:h-[calc(100vh-140px)] w-full overflow-hidden relative">
       
       {/* 💻 Left Pane: Problem Workspace */}
       <motion.div 
-        animate={{ width: isSidebarOpen ? '58%' : '100%' }}
+        animate={{ width: isSidebarOpen && !isMobile ? '58%' : '100%' }}
         transition={{ type: 'spring', stiffness: 300, damping: 28 }}
         className="flex flex-col gap-4 overflow-y-auto pr-1 h-full"
       >
         {/* Dropdown selector with gradient accent */}
-        <div className="flex items-center gap-4 bg-[#0e0e11]/80 backdrop-blur-md p-4 border border-zinc-800/80 rounded-2xl shadow-xl">
+        <div className="flex items-center gap-4 bg-[#0e0e11]/80 backdrop-blur-md p-4 border border-zinc-800/80 rounded-2xl shadow-xl z-30">
           <label className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest flex items-center gap-1.5 shrink-0">
             <Terminal className="w-3.5 h-3.5 text-blue-400" /> Active Problem:
           </label>
-          <select
-            value={selectedProblemId || ''}
-            onChange={(e) => setSelectedProblemId(e.target.value || null)}
-            className="flex-1 bg-zinc-950 border border-zinc-800/80 rounded-xl px-4 py-2 text-xs text-zinc-200 outline-none cursor-pointer focus:border-blue-500/40 hover:bg-zinc-900 transition-colors"
-          >
-            <option value="">-- Choose a Problem from the catalogue --</option>
-            {problems.map(p => (
-              <option key={p.id} value={p.id}>{p.name} ({p.pattern})</option>
-            ))}
-          </select>
+          
+          <div className="relative flex-1" ref={comboboxRef}>
+            <div 
+              onClick={() => setIsComboboxOpen(!isComboboxOpen)}
+              className="flex items-center justify-between bg-zinc-950 border border-zinc-800/80 rounded-xl px-4 py-2 text-xs text-zinc-200 cursor-pointer hover:bg-zinc-900 transition-colors"
+            >
+              <span>
+                {activeProblem ? `${activeProblem.name} (${activeProblem.pattern})` : '-- Choose a Problem from the catalogue --'}
+              </span>
+              <span className="text-zinc-500 text-[10px]">▼</span>
+            </div>
+
+            {isComboboxOpen && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-zinc-950 border border-zinc-800 rounded-xl shadow-2xl z-50 p-2.5 max-h-[300px] overflow-y-auto">
+                <input
+                  type="text"
+                  value={comboboxSearch}
+                  onChange={(e) => setComboboxSearch(e.target.value)}
+                  placeholder="Search problem or pattern..."
+                  className="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-650 outline-none mb-2"
+                  onClick={(e) => e.stopPropagation()}
+                  autoFocus
+                />
+                <div className="space-y-2">
+                  {Object.keys(groupedFilteredProblems).length === 0 ? (
+                    <div className="text-[10px] text-zinc-600 text-center py-2 font-mono">No problems match search</div>
+                  ) : (
+                    Object.entries(groupedFilteredProblems).map(([patternName, list]) => (
+                      <div key={patternName} className="space-y-0.5">
+                        <div className="text-[9px] font-bold uppercase tracking-wider font-mono text-zinc-500 px-2 py-1 bg-zinc-900/40 rounded">
+                          {patternName}
+                        </div>
+                        {list.map(p => (
+                          <div
+                            key={p.id}
+                            onClick={() => {
+                              setSelectedProblemId(p.id);
+                              setIsComboboxOpen(false);
+                              setComboboxSearch('');
+                            }}
+                            className={`text-xs px-3 py-1.5 rounded-lg cursor-pointer transition-colors ${
+                              selectedProblemId === p.id 
+                                ? 'bg-[#6366f1]/10 text-[#6366f1] font-semibold' 
+                                : 'text-zinc-300 hover:bg-zinc-900 hover:text-zinc-100'
+                            }`}
+                          >
+                            {p.name}
+                          </div>
+                        ))}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {activeProblem ? (
@@ -245,9 +344,9 @@ Output a single JSON object matching this schema:
               transition={{ duration: 0.25 }}
               className="space-y-4"
             >
-              {/* Problem Details Card */}
-              <div className="bg-[#0e0e11]/80 backdrop-blur-md border border-zinc-800/80 p-5 rounded-2xl space-y-4 shadow-xl relative overflow-hidden group">
-                <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-blue-500/5 to-indigo-500/5 blur-2xl rounded-full" />
+               {/* Problem Details Card */}
+              <div className="bg-[#0e0e11]/80 backdrop-blur-md border border-zinc-850 p-5 rounded-2xl space-y-4 shadow-xl relative overflow-hidden group">
+                <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-[#6366f1]/5 to-[#6366f1]/5 blur-2xl rounded-full" />
                 <div className="flex items-center justify-between z-10 relative">
                   <h2 className="text-xl font-bold text-zinc-100">{activeProblem.name}</h2>
                   <div className="flex gap-2">
@@ -291,7 +390,7 @@ Output a single JSON object matching this schema:
                     onClick={() => toggleNeedRevision(activeProblem.id)}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all hover:scale-[1.03] active:scale-[0.97] ${
                       needRevisionIds.has(activeProblem.id) 
-                        ? 'bg-blue-500/10 border border-blue-500/30 text-blue-400' 
+                        ? 'bg-[#6366f1]/10 border border-[#6366f1]/30 text-[#6366f1]' 
                         : 'bg-zinc-950 border border-zinc-800 text-zinc-500 hover:text-zinc-300'
                     }`}
                   >
@@ -311,7 +410,7 @@ Output a single JSON object matching this schema:
               </div>
 
               {/* Thinking Mode Questions */}
-              <div className="bg-[#0e0e11]/80 backdrop-blur-md border border-zinc-800/80 p-5 rounded-2xl shadow-xl space-y-3">
+              <div className="bg-[#0e0e11]/80 backdrop-blur-md border border-zinc-850 p-5 rounded-2xl shadow-xl space-y-3">
                 <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest block">Thinking Prompts Matrix</span>
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
                   {[
@@ -324,7 +423,7 @@ Output a single JSON object matching this schema:
                     <button 
                       key={idx}
                       onClick={() => handleSendMessage(item.prompt)}
-                      className="p-3 bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 text-[10px] font-semibold text-zinc-300 rounded-xl text-left transition-all hover:border-blue-500/35 hover:-translate-y-0.5"
+                      className="p-3 bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 text-[10px] font-semibold text-zinc-300 rounded-xl text-left transition-all hover:border-[#6366f1]/35 hover:-translate-y-0.5"
                     >
                       {item.label}
                     </button>
@@ -333,10 +432,10 @@ Output a single JSON object matching this schema:
               </div>
 
               {/* Interactive Recursion Stack SVG Visualizer */}
-              <div className="bg-[#0e0e11]/80 backdrop-blur-md border border-zinc-800/80 p-5 rounded-2xl shadow-xl space-y-4">
+              <div className="bg-[#0e0e11]/80 backdrop-blur-md border border-zinc-850 p-5 rounded-2xl shadow-xl space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-blue-400 animate-pulse" /> Interactive Recursion Stack
+                    <Sparkles className="w-3.5 h-3.5 text-[#6366f1] animate-pulse" /> Interactive Recursion Stack
                   </span>
                   <span className="text-[10px] text-zinc-500 font-mono">Trace execution variables</span>
                 </div>
@@ -365,7 +464,7 @@ Output a single JSON object matching this schema:
                             <path 
                               d={d} 
                               fill="none" 
-                              stroke={isSelectedPath ? "#3b82f6" : "#27272a"} 
+                              stroke={isSelectedPath ? "var(--accent)" : "#27272a"} 
                               strokeWidth={isSelectedPath ? 2 : 1.5}
                               className={isSelectedPath ? "stroke-dash-glow" : ""}
                               strokeDasharray={isSelectedPath ? "4 4" : undefined}
@@ -393,7 +492,7 @@ Output a single JSON object matching this schema:
                             onClick={() => setSelectedTreeNode(node.id)}
                             className={`px-2.5 py-1 text-[9px] font-mono rounded-lg border transition-all shadow-md z-15 ${
                               isSelected 
-                                ? 'bg-blue-600 border-blue-400 text-white shadow-[0_0_15px_rgba(59,130,246,0.5)]' 
+                                ? 'bg-[#6366f1] border-[#6366f1] text-white shadow-[0_0_15px_rgba(99,102,241,0.4)]' 
                                 : 'bg-[#0e0e11] border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
                             }`}
                           >
@@ -415,7 +514,7 @@ Output a single JSON object matching this schema:
                         </div>
                         <div>
                           <div className="text-[9px] text-zinc-500 font-mono">Evaluated Variable:</div>
-                          <div className="text-[11px] font-mono font-bold text-blue-400">{activeTreeNode?.state}</div>
+                          <div className="text-[11px] font-mono font-bold text-[#6366f1]">{activeTreeNode?.state}</div>
                         </div>
                       </div>
                     </div>
@@ -427,7 +526,7 @@ Output a single JSON object matching this schema:
               </div>
 
               {/* IDE Simulated Sandbox */}
-              <div className="bg-[#0e0e11]/80 backdrop-blur-md border border-zinc-800/80 rounded-2xl shadow-xl overflow-hidden space-y-0">
+              <div className="bg-[#0e0e11]/80 backdrop-blur-md border border-zinc-850 rounded-2xl shadow-xl overflow-hidden space-y-0">
                 {/* Editor Tab Header */}
                 <div className="flex items-center justify-between bg-zinc-950 px-4 py-2 border-b border-zinc-850">
                   <div className="flex items-center gap-2">
@@ -440,7 +539,7 @@ Output a single JSON object matching this schema:
                   </div>
                   <button
                     onClick={handleSubmitCode}
-                    className="px-4 py-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold rounded-lg text-[10px] hover:opacity-95 transition-all shadow-[0_0_15px_rgba(59,130,246,0.2)]"
+                    className="px-4 py-1.5 bg-accent hover:bg-accent-hover text-white font-bold rounded-lg text-[10px] transition-all shadow-md cursor-pointer"
                   >
                     AI Code Review
                   </button>
@@ -467,38 +566,83 @@ function solve(input) {
                 {/* AI Review Summary Output */}
                 {showReview && reviewData && (
                   <motion.div 
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    className="border-t border-blue-500/20 bg-blue-500/5 p-4 space-y-3"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="border border-zinc-850 bg-[#0c0c0f] p-5 rounded-2xl space-y-4 shadow-xl"
                   >
-                    <div className="flex items-center gap-1.5 text-blue-400">
-                      <Award className="w-4 h-4" />
-                      <h4 className="text-[10px] font-bold uppercase tracking-wider font-mono">AI Code Review Summary</h4>
+                    <div className="flex items-center justify-between border-b border-zinc-850 pb-3">
+                      <div className="flex items-center gap-2">
+                        <Award className="w-5 h-5 text-accent" />
+                        <h4 className="text-[11px] font-bold uppercase tracking-wider font-mono text-zinc-200">Interactive Audit Report</h4>
+                      </div>
+                      <span className="text-[9px] font-mono text-zinc-500 bg-zinc-900 border border-zinc-850 px-2 py-0.5 rounded-md">Vetted by Gemini AI</span>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                      <div>
-                        <div className="font-semibold text-emerald-400 text-[11px] font-mono">✓ Strengths:</div>
-                        <p className="text-zinc-400 mt-1">{reviewData.wellDone}</p>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* 1. Well Done Section */}
+                      <div className="flex flex-col justify-between p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.02] text-xs">
+                        <div className="space-y-1.5">
+                          <div className="font-bold text-emerald-400 font-mono flex items-center gap-1.5">
+                            <CheckCircle className="w-4 h-4" /> Code Strengths
+                          </div>
+                          <p className="text-zinc-300 leading-relaxed font-sans">{reviewData.wellDone}</p>
+                        </div>
                       </div>
-                      <div>
-                        <div className="font-semibold text-amber-400 text-[11px] font-mono">✗ Vulnerabilities:</div>
-                        <p className="text-zinc-400 mt-1">{reviewData.mistakes}</p>
+
+                      {/* 2. Mistakes Section */}
+                      <div className="flex flex-col justify-between p-4 rounded-xl border border-amber-500/20 bg-amber-500/[0.02] text-xs">
+                        <div className="space-y-1.5">
+                          <div className="font-bold text-amber-400 font-mono flex items-center gap-1.5">
+                            <AlertCircle className="w-4 h-4" /> Mistakes & Pitfalls
+                          </div>
+                          <p className="text-zinc-300 leading-relaxed font-sans">{reviewData.mistakes}</p>
+                        </div>
                       </div>
-                      <div>
-                        <div className="font-semibold text-blue-400 text-[11px] font-mono">✦ Optimal Alternative:</div>
-                        <p className="text-zinc-400 mt-1">{reviewData.alternatives}</p>
+
+                      {/* 3. Alternatives Section */}
+                      <div className="flex flex-col justify-between p-4 rounded-xl border border-accent/20 bg-accent/[0.02] text-xs md:col-span-2">
+                        <div className="space-y-2">
+                          <div className="font-bold text-accent font-mono flex items-center gap-1.5">
+                            <Sparkles className="w-4 h-4" /> Optimization Alternatives
+                          </div>
+                          <p className="text-zinc-300 leading-relaxed font-sans">{reviewData.alternatives}</p>
+                          <div className="pt-2">
+                            <button
+                              onClick={() => {
+                                navigator.clipboard.writeText(reviewData.alternatives);
+                                showToast("Optimal alternative copied to clipboard!");
+                              }}
+                              className="px-3 py-1.5 bg-zinc-950 border border-zinc-850 text-[10px] font-semibold text-accent hover:text-accent-hover rounded-lg whitespace-nowrap transition-colors cursor-pointer"
+                            >
+                              📋 Copy to Clipboard
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <div className="font-semibold text-purple-400 text-[11px] font-mono">⎋ Next Target:</div>
-                        <p 
-                          className="text-zinc-400 mt-1 cursor-pointer hover:text-purple-300 hover:underline inline-flex items-center gap-1"
-                          onClick={() => {
-                            const target = problems.find(p => p.name === reviewData.nextProblem);
-                            if (target) setSelectedProblemId(target.id);
-                          }}
-                        >
-                          {reviewData.nextProblem} ↗
-                        </p>
+
+                      {/* 4. Next Target Section */}
+                      <div className="flex flex-col justify-between p-4 rounded-xl border border-accent/20 bg-accent/[0.02] text-xs md:col-span-2">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                          <div className="space-y-1">
+                            <div className="font-bold text-accent font-mono flex items-center gap-1.5">
+                              <Award className="w-4 h-4" /> Mastery Target
+                            </div>
+                            <p className="text-zinc-400 font-sans">Unlock the next problem in the sequence to build your memory pattern retention.</p>
+                          </div>
+                          <button
+                            onClick={() => {
+                              const target = problems.find(p => p.name === reviewData.nextProblem);
+                              if (target) {
+                                setSelectedProblemId(target.id);
+                              } else {
+                                showToast(`Problem "${reviewData.nextProblem}" not found in catalogue.`);
+                              }
+                            }}
+                            className="px-4 py-2 bg-accent hover:bg-accent-hover text-white font-bold rounded-lg text-[10px] transition-all hover:scale-[1.03] active:scale-[0.97] shrink-0 self-start md:self-center cursor-pointer"
+                          >
+                            Load Next: {reviewData.nextProblem} ↗
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </motion.div>
@@ -507,34 +651,78 @@ function solve(input) {
             </motion.div>
           </AnimatePresence>
         ) : (
-          <div className="flex-1 bg-[#0e0e11]/80 border border-zinc-800/80 rounded-2xl flex flex-col justify-center items-center text-center p-8 min-h-[350px] shadow-xl">
-            <Brain className="w-12 h-12 text-zinc-600 mb-3 animate-pulse" />
-            <h3 className="text-base font-bold text-zinc-300">Coach Workspace Idle</h3>
-            <p className="text-xs text-zinc-500 max-w-sm mt-1 leading-relaxed">
-              Select a LeetCode problem above to load interactive recursion stack tracing, code review matrices, and mentor templates.
+          <div className="flex-1 bg-[#0e0e11]/80 border border-zinc-850 rounded-2xl flex flex-col justify-center items-center text-center p-8 min-h-[400px] shadow-xl">
+            <div style={{ display: 'inline-flex', background: 'rgba(99, 102, 241, 0.05)', border: '1px solid rgba(99, 102, 241, 0.15)', padding: '14px', borderRadius: '16px', color: 'var(--accent)', marginBottom: '16px' }}>
+              <Brain className="w-8 h-8 text-accent animate-pulse" />
+            </div>
+            <h3 className="text-base font-bold text-zinc-200">DSA Mentor Workspace</h3>
+            <p className="text-xs text-zinc-500 max-w-sm mt-1 leading-relaxed mb-6">
+              Choose a problem from the catalog dropdown at the top, or click a quick study pattern below to load a related algorithm instantly:
             </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-lg">
+              {[
+                { title: 'Graph Tracing', desc: 'Trace Network Delay', target: 'Network Delay Time' },
+                { title: 'Tree DFS/BFS', desc: 'Trace Binary Trees', target: 'Binary Tree Inorder Traversal' },
+                { title: 'Two Pointers', desc: 'Trace Array Sums', target: 'Two Sum' }
+              ].map((c, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => {
+                    const prob = problems.find(p => p.name.toLowerCase().includes(c.target.toLowerCase()) || p.id === c.target.toLowerCase().replace(/ /g, '-'));
+                    if (prob) {
+                      setSelectedProblemId(prob.id);
+                      showToast(`Loaded "${prob.name}" study context.`, 'info');
+                    } else if (problems.length > 0) {
+                      setSelectedProblemId(problems[0].id);
+                      showToast(`Loaded study context.`, 'info');
+                    }
+                  }}
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.015)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '12px',
+                    padding: '12px',
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                    outline: 'none'
+                  }}
+                  className="hover:border-accent/40 hover:-translate-y-0.5 hover:bg-zinc-900/40"
+                >
+                  <div style={{ fontSize: '11px', fontWeight: 'bold', color: 'var(--foreground)', marginBottom: '2px' }}>{c.title}</div>
+                  <div style={{ fontSize: '10px', color: 'var(--muted)' }}>{c.desc}</div>
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </motion.div>
-
       {/* 💬 Right Pane: Collapsible AI Mentor Chat sidebar */}
       <motion.div
-        animate={{ width: isSidebarOpen ? '42%' : '0%', opacity: isSidebarOpen ? 1 : 0 }}
+        animate={isMobile ? {
+          width: isSidebarOpen ? '100%' : '0%',
+          opacity: isSidebarOpen ? 1 : 0,
+          x: isSidebarOpen ? 0 : 300
+        } : {
+          width: isSidebarOpen ? '42%' : '0%',
+          opacity: isSidebarOpen ? 1 : 0,
+          x: 0
+        }}
         transition={{ type: 'spring', stiffness: 300, damping: 28 }}
-        className={`relative h-full flex flex-col overflow-hidden shrink-0 border border-zinc-850 rounded-2xl bg-[#0e0e11]/70 backdrop-blur-xl shadow-[0_0_50px_rgba(0,0,0,0.5)]`}
+        className="absolute lg:relative right-0 top-0 h-full flex flex-col overflow-hidden shrink-0 border border-zinc-850 rounded-2xl bg-[#0e0e11] backdrop-blur-xl shadow-[0_0_50px_rgba(0,0,0,0.5)] z-40"
       >
         {isSidebarOpen && (
           <div className="flex flex-col h-full w-full">
             {/* Chat Header */}
-            <div className="px-4 py-3 border-b border-zinc-800/80 bg-zinc-950/60 flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-zinc-850 bg-zinc-950/60 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Brain className="w-4 h-4 text-blue-500" />
+                <Brain className="w-4 h-4 text-accent" />
                 <span className="text-[10px] font-mono text-zinc-200 uppercase tracking-widest font-semibold">AI DSA Mentor</span>
               </div>
               <button
                 onClick={() => setIsSidebarOpen(false)}
                 title="Collapse Sidebar"
-                className="p-1 hover:bg-zinc-900 border border-zinc-850 rounded-lg text-zinc-400 hover:text-zinc-200 transition-colors"
+                className="p-1 hover:bg-zinc-900 border border-zinc-850 rounded-lg text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
@@ -564,14 +752,14 @@ function solve(input) {
                   className={`flex gap-2.5 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   {msg.role === 'assistant' && (
-                    <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(59,130,246,0.3)] mt-0.5">
+                    <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center shrink-0 shadow-md mt-0.5">
                       <Brain className="w-3.5 h-3.5 text-white" />
                     </div>
                   )}
                   <div className={`max-w-[80%] rounded-2xl px-4 py-3 leading-relaxed ${
                     msg.role === 'user' 
-                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold shadow-[0_4px_20px_rgba(59,130,246,0.25)] rounded-br-md' 
-                      : 'bg-zinc-950/80 backdrop-blur-sm border border-zinc-800/60 text-zinc-300 rounded-bl-md'
+                      ? 'bg-accent text-white font-semibold shadow-md rounded-br-md' 
+                      : 'bg-zinc-950/80 backdrop-blur-sm border border-zinc-850 text-zinc-300 rounded-bl-md'
                   }`}>
                     <div className="whitespace-pre-wrap">{msg.text}</div>
                   </div>
@@ -588,16 +776,16 @@ function solve(input) {
                   animate={{ opacity: 1, y: 0 }}
                   className="flex gap-2.5 justify-start"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(59,130,246,0.3)]">
+                  <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center shrink-0 shadow-md">
                     <Brain className="w-3.5 h-3.5 text-white animate-pulse" />
                   </div>
-                  <div className="bg-zinc-950/80 backdrop-blur-sm border border-zinc-800/60 rounded-2xl rounded-bl-md px-4 py-3 text-zinc-400 flex items-center gap-2.5 shadow-md">
+                  <div className="bg-zinc-950/80 backdrop-blur-sm border border-zinc-850 rounded-2xl rounded-bl-md px-4 py-3 text-zinc-400 flex items-center gap-2.5 shadow-md">
                     <div className="flex gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-bounce" style={{ animationDelay: '0ms' }}></span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-bounce" style={{ animationDelay: '150ms' }}></span>
-                      <span className="w-1.5 h-1.5 rounded-full bg-purple-500 animate-bounce" style={{ animationDelay: '300ms' }}></span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-accent animate-bounce" style={{ animationDelay: '0ms' }}></span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-accent animate-bounce" style={{ animationDelay: '150ms' }}></span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-accent animate-bounce" style={{ animationDelay: '300ms' }}></span>
                     </div>
-                    <span className="text-[10px] font-mono ml-1 bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent font-semibold">Thinking...</span>
+                    <span className="text-[10px] font-mono ml-1 text-accent font-semibold">Thinking...</span>
                   </div>
                 </motion.div>
               )}
@@ -609,19 +797,19 @@ function solve(input) {
               <div className="p-2 border-t border-zinc-850 bg-zinc-950/30 flex gap-2 overflow-x-auto select-none">
                 <button
                   onClick={() => handleSendMessage("Can you give me a progressive hint without spoiling the code?")}
-                  className="px-2.5 py-1 bg-zinc-950 border border-zinc-850 hover:border-blue-500/40 text-[9px] font-semibold text-zinc-400 hover:text-zinc-200 rounded-lg whitespace-nowrap transition-colors"
+                  className="px-2.5 py-1 bg-zinc-950 border border-zinc-850 hover:border-accent/40 text-[9px] font-semibold text-zinc-400 hover:text-zinc-200 rounded-lg whitespace-nowrap transition-colors cursor-pointer"
                 >
                   💡 Need Hint
                 </button>
                 <button
                   onClick={() => handleSendMessage("What is the recurrence relation equation for this pattern?")}
-                  className="px-2.5 py-1 bg-zinc-950 border border-zinc-850 hover:border-blue-500/40 text-[9px] font-semibold text-zinc-400 hover:text-zinc-200 rounded-lg whitespace-nowrap transition-colors"
+                  className="px-2.5 py-1 bg-zinc-950 border border-zinc-850 hover:border-accent/40 text-[9px] font-semibold text-zinc-400 hover:text-zinc-200 rounded-lg whitespace-nowrap transition-colors cursor-pointer"
                 >
                   ⚡ Recurrence formula
                 </button>
                 <button
                   onClick={() => handleSendMessage("What are the edge cases I should guard against?")}
-                  className="px-2.5 py-1 bg-zinc-950 border border-zinc-850 hover:border-blue-500/40 text-[9px] font-semibold text-zinc-400 hover:text-zinc-200 rounded-lg whitespace-nowrap transition-colors"
+                  className="px-2.5 py-1 bg-zinc-950 border border-zinc-850 hover:border-accent/40 text-[9px] font-semibold text-zinc-400 hover:text-zinc-200 rounded-lg whitespace-nowrap transition-colors cursor-pointer"
                 >
                   ⚠️ Edge Cases
                 </button>
@@ -634,7 +822,7 @@ function solve(input) {
                 e.preventDefault();
                 handleSendMessage(chatInput);
               }} 
-              className="p-3 border-t border-zinc-800/80 bg-zinc-950 flex gap-2"
+              className="p-3 border-t border-zinc-850 bg-zinc-950 flex gap-2"
             >
               <input
                 type="text"
@@ -642,12 +830,12 @@ function solve(input) {
                 onChange={(e) => setChatInput(e.target.value)}
                 disabled={!activeProblem}
                 placeholder={activeProblem ? "Ask about optimization, recurrence tables..." : "Select problem to consult advisor..."}
-                className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2 text-xs text-zinc-200 placeholder:text-zinc-600 outline-none focus:border-blue-500/50 hover:border-zinc-700 transition-colors"
+                className="flex-1 bg-zinc-900 border border-zinc-850 rounded-xl px-4 py-2 text-xs text-zinc-200 placeholder:text-zinc-650 outline-none focus:border-accent hover:border-zinc-700 transition-colors"
               />
               <button
                 type="submit"
                 disabled={!chatInput.trim() || !activeProblem}
-                className="p-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-95 disabled:opacity-30 text-white rounded-xl transition-all shadow-lg flex items-center justify-center shrink-0"
+                className="p-2 bg-accent hover:bg-accent-hover disabled:opacity-30 text-white rounded-xl transition-all shadow-md flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -662,7 +850,7 @@ function solve(input) {
           initial={{ scale: 0, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           onClick={() => setIsSidebarOpen(true)}
-          className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full flex items-center justify-center text-white shadow-2xl z-40 hover:scale-110 active:scale-95 transition-transform"
+          className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-accent hover:bg-accent-hover rounded-full flex items-center justify-center text-white shadow-2xl z-40 hover:scale-110 active:scale-95 transition-transform cursor-pointer"
           title="Open AI Coach"
         >
           <Brain className="w-5 h-5" />
