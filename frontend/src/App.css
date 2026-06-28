@@ -1135,8 +1135,10 @@
   }
   /* ── SIDEBAR & HEADER GRID SYSTEM ── */
   .sidebar {
-    background: rgba(14, 14, 18, 0.95);
-    border-right: 1px solid var(--border);
+    background: rgba(9, 9, 11, 0.7);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-right: 1px solid rgba(255, 255, 255, 0.03);
     height: 100vh;
     position: sticky;
     top: 0;
@@ -1207,10 +1209,21 @@
     margin-left: 4px;
   }
   
+  @keyframes gradientShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
   .content-wrapper {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    background: radial-gradient(circle at 12% 18%, rgba(242, 123, 80, 0.02) 0%, transparent 45%),
+                radial-gradient(circle at 88% 82%, rgba(99, 102, 241, 0.02) 0%, transparent 45%),
+                #09090b;
+    background-size: 200% 200%;
+    animation: gradientShift 22s ease infinite;
   }
   
   .top-header {
@@ -2949,8 +2962,12 @@
   .prob-link,
   .pattern-tag,
   .note-chip {
-    border: 1px solid rgba(255, 255, 255, 0.04) !important;
-    box-shadow: var(--shadow-small) !important;
+    background: rgba(14, 14, 18, 0.65) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.035) !important;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.25) !important;
+    border-radius: 12px !important;
   }
 
   .problems-timeline {
@@ -3101,22 +3118,22 @@
 
   /* Sidebar Active & Hover States */
   .sidebar {
-    background: #11100f !important;
-    border-right: 1px solid rgba(255, 255, 255, 0.04) !important;
+    background: rgba(9, 9, 11, 0.7) !important;
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.03) !important;
   }
 
   .nav-tab {
     transition: all var(--duration-fast) var(--ease-standard) !important;
-    border-left: 2px solid transparent !important;
     font-weight: 500 !important;
   }
 
   .nav-tab.active {
-    background: rgba(255, 255, 255, 0.03) !important;
-    border-left: 2px solid var(--color-accent) !important;
+    background: transparent !important;
     color: #ffffff !important;
     font-weight: 600 !important;
-    box-shadow: inset 4px 0 10px rgba(255, 255, 255, 0.01) !important;
+    box-shadow: none !important;
   }
 
   /* Developer Keyboard Shortcut Indicators (<kbd>) */
@@ -3211,4 +3228,19 @@
     background-color: rgba(9, 9, 11, 0.75) !important;
     backdrop-filter: blur(12px) !important;
     -webkit-backdrop-filter: blur(12px) !important;
+  }
+
+  /* Shimmer animations for study roadmap builder */
+  @keyframes shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+  .skeleton-shimmer {
+    background: linear-gradient(90deg, rgba(255,255,255,0.01) 25%, rgba(255,255,255,0.035) 50%, rgba(255,255,255,0.01) 75%) !important;
+    background-size: 200% 100% !important;
+    animation: shimmer 1.6s infinite linear !important;
   }

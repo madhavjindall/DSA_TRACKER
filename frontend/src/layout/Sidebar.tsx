@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { 
   LayoutDashboard, 
   Layers, 
@@ -7,7 +8,8 @@ import {
   Star, 
   HelpCircle, 
   Sparkles, 
-  Brain 
+  Brain,
+  Paintbrush
 } from 'lucide-react';
 
 export interface SidebarProps {
@@ -28,6 +30,56 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenSettings,
   onOpenShortcuts,
 }) => {
+  const explorerItems = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'all', label: 'Topic View', icon: Layers, badge: totalProblemsCount },
+    { id: 'starred', label: 'Starred', icon: Star },
+    { id: 'unsolved', label: 'Unsolved', icon: HelpCircle },
+  ];
+  
+  const studyItems = [
+    { id: 'a2z', label: 'A2Z Sheet', icon: GraduationCap },
+    { id: 'neetcode150', label: 'NeetCode 150', icon: ListTodo },
+    { id: 'blind75', label: 'Blind 75', icon: ListTodo },
+    { id: 'pratyush', label: 'Pratyush Sheet', icon: GraduationCap },
+  ];
+
+  const aiItems = [
+    { id: 'ai_custom', label: 'Custom Sheets', icon: Sparkles },
+    { id: 'coach', label: 'AI DSA Coach', icon: Brain },
+    { id: 'whiteboard', label: 'AI Whiteboard', icon: Paintbrush },
+  ];
+
+  const renderNavTab = (id: string, label: string, Icon: React.ComponentType<any>, badge?: number) => {
+    const isActive = currentTab === id;
+    return (
+      <div
+        key={id}
+        className={`nav-tab relative flex items-center justify-between text-caption px-space-3 py-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
+          isActive ? 'text-foreground font-semibold' : 'text-muted hover:text-foreground'
+        }`}
+        onClick={() => onTabClick(id)}
+      >
+        {isActive && (
+          <motion.div
+            layoutId="activeWorkspaceTab"
+            className="absolute inset-0 bg-surface-active border-l-2 border-accent rounded-l-none -z-10"
+            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+          />
+        )}
+        <div className="flex items-center gap-space-3 z-10">
+          <Icon className={`flex-shrink-0 ${isActive ? 'opacity-100' : 'opacity-65'}`} size={14} />
+          <span>{label}</span>
+        </div>
+        {badge !== undefined && (
+          <span className="bg-background border border-border rounded px-1.5 py-0.5 text-[10px] font-mono text-muted z-10">
+            {badge}
+          </span>
+        )}
+      </div>
+    );
+  };
+
   return (
     <aside className="sidebar">
       <div className="sidebar-brand-row flex items-center justify-between mb-space-6">
@@ -49,169 +101,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* SECTION: EXPLORER */}
         <div className="flex flex-col gap-1">
           <span className="text-[10px] font-bold text-muted uppercase tracking-wider px-space-3 mb-1 select-none">Explorer</span>
-          
-          {/* Overview */}
-          <div 
-            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
-              currentTab === 'overview' 
-                ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
-                : 'text-muted hover:text-foreground hover:bg-surface-hover'
-            }`} 
-            onClick={() => onTabClick('overview')}
-          >
-            <div className="flex items-center gap-space-3">
-              <LayoutDashboard className={`flex-shrink-0 ${currentTab === 'overview' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-              <span>Overview</span>
-            </div>
-          </div>
-
-          {/* Topic View */}
-          <div 
-            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
-              currentTab === 'all' 
-                ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
-                : 'text-muted hover:text-foreground hover:bg-surface-hover'
-            }`} 
-            onClick={() => onTabClick('all')}
-          >
-            <div className="flex items-center gap-space-3">
-              <Layers className={`flex-shrink-0 ${currentTab === 'all' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-              <span>Topic View</span>
-            </div>
-            <span className="bg-background border border-border rounded px-1.5 py-0.5 text-[10px] font-mono text-muted">
-              {totalProblemsCount}
-            </span>
-          </div>
-
-          {/* Starred */}
-          <div 
-            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
-              currentTab === 'starred' 
-                ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
-                : 'text-muted hover:text-foreground hover:bg-surface-hover'
-            }`} 
-            onClick={() => onTabClick('starred')}
-          >
-            <div className="flex items-center gap-space-3">
-              <Star className={`flex-shrink-0 ${currentTab === 'starred' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-              <span>Starred</span>
-            </div>
-          </div>
-
-          {/* Unsolved */}
-          <div 
-            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
-              currentTab === 'unsolved' 
-                ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
-                : 'text-muted hover:text-foreground hover:bg-surface-hover'
-            }`} 
-            onClick={() => onTabClick('unsolved')}
-          >
-            <div className="flex items-center gap-space-3">
-              <HelpCircle className={`flex-shrink-0 ${currentTab === 'unsolved' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-              <span>Unsolved</span>
-            </div>
-          </div>
+          {explorerItems.map(item => renderNavTab(item.id, item.label, item.icon, item.badge))}
         </div>
 
         {/* SECTION: STUDY SHEETS */}
         <div className="flex flex-col gap-1">
           <span className="text-[10px] font-bold text-muted uppercase tracking-wider px-space-3 mb-1 select-none">Study Sheets</span>
-
-          {/* A2Z Sheet */}
-          <div 
-            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
-              currentTab === 'a2z' 
-                ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
-                : 'text-muted hover:text-foreground hover:bg-surface-hover'
-            }`} 
-            onClick={() => onTabClick('a2z')}
-          >
-            <div className="flex items-center gap-space-3">
-              <GraduationCap className={`flex-shrink-0 ${currentTab === 'a2z' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-              <span>A2Z Sheet</span>
-            </div>
-          </div>
-
-          {/* NeetCode 150 */}
-          <div 
-            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
-              currentTab === 'neetcode150' 
-                ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
-                : 'text-muted hover:text-foreground hover:bg-surface-hover'
-            }`} 
-            onClick={() => onTabClick('neetcode150')}
-          >
-            <div className="flex items-center gap-space-3">
-              <ListTodo className={`flex-shrink-0 ${currentTab === 'neetcode150' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-              <span>NeetCode 150</span>
-            </div>
-          </div>
-
-          {/* Blind 75 */}
-          <div 
-            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
-              currentTab === 'blind75' 
-                ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
-                : 'text-muted hover:text-foreground hover:bg-surface-hover'
-            }`} 
-            onClick={() => onTabClick('blind75')}
-          >
-            <div className="flex items-center gap-space-3">
-              <ListTodo className={`flex-shrink-0 ${currentTab === 'blind75' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-              <span>Blind 75</span>
-            </div>
-          </div>
-
-          {/* Pratyush Sheet */}
-          <div 
-            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
-              currentTab === 'pratyush' 
-                ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
-                : 'text-muted hover:text-foreground hover:bg-surface-hover'
-            }`} 
-            onClick={() => onTabClick('pratyush')}
-          >
-            <div className="flex items-center gap-space-3">
-              <GraduationCap className={`flex-shrink-0 ${currentTab === 'pratyush' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-              <span>Pratyush Sheet</span>
-            </div>
-          </div>
+          {studyItems.map(item => renderNavTab(item.id, item.label, item.icon))}
         </div>
 
         {/* SECTION: AI ENGINE */}
         <div className="flex flex-col gap-1">
           <span className="text-[10px] font-bold text-muted uppercase tracking-wider px-space-3 mb-1 select-none">AI Engine</span>
-
-          {/* AI Custom Sheets */}
-          <div 
-            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
-              currentTab === 'ai_custom' 
-                ? 'bg-surface-active text-foreground font-bold border-l-2 border-accent rounded-l-none' 
-                : 'text-muted hover:text-foreground hover:bg-surface-hover'
-            }`} 
-            onClick={() => onTabClick('ai_custom')}
-          >
-            <div className="flex items-center gap-space-3">
-              <Sparkles className={`flex-shrink-0 ${currentTab === 'ai_custom' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-              <span>Custom Sheets</span>
-            </div>
-          </div>
-
-          {/* AI DSA Coach */}
-          <div 
-            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
-              currentTab === 'coach' 
-                ? 'bg-surface-active text-foreground font-bold border-l-2 border-accent rounded-l-none' 
-                : 'text-muted hover:text-foreground hover:bg-surface-hover'
-            }`} 
-            onClick={() => onTabClick('coach')}
-          >
-            <div className="flex items-center gap-space-3">
-              <Brain className={`flex-shrink-0 ${currentTab === 'coach' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-              <span>AI DSA Coach</span>
-            </div>
-          </div>
+          {aiItems.map(item => renderNavTab(item.id, item.label, item.icon))}
         </div>
       </nav>
 

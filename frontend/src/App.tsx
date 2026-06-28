@@ -11,14 +11,27 @@ import { Dashboard } from './components/Dashboard';
 import { Workspace } from './components/Workspace';
 import { AICustomSheets } from './components/AICustomSheets';
 import { Coach } from './components/Coach';
+import { AIWhiteboard } from './components/AIWhiteboard';
 import { supabase } from './services/supabase';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { AppShell } from './layout/AppShell';
 import { Modal } from './components/ui/Overlay';
 import { Toast } from './components/ui/Feedback';
 import { Input } from './components/ui/Input';
 import { CommandPalette } from './components/ui/CommandPalette';
 import { LandingPage } from './components/LandingPage';
+
+const PageWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <motion.div
+    initial={{ opacity: 0, y: 10, scale: 0.995 }}
+    animate={{ opacity: 1, y: 0, scale: 1 }}
+    exit={{ opacity: 0, y: -10, scale: 0.995 }}
+    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+    className="w-full h-full flex flex-col overflow-hidden"
+  >
+    {children}
+  </motion.div>
+);
 
 export default function App() {
   // Navigation & Boot States
@@ -565,6 +578,12 @@ export default function App() {
   const mediumSolved = resolvedProblemsList.filter(p => p.diff === 'Medium' && solvedIds.has(p.id)).length;
   const hardSolved = resolvedProblemsList.filter(p => p.diff === 'Hard' && solvedIds.has(p.id)).length;
 
+  const activeProblemName = useMemo(() => {
+    if (!activeProblemId) return undefined;
+    const p = resolvedProblemsList.find(x => x.id === activeProblemId);
+    return p ? p.name : undefined;
+  }, [activeProblemId, resolvedProblemsList]);
+
   // Toggle solved
   const toggleSolved = (id: string) => {
     const isCanonical = id.startsWith('lc-') || id.startsWith('name-');
@@ -592,6 +611,14 @@ export default function App() {
           next.add(x);
           const todayStr = new Date().toISOString().split('T')[0];
           setSolvedDates(dates => ({ ...dates, [x]: todayStr }));
+          
+          // Celebrate milestone or general solve
+          const currentCount = next.size;
+          if (currentCount % 10 === 0 && currentCount > 0) {
+            showToast(`Milestone Achieved: Solved ${currentCount} problems! 🏆`, 'success');
+          } else {
+            showToast('Problem completed! Skill level increased. 🎉', 'success');
+          }
         }
       });
       return next;
@@ -938,76 +965,94 @@ export default function App() {
       setSearchQuery={setSearchQuery}
       filterDiff={filterDiff}
       setFilterDiff={setFilterDiff}
+      activeProblemId={activeProblemId}
+      activeProblemName={activeProblemName}
     >
-      {currentTab === 'overview' && (
-        <Dashboard
-          patterns={PATTERNS}
-          curatedSheets={resolvedCuratedSheets}
-          solvedIds={solvedIds}
-          solvedDates={solvedDates}
-          setTab={setCurrentTab}
-          setActiveSectionIndex={setActiveSectionIndex}
-          setActiveProblemId={setActiveProblemId}
-        />
-      )}
+      <AnimatePresence mode="wait">
+        {currentTab === 'overview' && (
+          <PageWrapper key="overview">
+            <Dashboard
+              patterns={PATTERNS}
+              curatedSheets={resolvedCuratedSheets}
+              solvedIds={solvedIds}
+              solvedDates={solvedDates}
+              setTab={setCurrentTab}
+              setActiveSectionIndex={setActiveSectionIndex}
+              setActiveProblemId={setActiveProblemId}
+            />
+          </PageWrapper>
+        )}
 
-      {currentTab === 'ai_custom' && (
-        <AICustomSheets
-          solvedIds={solvedIds}
-          toggleSolved={toggleSolved}
-          starredIds={starredIds}
-          toggleStarred={toggleStarred}
-          geminiApiKey={geminiApiKey}
-          geminiModel={geminiModel}
-          showToast={showToast}
-          aiSheets={aiSheets}
-          setAiSheets={setAiSheets}
-        />
-      )}
+        {currentTab === 'ai_custom' && (
+          <PageWrapper key="ai_custom">
+            <AICustomSheets
+              solvedIds={solvedIds}
+              toggleSolved={toggleSolved}
+              starredIds={starredIds}
+              toggleStarred={toggleStarred}
+              geminiApiKey={geminiApiKey}
+              geminiModel={geminiModel}
+              showToast={showToast}
+              aiSheets={aiSheets}
+              setAiSheets={setAiSheets}
+            />
+          </PageWrapper>
+        )}
 
-      {currentTab === 'coach' && (
-        <Coach
-          problems={resolvedProblemsList}
-          selectedProblemId={activeProblemId}
-          setSelectedProblemId={setActiveProblemId}
-          solvedIds={solvedIds}
-          toggleSolved={toggleSolved}
-          starredIds={starredIds}
-          toggleStarred={toggleStarred}
-          needRevisionIds={new Set<string>()}
-          toggleNeedRevision={() => {}}
-          hardProblems={new Set<string>()}
-          toggleHard={() => {}}
-          geminiApiKey={geminiApiKey}
-          geminiModel={geminiModel}
-          showToast={showToast}
-        />
-      )}
+        {currentTab === 'coach' && (
+          <PageWrapper key="coach">
+            <Coach
+              problems={resolvedProblemsList}
+              selectedProblemId={activeProblemId}
+              setSelectedProblemId={setActiveProblemId}
+              solvedIds={solvedIds}
+              toggleSolved={toggleSolved}
+              starredIds={starredIds}
+              toggleStarred={toggleStarred}
+              needRevisionIds={new Set<string>()}
+              toggleNeedRevision={() => {}}
+              hardProblems={new Set<string>()}
+              toggleHard={() => {}}
+              geminiApiKey={geminiApiKey}
+              geminiModel={geminiModel}
+              showToast={showToast}
+            />
+          </PageWrapper>
+        )}
 
-      {currentTab !== 'overview' && currentTab !== 'ai_custom' && currentTab !== 'coach' && (
-        <Workspace
-          title={workspaceData.title}
-          sections={workspaceData.sections}
-          activeSectionIndex={activeSectionIndex}
-          setActiveSectionIndex={setActiveSectionIndex}
-          activeProblemId={activeProblemId}
-          setActiveProblemId={setActiveProblemId}
-          solvedIds={solvedIds}
-          toggleSolved={toggleSolved}
-          starredIds={starredIds}
-          toggleStarred={toggleStarred}
-          searchQuery={searchQuery}
-          filterDiff={filterDiff}
-          geminiApiKey={geminiApiKey}
-          geminiModel={geminiModel}
-          showToast={showToast}
-          solvedDates={solvedDates}
-          layoutPreset={layoutPreset}
-          setLayoutPreset={setLayoutPreset}
-          isTopicView={currentTab === 'all'}
-          canonicalDb={canonicalDb}
-        />
-      )}
+        {currentTab === 'whiteboard' && (
+          <PageWrapper key="whiteboard">
+            <AIWhiteboard />
+          </PageWrapper>
+        )}
+
+        {currentTab !== 'overview' && currentTab !== 'ai_custom' && currentTab !== 'coach' && currentTab !== 'whiteboard' && (
+          <PageWrapper key={currentTab}>
+            <Workspace
+              title={workspaceData.title}
+              sections={workspaceData.sections}
+              activeSectionIndex={activeSectionIndex}
+              setActiveSectionIndex={setActiveSectionIndex}
+              activeProblemId={activeProblemId}
+              setActiveProblemId={setActiveProblemId}
+              solvedIds={solvedIds}
+              toggleSolved={toggleSolved}
+              starredIds={starredIds}
+              toggleStarred={toggleStarred}
+              searchQuery={searchQuery}
+              filterDiff={filterDiff}
+              geminiApiKey={geminiApiKey}
+              geminiModel={geminiModel}
+              showToast={showToast}
+              solvedDates={solvedDates}
+              layoutPreset={layoutPreset}
+              setLayoutPreset={setLayoutPreset}
+              isTopicView={currentTab === 'all'}
+              canonicalDb={canonicalDb}
+            />
+          </PageWrapper>
+        )}
+      </AnimatePresence>
 
       {/* settings Modal */}
       <Modal

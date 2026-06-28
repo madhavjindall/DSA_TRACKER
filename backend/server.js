@@ -501,7 +501,7 @@ For each stage, provide:
 1. title: Stage title (e.g., "Stage 1: Basics & Recursion", "Stage 2: Medium Algorithms", "Stage 3: Advanced Optimization")
 2. difficulty: Easy, Medium, or Hard
 3. explanation: A clear and concise explanation of what is going on and the concept behind this stage's template.
-4. template: A clean, functional JavaScript/TypeScript boilerplate code template ONLY (pure code, no markdown backticks, no explanations inside this field) specific to that stage's topic/sub-pattern (e.g., recursive backtrack function with state, parameters, base cases, and choices if backtracking; BFS queue structure if graph traversal, etc.) with comments.
+4. template: A clean, functional JavaScript/TypeScript boilerplate code template ONLY (pure code, no markdown backticks, no explanations inside this field) specific to that stage's topic/sub-pattern (e.g., recursive backtrack function with state, parameters, base cases, and choices if backtracking; BFS queue structure if graph traversal, etc.) with comments. You MUST format this string value using actual newline characters (\\n) and 4-space indentation for every statement/block, ensuring it looks like a human-written multi-line code block in an editor (e.g., "class Stack {\\n    constructor() {\\n        this.items = [];\\n    }\\n}"). Do NOT flatten or compress the template.
 5. problems: A list of 2-4 standard DSA problem names appropriate for that stage, each with name and diff (Easy, Medium, Hard).`;
 
   const schema = {

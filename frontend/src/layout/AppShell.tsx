@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { AIPanel } from '../components/AIPanel';
 
 export interface AppShellProps {
   currentTab: string;
@@ -19,6 +20,8 @@ export interface AppShellProps {
   setSearchQuery: (query: string) => void;
   filterDiff: string | null;
   setFilterDiff: (diff: string | null) => void;
+  activeProblemId: string | null;
+  activeProblemName?: string;
   children: React.ReactNode;
 }
 
@@ -39,6 +42,8 @@ export const AppShell: React.FC<AppShellProps> = ({
   setSearchQuery,
   filterDiff,
   setFilterDiff,
+  activeProblemId,
+  activeProblemName,
   children,
 }) => {
   return (
@@ -58,6 +63,13 @@ export const AppShell: React.FC<AppShellProps> = ({
         toggleSidebar={toggleSidebar}
         onOpenSettings={onOpenSettings}
         onOpenShortcuts={onOpenShortcuts}
+      />
+
+      {/* Global Floating AI Coach Panel */}
+      <AIPanel
+        currentTab={currentTab}
+        activeProblemId={activeProblemId}
+        activeProblemName={activeProblemName}
       />
 
       {/* Main Content Area */}

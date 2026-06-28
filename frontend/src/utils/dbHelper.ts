@@ -92,9 +92,10 @@ export function categorizeSubtopic(
   switch (topicName) {
     case 'Trees':
       if (combined.includes('traversal') || combined.includes('level order')) return 'Traversals';
+      if (combined.includes('mirror') || combined.includes('symmetry') || combined.includes('symmetric') || combined.includes('invert') || combined.includes('same tree') || combined.includes('subtree') || combined.includes('flip equivalent')) return 'Mirror & Symmetry';
       if (combined.includes('bst') || combined.includes('binary search tree') || combined.includes('validate') || combined.includes('kth smallest')) return 'BST (Binary Search Trees)';
       if (combined.includes('lca') || combined.includes('lowest common ancestor')) return 'LCA (Lowest Common Ancestor)';
-      if (combined.includes('diameter') || combined.includes('maximum path sum') || combined.includes('depth') || combined.includes('height') || combined.includes('balanced') || combined.includes('invert')) return 'Diameter & Height / Depth';
+      if (combined.includes('diameter') || combined.includes('maximum path sum') || combined.includes('depth') || combined.includes('height') || combined.includes('balanced')) return 'Diameter & Height / Depth';
       if (combined.includes('serialize') || combined.includes('deserialize') || combined.includes('construct')) return 'Serialization & Construction';
       return 'DFS & BFS (Properties)';
 
