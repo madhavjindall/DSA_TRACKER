@@ -6,6 +6,7 @@ import {
   PRATYUSH_SECTIONS,
   CURATED_SHEET_SOURCES,
 } from './data/dsaData';
+import { buildCanonicalDatabase, CANONICAL_TOPICS } from './utils/dbHelper';
 import { Dashboard } from './components/Dashboard';
 import { Workspace } from './components/Workspace';
 import { AICustomSheets } from './components/AICustomSheets';
@@ -26,11 +27,29 @@ export default function App() {
   });
   const [currentTab, setCurrentTab] = useState<string>('overview');
   const [viewState, setViewState] = useState<'landing' | 'app'>('landing');
+
+  // AI Custom Sheets State (lifted from AICustomSheets)
+  const [aiSheets, setAiSheets] = useState<any[]>(() => {
+    const saved = localStorage.getItem('dsa_ai_sheets');
+    if (!saved) return [];
+    try {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) return parsed;
+    } catch (e) {
+      console.warn("Failed to parse dsa_ai_sheets from localStorage", e);
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('dsa_ai_sheets', JSON.stringify(aiSheets));
+  }, [aiSheets]);
   
   // Scramble / Decrypt effect states on boot
-  const [bootTextLog, setBootTextLog] = useState<string[]>([]);
+  const [bootTextLog, setBootTextLog] = useState<string[]>([
+    '$ status: idle. click button below to initialize decryption sequence...'
+  ]);
   const [isWarping, setIsWarping] = useState(false);
-  const [launchButtonText, setLaunchButtonText] = useState('[ Access Core Matrix ]');
   const [launchButtonDisabled, setLaunchButtonDisabled] = useState(false);
 
   // Sidebar collapse state
@@ -54,7 +73,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterDiff, setFilterDiff] = useState<string | null>(null);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
-  const [layoutPreset, setLayoutPreset] = useState<'learning' | 'coding' | 'revision' | 'interview' | 'focus'>(() => {
+  const [layoutPreset, setLayoutPreset] = useState<'learning' | 'coding' | 'revision' | 'interview' | 'focus' | 'contest' | 'coach' | 'whiteboard'>(() => {
     return (localStorage.getItem('dsa_layout_preset') as any) || 'learning';
   });
 
@@ -262,6 +281,16 @@ export default function App() {
     });
   }, [allTrackerProblems, trackerIndex]);
 
+  // Unified canonical problems & sheet problems mapping database
+  const canonicalDb = useMemo(() => {
+    return buildCanonicalDatabase(
+      PATTERNS,
+      PRATYUSH_SECTIONS,
+      resolvedCuratedSheets,
+      aiSheets
+    );
+  }, [resolvedCuratedSheets, aiSheets]);
+
   // Sync state values to local storage
   useEffect(() => {
     localStorage.setItem('dsa_boss_solved', JSON.stringify(Array.from(solvedIds)));
@@ -338,7 +367,7 @@ export default function App() {
 
       if (e.altKey && !isNaN(Number(e.key))) {
         const num = Number(e.key);
-        const tabs = ['overview', 'all', 'a2z', 'neetcode150', 'starred', 'unsolved', 'pratyush', 'ai_custom', 'coach'];
+        const tabs = ['overview', 'all', 'a2z', 'neetcode150', 'blind75', 'starred', 'unsolved', 'pratyush', 'ai_custom', 'coach'];
         if (num >= 1 && num <= tabs.length) {
           e.preventDefault();
           setCurrentTab(tabs[num - 1]);
@@ -474,9 +503,22 @@ export default function App() {
     let title = '';
 
     if (currentTab === 'all') {
-      sections = PATTERNS.map(p => ({ title: p.name, problems: p.problems }));
-      title = 'General Patterns';
-    } else if (currentTab === 'a2z' || currentTab === 'neetcode150') {
+      sections = CANONICAL_TOPICS.map(topicName => {
+        const probs = canonicalDb.problems.filter(p => p.topic === topicName);
+        return {
+          title: topicName,
+          problems: probs.map(p => ({
+            id: p.id,
+            name: p.title,
+            diff: p.difficulty,
+            lc: p.leetcodeId || undefined,
+            tags: p.tags,
+            note: p.note
+          }))
+        };
+      }).filter(s => s.problems.length > 0);
+      title = 'Topic View';
+    } else if (currentTab === 'a2z' || currentTab === 'neetcode150' || currentTab === 'blind75') {
       const sheet = resolvedCuratedSheets.find(s => s.id === currentTab);
       if (sheet) {
         sections = sheet.sections;
@@ -510,7 +552,7 @@ export default function App() {
     }
 
     return { sections, title };
-  }, [currentTab, resolvedCuratedSheets, allTrackerProblems, solvedIds, starredIds]);
+  }, [currentTab, resolvedCuratedSheets, allTrackerProblems, solvedIds, starredIds, canonicalDb]);
 
   // Overall Statistics for visual progress bar
   const totalProblemsCount = allTrackerProblems.length;
@@ -525,30 +567,59 @@ export default function App() {
 
   // Toggle solved
   const toggleSolved = (id: string) => {
+    const isCanonical = id.startsWith('lc-') || id.startsWith('name-');
+    let idsToToggle = [id];
+    if (isCanonical) {
+      const canonicalProb = canonicalDb.problems.find(p => p.id === id);
+      if (canonicalProb) {
+        idsToToggle = canonicalProb.originalIds;
+      }
+    }
+
     setSolvedIds(prev => {
       const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-        setSolvedDates(dates => {
-          const nextDates = { ...dates };
-          delete nextDates[id];
-          return nextDates;
-        });
-      } else {
-        next.add(id);
-        const todayStr = new Date().toISOString().split('T')[0];
-        setSolvedDates(dates => ({ ...dates, [id]: todayStr }));
-      }
+      const isCurrentlySolved = idsToToggle.some(x => next.has(x));
+
+      idsToToggle.forEach(x => {
+        if (isCurrentlySolved) {
+          next.delete(x);
+          setSolvedDates(dates => {
+            const nextDates = { ...dates };
+            delete nextDates[x];
+            return nextDates;
+          });
+        } else {
+          next.add(x);
+          const todayStr = new Date().toISOString().split('T')[0];
+          setSolvedDates(dates => ({ ...dates, [x]: todayStr }));
+        }
+      });
       return next;
     });
   };
 
   // Toggle starred
   const toggleStarred = (id: string) => {
+    const isCanonical = id.startsWith('lc-') || id.startsWith('name-');
+    let idsToToggle = [id];
+    if (isCanonical) {
+      const canonicalProb = canonicalDb.problems.find(p => p.id === id);
+      if (canonicalProb) {
+        idsToToggle = canonicalProb.originalIds;
+      }
+    }
+
     setStarredIds(prev => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      const isCurrentlyStarred = idsToToggle.some(x => next.has(x));
+
+      idsToToggle.forEach(x => {
+        if (isCurrentlyStarred) {
+          next.delete(x);
+        } else {
+          next.add(x);
+        }
+      });
       return next;
     });
   };
@@ -804,66 +875,37 @@ export default function App() {
     };
   }, [isDecrypted]);
 
-  // Terminal logging boot steps typing effect
-  useEffect(() => {
-    if (isDecrypted) return;
-    const stats = {
-      solved: solvedCount,
-      starred: starredIds.size,
-      total: totalProblemsCount
-    };
-    const sequence = [
-      '$ boot dsa.boss --mode=focus',
-      '▸ Initializing core diagnostic sequence...',
-      `▸ Catalog successfully indexed: ${stats.total} algorithm templates`,
-      `▸ Decrypted user profile: ${stats.solved} solved, ${stats.starred} starred items`,
-      '▸ Pinging local sync server proxy (http://127.0.0.1:8787)...'
-    ];
-
-    const timeouts: number[] = [];
-    setBootTextLog([]);
-
-    sequence.forEach((line, index) => {
-      const t = window.setTimeout(() => {
-        setBootTextLog(prev => [...prev, line]);
-      }, 300 + index * 250);
-      timeouts.push(t);
-    });
-
-    const pingTimeout = window.setTimeout(() => {
-      fetch('http://127.0.0.1:8787/sync')
-        .then((res) => {
-          if (res.ok || res.status === 400 || res.status === 401) {
-            setBootTextLog(prev => [...prev, '▸ Local sync proxy: ONLINE (authentication token detected)']);
-          } else {
-            setBootTextLog(prev => [...prev, '▸ Local sync proxy: OFFLINE (run node sync-server.js to start)']);
-          }
-        })
-        .catch(() => {
-          setBootTextLog(prev => [...prev, '▸ Local sync proxy: OFFLINE (run node sync-server.js to start)']);
-        });
-    }, 300 + sequence.length * 250);
-    timeouts.push(pingTimeout);
-
-    return () => {
-      timeouts.forEach(clearTimeout);
-    };
-  }, [isDecrypted, solvedCount, starredIds.size, totalProblemsCount]);
-
   const launchApp = () => {
     if (isDecrypted) {
       setViewState('app');
       return;
     }
     setLaunchButtonDisabled(true);
-    setLaunchButtonText('[ DECRYPTING CORE DATAFEED... ]');
-    setIsWarping(true);
+    setBootTextLog(['$ boot dsa.boss --mode=focus']);
+
+    const sequence = [
+      '▸ Initializing core diagnostic sequence...',
+      `▸ Catalog successfully indexed: ${totalProblemsCount} algorithm templates`,
+      `▸ Decrypted user profile: ${solvedCount} solved items`,
+      '▸ Pinging local sync server proxy (http://127.0.0.1:8787)...',
+      '▸ Decrypting user keys & configurations...',
+      '▸ STATUS: [■■■■■■■■■■■■■■■■■■■■] 100% COMPLETE'
+    ];
+
+    sequence.forEach((line, index) => {
+      setTimeout(() => {
+        setBootTextLog(prev => [...prev, line]);
+      }, 300 + index * 180);
+    });
 
     setTimeout(() => {
-      setIsDecrypted(true);
-      localStorage.setItem('dsa_boss_decrypted', 'true');
-      setViewState('app');
-    }, 900);
+      setIsWarping(true);
+      setTimeout(() => {
+        setIsDecrypted(true);
+        localStorage.setItem('dsa_boss_decrypted', 'true');
+        setViewState('app');
+      }, 800);
+    }, 300 + sequence.length * 180 + 300);
   };
 
   // Render Landing Page if active view is landing
@@ -873,7 +915,6 @@ export default function App() {
         bootTextLog={bootTextLog}
         launchApp={launchApp}
         launchButtonDisabled={launchButtonDisabled}
-        launchButtonText={launchButtonText}
         isWarping={isWarping}
       />
     );
@@ -919,6 +960,8 @@ export default function App() {
           geminiApiKey={geminiApiKey}
           geminiModel={geminiModel}
           showToast={showToast}
+          aiSheets={aiSheets}
+          setAiSheets={setAiSheets}
         />
       )}
 
@@ -961,6 +1004,8 @@ export default function App() {
           solvedDates={solvedDates}
           layoutPreset={layoutPreset}
           setLayoutPreset={setLayoutPreset}
+          isTopicView={currentTab === 'all'}
+          canonicalDb={canonicalDb}
         />
       )}
 

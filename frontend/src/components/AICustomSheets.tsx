@@ -14,6 +14,8 @@ interface AICustomSheetsProps {
   geminiApiKey: string;
   geminiModel: string;
   showToast: (msg: string, type?: 'success' | 'info' | 'error') => void;
+  aiSheets: AISheet[];
+  setAiSheets: React.Dispatch<React.SetStateAction<AISheet[]>>;
 }
 
 interface AISheet {
@@ -82,18 +84,9 @@ export const AICustomSheets: React.FC<AICustomSheetsProps> = ({
   geminiApiKey,
   geminiModel,
   showToast,
+  aiSheets,
+  setAiSheets,
 }) => {
-  const [aiSheets, setAiSheets] = useState<AISheet[]>(() => {
-    const saved = localStorage.getItem('dsa_ai_sheets');
-    if (!saved) return [];
-    try {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) return parsed;
-    } catch (e) {
-      console.warn("Failed to parse dsa_ai_sheets from localStorage", e);
-    }
-    return [];
-  });
   
   const [activeAiSheetId, setActiveAiSheetId] = useState<string | null>(() => {
     return localStorage.getItem('dsa_active_ai_sheet_id') || null;
@@ -1347,23 +1340,31 @@ Format your output as a single JSON object matching this schema:
                         }}
                       />
                     ) : (
-                      <div
-                        style={{
-                          flex: 1,
-                          minHeight: '300px',
-                          background: '#09090b',
-                          border: '1px solid var(--border)',
-                          borderRadius: '8px',
-                          padding: '12px',
-                          fontFamily: "'JetBrains Mono', monospace",
-                          fontSize: '0.76rem',
-                          whiteSpace: 'pre',
-                          color: '#d4d4d4',
-                          overflow: 'auto',
-                          lineHeight: 1.5
-                        }}
-                        dangerouslySetInnerHTML={{ __html: highlightJS(codeText || activeSec?.template || '') }}
-                      />
+                      (() => {
+                        const rawCode = codeText || activeSec?.template || '';
+                        console.log("=== DEBUG: STAGE 5 (Frontend State & Highlighter Input) ===");
+                        console.log("rawCode raw:", rawCode);
+                        console.log("rawCode JSON:", JSON.stringify(rawCode));
+                        return (
+                          <div
+                            style={{
+                              flex: 1,
+                              minHeight: '300px',
+                              background: '#09090b',
+                              border: '1px solid var(--border)',
+                              borderRadius: '8px',
+                              padding: '12px',
+                              fontFamily: "'JetBrains Mono', monospace",
+                              fontSize: '0.76rem',
+                              whiteSpace: 'pre',
+                              color: '#d4d4d4',
+                              overflow: 'auto',
+                              lineHeight: 1.5
+                            }}
+                            dangerouslySetInnerHTML={{ __html: highlightJS(rawCode) }}
+                          />
+                        );
+                      })()
                     )}
                   </div>
                 )}

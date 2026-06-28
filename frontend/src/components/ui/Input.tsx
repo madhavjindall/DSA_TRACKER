@@ -82,9 +82,12 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
           ref={ref}
           type="text"
           value={value}
-          className={`w-full bg-background border border-border text-foreground rounded-input py-space-2 pl-9 pr-space-8 text-small outline-none focus:border-accent focus:ring-1 focus:ring-accent-border transition-all duration-fast ease-standard ${className}`}
+          className={`w-full bg-background border border-border text-foreground rounded-input py-space-2 pl-9 pr-12 text-small outline-none focus:border-accent focus:ring-1 focus:ring-accent-border transition-all duration-fast ease-standard ${className}`}
           {...props}
         />
+        {!value && (
+          <kbd className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none select-none opacity-60 text-[9px] px-1.5 py-0.5 rounded bg-white/[0.04] border border-white/[0.08] font-mono">⌘K</kbd>
+        )}
         {value && onClear && (
           <button
             onClick={onClear}

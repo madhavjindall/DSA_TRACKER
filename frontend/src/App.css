@@ -6,8 +6,8 @@
     --surface: #0e0e11;        /* Dark zinc surface */
     --surface-hover: #18181b;  /* Zinc 800 */
     --surface-active: #27272a; /* Zinc 700 */
-    --border: rgba(255, 255, 255, 0.04);         /* Thin borders */
-    --border-hover: rgba(255, 255, 255, 0.08);
+    --border: rgba(255, 255, 255, 0.015);         /* Soft border */
+    --border-hover: rgba(255, 255, 255, 0.04);
     --accent: #6366f1;         /* Clean indigo accent */
     --accent-muted: rgba(99, 102, 241, 0.08);
     --accent-border: rgba(99, 102, 241, 0.2);
@@ -1598,12 +1598,12 @@
 
   /* ── LEGEND APP STYLING OVERRIDES (COFFEE & WORKSPACE THEME) ── */
   :root {
-    --bg: #131211;             /* Espresso black */
-    --surface: #1e1c1a;        /* Deep coffee slate */
-    --surface-hover: #262321;  /* Hover warm slate */
-    --surface-active: #322e2a; /* Active warm slate */
-    --border: #2c2927;         /* Neat coffee border */
-    --border-hover: #3c3834;
+    --bg: #131211;             /* Surface 0 (Application background) */
+    --surface: #181615;        /* Surface 1 (Workspace panel) */
+    --surface-hover: #221f1e;  /* Surface 2 (Passive cards) */
+    --surface-active: #2c2927; /* Surface 3 (Active states) */
+    --border: rgba(255, 255, 255, 0.015);         /* Soft dividers */
+    --border-hover: rgba(255, 255, 255, 0.04);
     --accent: #f27b50;         /* Soft salmon-orange from Legend */
     --accent-muted: rgba(242, 123, 80, 0.08);
     --accent-border: rgba(242, 123, 80, 0.2);
@@ -2911,4 +2911,304 @@
     .resize-gutter {
       display: none !important;
     }
+  }
+
+  /* ==========================================================================
+     DESIGN SYSTEM AUDIT: REMOVE ALL UNNECESSARY BORDERS
+     ========================================================================== */
+
+  /* Surface Hierarchy (Coffee Theme Native colors) */
+  :root {
+    --bg: #131211 !important;             /* Surface 0: App background */
+    --surface: #181615 !important;        /* Surface 1: Workspace */
+    --surface-hover: #221f1e !important;  /* Surface 2: Cards / Inactive items */
+    --surface-active: #2c2927 !important; /* Surface 3: Selected elements */
+    --popover: #36322f !important;        /* Surface 4: Modals / Floating popups */
+    --border: transparent !important;      /* Zero outlines by default */
+  }
+
+  /* Refined soft border outline and consistent shadow values for Obsidian cards */
+  .workspace-container,
+  .roadmap-container,
+  .learning-panel,
+  .nav-tabs,
+  .controls-bar,
+  .dashboard-banner,
+  .metric-card,
+  .sheet-card,
+  .pattern-card,
+  .stage-card,
+  .premium-card,
+  .doc-section-card,
+  .setup-drawer,
+  .terminal-box,
+  .empty-state,
+  .toast,
+  .badge-premium,
+  .stat-pill,
+  .prob-link,
+  .pattern-tag,
+  .note-chip {
+    border: 1px solid rgba(255, 255, 255, 0.04) !important;
+    box-shadow: var(--shadow-small) !important;
+  }
+
+  .problems-timeline {
+    border: none !important;
+    border-left: 1.5px solid rgba(255, 255, 255, 0.05) !important;
+    box-shadow: none !important;
+  }
+
+  .timeline-bullet {
+    border: 2px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  /* Only allow borders/left-indicators for selected / active states */
+  .sheet-card.active,
+  .pattern-card.active,
+  .stage-card.active {
+    border: none !important;
+    border-left: 3px solid var(--accent) !important;
+    background: var(--surface-active) !important;
+    box-shadow: var(--shadow-medium) !important;
+  }
+
+  /* Workspace tabs visual polish (active tab gets clean accent indicator) */
+  .workspace-tab {
+    border: none !important;
+    background: transparent !important;
+    border-radius: 6px !important;
+  }
+  .workspace-tab.active {
+    background: var(--surface-active) !important;
+    border-bottom: 2px solid var(--accent) !important;
+    border-radius: 6px 6px 0 0 !important;
+  }
+
+  /* Default inputs: soft borders and consistent dark backgrounds */
+  .search-box,
+  .sync-input,
+  .notepad-textarea {
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+    background: rgba(9, 9, 11, 0.8) !important;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+  }
+  .search-box:focus,
+  .sync-input:focus,
+  .notepad-textarea:focus {
+    border-color: var(--color-accent) !important;
+    box-shadow: 0 0 0 2px var(--color-accent-border) !important;
+  }
+
+  /* Dividers and thin soft separators */
+  .top-header,
+  .stage-navigation-tabs,
+  .difficulty-filters,
+  .problem-row,
+  .pratyush-section-header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    border-top: none !important;
+    border-left: none !important;
+    border-right: none !important;
+  }
+
+  /* Resize splitter handle styling */
+  .resize-gutter {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: none !important;
+  }
+  .resize-gutter:hover,
+  .resize-gutter.active {
+    background: var(--accent) !important;
+  }
+
+  /* Clean keyboard shortcuts layout (kbd) */
+  kbd {
+    border: none !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    box-shadow: none !important;
+  }
+
+  /* Global border reset for elements using tailwind classes */
+  div.border:not(.active):not(:focus),
+  div.border-border:not(.active):not(:focus),
+  button.border:not(.active):not(:focus) {
+    border-color: transparent !important;
+  }
+
+  /* Redesigned Topic Knowledge Explorer styles */
+  .topic-explorer {
+    background-color: #0c0c0e !important;
+  }
+  
+  .hover-card-header {
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+  .hover-card-header:hover {
+    background-color: rgba(255, 255, 255, 0.015) !important;
+  }
+  
+  .hover-subcard-header {
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+  .hover-subcard-header:hover {
+    background-color: rgba(255, 255, 255, 0.012) !important;
+  }
+
+  .hover-context-item {
+    transition: background-color 120ms ease;
+  }
+  .hover-context-item:hover {
+    background-color: rgba(255, 255, 255, 0.04) !important;
+  }
+  
+  .btn-premium {
+    transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+  }
+  .btn-premium:hover {
+    background-color: rgba(255, 255, 255, 0.04) !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+    transform: translateY(-0.5px);
+  }
+  .btn-premium:active {
+    transform: translateY(0.5px);
+  }
+
+  .btn-show-more {
+    transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+  }
+  .btn-show-more:hover {
+    background-color: rgba(255, 255, 255, 0.035) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+    transform: translateY(-0.5px);
+  }
+  .btn-show-more:active {
+    transform: translateY(0.5px);
+  }
+
+  /* ==========================================================================
+     PRO-LEVEL UI/UX REFINEMENTS & METICULOUS POLISH OVERRIDES
+     ========================================================================== */
+  
+  /* Sticky Header Visual Polish */
+  .top-header {
+    background: rgba(19, 18, 17, 0.8) !important;
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4) !important;
+  }
+
+  /* Sidebar Active & Hover States */
+  .sidebar {
+    background: #11100f !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.04) !important;
+  }
+
+  .nav-tab {
+    transition: all var(--duration-fast) var(--ease-standard) !important;
+    border-left: 2px solid transparent !important;
+    font-weight: 500 !important;
+  }
+
+  .nav-tab.active {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border-left: 2px solid var(--color-accent) !important;
+    color: #ffffff !important;
+    font-weight: 600 !important;
+    box-shadow: inset 4px 0 10px rgba(255, 255, 255, 0.01) !important;
+  }
+
+  /* Developer Keyboard Shortcut Indicators (<kbd>) */
+  kbd {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+    border-radius: 4px !important;
+    padding: 1.5px 5px !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 10px !important;
+    color: var(--color-muted) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4) !important;
+  }
+
+  /* Stat Pills UI Polish */
+  .stat-pill {
+    background: rgba(255, 255, 255, 0.015) !important;
+    border: 1px solid rgba(255, 255, 255, 0.04) !important;
+    border-radius: 6px !important;
+    padding: 4px 8px !important;
+    transition: background-color 150ms ease, border-color 150ms ease !important;
+  }
+  .stat-pill:hover {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+  }
+  .stat-pill.highlight {
+    background: rgba(242, 123, 80, 0.05) !important;
+    border: 1px solid rgba(242, 123, 80, 0.15) !important;
+  }
+
+  /* Dialog Overlay Blur and Scale Animations */
+  .fixed.inset-0.z-\[2000\] {
+    backdrop-filter: blur(6px) !important;
+    -webkit-backdrop-filter: blur(6px) !important;
+  }
+
+  /* Premium Form Input Transitions */
+  .input-premium {
+    background: rgba(9, 9, 11, 0.8) !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+    border-radius: var(--radius-input) !important;
+    color: var(--color-foreground) !important;
+    font-size: var(--font-size-small) !important;
+    padding: var(--space-2) var(--space-3) !important;
+    transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard) !important;
+  }
+  .input-premium:focus {
+    border-color: var(--color-accent) !important;
+    box-shadow: 0 0 0 2px var(--color-accent-border) !important;
+  }
+
+  /* Scrollbar Customization for modern browsers */
+  ::-webkit-scrollbar {
+    width: 6px !important;
+    height: 6px !important;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent !important;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border-radius: var(--radius-badge) !important;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.15) !important;
+  }
+
+  /* Toast Container Stacking */
+  .toast-stack {
+    right: 24px !important;
+    bottom: 24px !important;
+    gap: 8px !important;
+  }
+
+  /* Layout Presets dropdown polish */
+  select.bg-\[\#1c1a18\] {
+    background: rgba(25, 24, 23, 0.9) !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+    border-radius: 6px !important;
+    padding: 4px 10px !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    transition: border-color 150ms ease !important;
+  }
+  select.bg-\[\#1c1a18\]:hover {
+    border-color: rgba(255, 255, 255, 0.15) !important;
+  }
+
+  /* Command Palette visual polish */
+  .fixed.inset-0.z-\[99999\] {
+    background-color: rgba(9, 9, 11, 0.75) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
   }

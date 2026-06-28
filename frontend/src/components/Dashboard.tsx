@@ -98,72 +98,108 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
   };
 
+  const recentProblemsList = React.useMemo(() => {
+    const list: any[] = [];
+    curatedSheets.forEach(sheet => {
+      const unsolved = sheet.problems.find((p: any) => !solvedIds.has(p.id));
+      if (unsolved && !list.some(x => x.id === unsolved.id)) {
+        list.push({
+          ...unsolved,
+          sheetName: sheet.name,
+          sheetId: sheet.id
+        });
+      }
+    });
+    return list.slice(0, 4);
+  }, [curatedSheets, solvedIds]);
+
   const renderDashboardHero = () => {
-    const streakText = streakDays > 0 ? `${streakDays} Day Streak` : 'No Streak';
+    const greeting = (() => {
+      const hr = new Date().getHours();
+      if (hr < 12) return 'Good Morning, Madhav 👋';
+      if (hr < 17) return 'Good Afternoon, Madhav 👋';
+      return 'Good Evening, Madhav 👋';
+    })();
+
+    const estTime = nextRecommendedProblem
+      ? nextRecommendedProblem.problem.diff === 'Easy' ? '8 min'
+        : nextRecommendedProblem.problem.diff === 'Medium' ? '15 min'
+        : '25 min'
+      : '0 min';
+
+    const streakText = streakDays > 0 ? `${streakDays} Day Streak` : '0 Day Streak';
 
     return (
-      <div className="dashboard-hero-container grid grid-cols-1 lg:grid-cols-3 gap-space-6 p-space-6 md:p-space-8 rounded-dialog border border-border bg-gradient-to-br from-surface to-background/50 shadow-floating overflow-hidden relative mb-space-8 select-none">
+      <div className="dashboard-hero-container grid grid-cols-1 md:grid-cols-12 gap-space-6 p-space-6 md:p-space-8 rounded-dialog border border-border bg-gradient-to-br from-surface to-background/50 shadow-floating overflow-hidden relative mb-space-10 select-none">
         {/* Glow effect */}
-        <div className="absolute top-0 right-0 w-80 h-80 bg-accent/5 rounded-full blur-[100px] pointer-events-none" />
+        <div className="absolute top-0 right-0 w-96 h-96 bg-accent/5 rounded-full blur-[120px] pointer-events-none" />
 
-        {/* Left Column: Welcome & Info */}
-        <div className="flex flex-col justify-between gap-space-4 lg:col-span-1 border-b lg:border-b-0 lg:border-r border-border pb-space-4 lg:pb-0 lg:pr-space-6">
+        {/* Col 1: Welcome (span 5) */}
+        <div className="md:col-span-5 flex flex-col justify-between gap-space-6 md:border-r border-border md:pr-space-8">
           <div>
-            <div className="text-[10px] text-accent font-bold uppercase tracking-widest font-mono mb-space-1">Focus • Outline • Solve</div>
-            <h1 className="text-display font-bold text-foreground tracking-tight leading-none mb-space-2 font-lora">dsa.boss</h1>
-            <p className="text-small text-muted leading-relaxed max-w-[320px]">
-              A premium personal algorithm workspace. Trace recursively, study AI pattern documentation, and monitor solved progress.
+            <h1 className="text-h1 font-extrabold text-foreground tracking-tight leading-tight mb-2">
+              {greeting}
+            </h1>
+            <p className="text-body text-muted leading-relaxed m-0">
+              Continue your DSA journey. Focus on core patterns, trace recursive calls, and build consistency.
             </p>
           </div>
-          
-          <div className="flex items-center gap-space-3 flex-wrap">
-            <div className="flex items-center gap-space-2 bg-accent/5 border border-accent/20 rounded-button px-space-3 py-space-1.5">
-              <Flame size={14} className="text-accent" />
-              <span className="text-caption font-bold text-foreground">{streakText}</span>
-            </div>
-            <div className="flex items-center gap-space-2 bg-white/[0.02] border border-border rounded-button px-space-3 py-space-1.5">
-              <Clock size={14} className="text-muted-foreground" />
-              <span className="text-caption text-muted">{unsolvedCount > 0 ? `${estRemainingHrs}h remaining` : 'Done'}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Middle Column: Next recommended problem */}
-        <div className="flex flex-col justify-between gap-space-4 lg:col-span-1 border-b lg:border-b-0 lg:border-r border-border pb-space-4 lg:pb-0 lg:pr-space-6">
-          <div>
-            <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest font-mono block mb-space-2">Next Recommended Problem</span>
-            {nextRecommendedProblem ? (
-              <div className="flex flex-col gap-space-1">
-                <span className="text-body font-bold text-foreground leading-snug">
-                  {nextRecommendedProblem.problem.name}
-                </span>
-                <span className="text-caption text-muted">
-                  Topic: {nextRecommendedProblem.patternName} • Diff: <span className={
-                    nextRecommendedProblem.problem.diff === 'Easy' ? 'text-success' : 
-                    nextRecommendedProblem.problem.diff === 'Medium' ? 'text-warning' : 'text-danger'
-                  }>{nextRecommendedProblem.problem.diff}</span>
-                </span>
-              </div>
-            ) : (
-              <span className="text-small text-success font-semibold">All problems completed! 🎉</span>
-            )}
-          </div>
-
           {nextRecommendedProblem && (
             <button 
               onClick={handleSolveAndLearnClick}
-              className="w-full sm:w-fit bg-accent text-accent-foreground hover:bg-accent-hover active:scale-95 transition-all px-space-4 py-space-2 rounded-button text-small font-bold cursor-pointer flex items-center justify-center gap-space-2 shadow-glow border-none outline-none"
+              className="btn-premium w-full sm:w-fit bg-accent text-accent-foreground hover:bg-accent-hover px-space-6 py-space-3 rounded-button font-bold text-small flex items-center justify-center gap-2 shadow-glow border-none cursor-pointer outline-none transition-all active:scale-[0.98]"
             >
-              Solve & Learn <ArrowRight size={14} />
+              Continue Learning <ArrowRight size={14} />
             </button>
           )}
         </div>
 
-        {/* Right Column: Progress radial and breakdowns */}
-        <div className="flex flex-col justify-between gap-space-4 lg:col-span-1">
+        {/* Col 2: Current Problem (span 4) */}
+        <div className="md:col-span-4 flex flex-col justify-between gap-space-4 md:border-r border-border md:px-space-8">
           <div>
-            <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest font-mono block mb-space-2">Overall Progress</span>
-            <div className="flex items-center gap-space-5">
+            <span className="text-[10px] text-muted font-bold uppercase tracking-widest font-mono block mb-2">Current Problem</span>
+            {nextRecommendedProblem ? (
+              <div className="flex flex-col gap-1.5">
+                <h4 className="text-body font-bold text-foreground leading-snug m-0">
+                  {nextRecommendedProblem.problem.name}
+                </h4>
+                <span className="text-caption text-muted font-medium">
+                  {nextRecommendedProblem.patternName}
+                </span>
+                <div>
+                  <span className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded ${
+                    nextRecommendedProblem.problem.diff === 'Easy' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/25' : 
+                    nextRecommendedProblem.problem.diff === 'Medium' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/25' : 
+                    'bg-red-500/10 text-red-400 border border-red-500/25'
+                  }`}>
+                    {nextRecommendedProblem.problem.diff}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <span className="text-small text-success font-semibold">All templates completed! 🎉</span>
+            )}
+          </div>
+
+          <div>
+            <span className="text-[10px] text-muted font-bold uppercase tracking-widest font-mono block mb-1">Estimated Time</span>
+            <span className="text-caption text-foreground font-bold font-mono">{estTime}</span>
+          </div>
+        </div>
+
+        {/* Col 3: Streak & Progress Ring (span 3) */}
+        <div className="md:col-span-3 flex flex-col justify-between gap-space-4 md:pl-space-8">
+          <div>
+            <span className="text-[10px] text-muted font-bold uppercase tracking-widest font-mono block mb-2">Streak</span>
+            <div className="flex items-center gap-2">
+              <Flame size={16} className="text-accent fill-accent/10" />
+              <span className="text-body font-bold text-foreground leading-none">{streakText}</span>
+            </div>
+          </div>
+
+          <div>
+            <span className="text-[10px] text-muted font-bold uppercase tracking-widest font-mono block mb-2">Progress</span>
+            <div className="flex items-center gap-space-4">
               <div className="relative flex items-center justify-center">
                 <svg className="progress-ring" width="68" height="68">
                   <circle className="progress-ring-bg" stroke="rgba(255, 255, 255, 0.02)" strokeWidth="4" fill="transparent" r={radius} cx="34" cy="34" />
@@ -181,33 +217,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     style={{ transition: 'stroke-dashoffset 220ms ease-in-out' }}
                   />
                 </svg>
-                <div className="absolute text-caption font-bold text-foreground">{overallPercentage}%</div>
+                <div className="absolute text-[10px] font-bold text-foreground font-mono">{overallPercentage}%</div>
               </div>
-              <div className="flex flex-col gap-0.5">
-                <span className="text-body font-bold text-foreground leading-tight">
-                  {solvedCount} <span className="text-caption font-normal text-muted">/ {grandTotalProblems} solved</span>
-                </span>
-                <div className="flex items-center gap-1.5 text-caption">
-                  <span className="text-success font-semibold">{easySolved} E</span>
-                  <span className="text-muted-foreground text-[10px]">•</span>
-                  <span className="text-warning font-semibold">{mediumSolved} M</span>
-                  <span className="text-muted-foreground text-[10px]">•</span>
-                  <span className="text-danger font-semibold">{hardSolved} H</span>
-                </div>
+              <div className="flex flex-col">
+                <span className="text-[11px] font-bold text-foreground font-mono">{solvedCount} solved</span>
+                <span className="text-[10px] text-muted font-mono">/ {grandTotalProblems} total</span>
               </div>
             </div>
-          </div>
-
-          <div className="text-caption text-muted flex items-center gap-space-2">
-            <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
-            <span>Consolidated study metrics overview</span>
           </div>
         </div>
       </div>
     );
   };
 
-  // Render weekly study calendar nodes
   const renderWeeklyCalendar = () => {
     const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const now = new Date();
@@ -234,7 +256,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            background: isToday ? 'rgba(99, 102, 241, 0.04)' : 'rgba(255, 255, 255, 0.01)',
+            background: isToday ? 'rgba(242, 123, 80, 0.04)' : 'rgba(255, 255, 255, 0.01)',
             border: `1px solid ${isToday ? 'var(--accent)' : 'var(--border)'}`,
             borderRadius: 'var(--radius-sm)',
             padding: 'var(--space-2) var(--space-1)',
@@ -258,13 +280,52 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
 
     return (
-      <div className="card-premium flex flex-col justify-between" style={{ gridColumn: 'span 1', minHeight: '160px', padding: 'var(--space-4) var(--space-5)' }}>
+      <div className="card-premium flex flex-col justify-between" style={{ minHeight: '160px', padding: 'var(--space-4) var(--space-5)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: 'var(--space-3)' }}>
           <span style={{ fontSize: 'var(--font-small)', fontWeight: 600, color: 'var(--muted)' }}>Study Calendar</span>
-          <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 'var(--font-caption)', color: 'var(--accent)' }}>Daily Target: 3</span>
+          <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 'var(--font-caption)', color: 'var(--accent)' }}>Target: 3</span>
         </div>
         <div className="calendar-days-row" style={{ display: 'flex', gap: 'var(--space-2)', width: '100%' }}>
           {daysElements}
+        </div>
+      </div>
+    );
+  };
+
+  const renderQuickStatsCard = () => {
+    return (
+      <div className="card-premium flex flex-col gap-space-4 p-space-6 bg-surface/35 border border-border rounded-dialog shadow-medium">
+        <h4 className="text-caption font-bold text-muted uppercase tracking-wider m-0">Quick Stats Breakdown</h4>
+        
+        <div className="flex flex-col gap-3">
+          <div className="flex justify-between items-center pb-2 border-b border-white/[0.02]">
+            <span className="text-caption text-muted">Daily Target Goal</span>
+            <span className="text-caption text-foreground font-bold font-mono">3 Problems / day</span>
+          </div>
+
+          <div className="flex justify-between items-center pb-2 border-b border-white/[0.02]">
+            <span className="text-caption text-muted">Current Streak</span>
+            <span className="text-caption text-accent font-bold font-mono">{streakDays} days</span>
+          </div>
+
+          <div className="flex justify-between items-center pb-2 border-b border-white/[0.02]">
+            <span className="text-caption text-muted">Estimated Remaining</span>
+            <span className="text-caption text-foreground font-bold font-mono">{estRemainingHrs}h remaining</span>
+          </div>
+
+          <div className="flex justify-between items-center pb-2 border-b border-white/[0.02]">
+            <span className="text-caption text-muted">Remaining Workload</span>
+            <span className="text-caption text-foreground font-bold font-mono">{unsolvedCount} problems</span>
+          </div>
+
+          <div className="flex flex-col gap-1.5 pt-2">
+            <span className="text-[10px] text-muted font-bold uppercase tracking-wider">Difficulty Solved</span>
+            <div className="flex items-center gap-3 text-[10px] font-mono justify-between">
+              <span className="text-emerald-400 font-bold">{easySolved} Easy</span>
+              <span className="text-amber-400 font-bold">{mediumSolved} Medium</span>
+              <span className="text-red-400 font-bold">{hardSolved} Hard</span>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -276,223 +337,214 @@ export const Dashboard: React.FC<DashboardProps> = ({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
-      style={{ padding: 'var(--space-4) var(--space-4) var(--space-8)' }}
+      style={{ padding: 'var(--space-6) var(--space-6) var(--space-8)' }}
     >
-      <style dangerouslySetInnerHTML={{ __html: `
-        .dashboard-banner-hero {
-          background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.08), transparent 55%),
-                      rgba(18, 18, 21, 0.4);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
-          border: 1px solid var(--border);
-          border-radius: var(--radius-lg);
-          padding: var(--space-6) var(--space-8);
-          position: relative;
-          overflow: hidden;
-          box-shadow: var(--shadow-soft);
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: var(--space-6);
-        }
-        .banner-text h2.gradient-title {
-          background: linear-gradient(90deg, #fafafa, #a1a1aa);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
-          font-weight: 800;
-          font-size: var(--font-display);
-          letter-spacing: -0.025em;
-          line-height: 1.2;
-        }
-        .metrics-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-          gap: var(--space-4);
-          margin-bottom: var(--space-7);
-        }
-        .calendar-day-node:hover {
-          transform: translateY(-2px);
-          background: rgba(255, 255, 255, 0.04) !important;
-          border-color: rgba(99, 102, 241, 0.4) !important;
-        }
-        .calendar-day-node.active {
-          background: rgba(16, 185, 129, 0.04) !important;
-          border-color: rgba(16, 185, 129, 0.25) !important;
-        }
-        .calendar-day-node.target-met {
-          background: rgba(16, 185, 129, 0.08) !important;
-          border-color: rgba(16, 185, 129, 0.45) !important;
-        }
-        .sheet-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-          gap: var(--space-5);
-          margin-bottom: var(--space-8);
-        }
-        .overview-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-          gap: var(--space-4);
-          margin-bottom: var(--space-6);
-        }
-        .pattern-card {
-          background: var(--card);
-          border: 1px solid var(--border);
-          border-radius: var(--radius-md);
-          padding: var(--space-4);
-          cursor: pointer;
-          box-shadow: var(--shadow-soft);
-          transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .pattern-card:hover {
-          transform: translateY(-2px);
-          border-color: var(--accent);
-          box-shadow: var(--shadow-elevated);
-        }
-      `}} />      <div className="overview-inner">
+      <div className="overview-inner">
         {/* Banner Hero Section */}
         {renderDashboardHero()}
 
-        {/* Roadmap Grid & Sidebar Layout */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-space-6 mb-space-8">
-          {/* Main Column: Roadmap Sheets (span 2) */}
-          <div className="xl:col-span-2 flex flex-col gap-space-4">
-            <h3 className="text-h3 font-bold text-foreground m-0">Roadmap Sheets</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-space-5">
-              {curatedSheets.map((sheet) => {
-                const sheetProblemsCount = sheet.problems.length;
-                const sheetSolvedCount = sheet.problems.filter((p: any) => solvedIds.has(p.id)).length;
-                const sheetPct = sheetProblemsCount > 0 ? Math.round((sheetSolvedCount / sheetProblemsCount) * 100) : 0;
+        {/* Responsive 70/30 grid layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-10 gap-space-8 items-start">
+          
+          {/* Left Column (70%) */}
+          <div className="lg:col-span-7 flex flex-col gap-space-10">
+            
+            {/* Roadmap section */}
+            <div className="flex flex-col gap-space-4">
+              <h3 className="text-h3 font-bold text-foreground m-0">Roadmap Sheets</h3>
+              <div className="flex flex-col gap-4">
+                {curatedSheets.map((sheet) => {
+                  const sheetProblemsCount = sheet.problems.length;
+                  const sheetSolvedCount = sheet.problems.filter((p: any) => solvedIds.has(p.id)).length;
+                  const sheetPct = sheetProblemsCount > 0 ? Math.round((sheetSolvedCount / sheetProblemsCount) * 100) : 0;
 
-                const sEasy = sheet.problems.filter((p: any) => p.diff === 'Easy').length;
-                const sMedium = sheet.problems.filter((p: any) => p.diff === 'Medium').length;
-                const sHard = sheet.problems.filter((p: any) => p.diff === 'Hard').length;
+                  const sEasy = sheet.problems.filter((p: any) => p.diff === 'Easy').length;
+                  const sMedium = sheet.problems.filter((p: any) => p.diff === 'Medium').length;
+                  const sHard = sheet.problems.filter((p: any) => p.diff === 'Hard').length;
 
-                const sheetUnsolved = sheetProblemsCount - sheetSolvedCount;
-                const sheetRemainingHrs = Math.floor((sheetUnsolved * 25) / 60);
-                const sheetRemainingMins = (sheetUnsolved * 25) % 60;
+                  const sheetUnsolved = sheetProblemsCount - sheetSolvedCount;
+                  const sheetRemainingHrs = Math.floor((sheetUnsolved * 25) / 60);
+                  const sheetRemainingMins = (sheetUnsolved * 25) % 60;
 
-                const accentColor = sheet.color || 'var(--accent)';
-                const cardStyle = {
-                  '--accent-glow-color': `${accentColor}22`,
-                  '--accent-shadow-color': `${accentColor}05`,
-                } as React.CSSProperties;
-
-                return (
-                  <motion.div
-                    key={sheet.id}
-                    className="roadmap-sheet-card flex flex-col justify-between"
-                    style={{ 
-                      ...cardStyle, 
-                      border: '1px solid var(--border)',
-                      borderRadius: 'var(--radius-lg)',
-                      padding: 'var(--space-5)',
-                      background: 'rgba(18, 18, 21, 0.4)',
-                      boxShadow: 'var(--shadow-soft)',
-                      cursor: 'pointer',
-                      minHeight: '220px'
-                    }}
-                    whileHover={{ 
-                      y: -4, 
-                      borderColor: accentColor, 
-                      boxShadow: 'var(--shadow-elevated)',
-                      backgroundColor: 'rgba(22, 22, 26, 0.55)'
-                    }}
-                    onClick={() => {
-                      setTab(sheet.id);
-                      setActiveSectionIndex(0);
-                      setActiveProblemId(null);
-                    }}
-                  >
-                    <div>
-                      <div className="flex justify-between items-center mb-space-2">
-                        <span className="text-[10px] text-uppercase font-mono font-bold tracking-wider" style={{ color: accentColor }}>Roadmap Sheet</span>
-                        {sheetUnsolved > 0 && (
-                          <span className="text-[10px] flex items-center gap-1 text-muted">
-                            <Clock size={10} /> {sheetRemainingHrs > 0 ? `${sheetRemainingHrs}h left` : `${sheetRemainingMins}m left`}
+                  const accentColor = sheet.color || 'var(--accent)';
+                  
+                  return (
+                    <motion.div
+                      key={sheet.id}
+                      className="roadmap-horizontal-card flex flex-col md:flex-row justify-between items-start md:items-center gap-space-4 border border-border rounded-dialog p-space-6 cursor-pointer select-none bg-surface/40 hover:bg-surface-hover/60 transition-all shadow-medium"
+                      whileHover={{ 
+                        y: -2, 
+                        borderColor: accentColor, 
+                        boxShadow: 'var(--shadow-elevated)'
+                      }}
+                      onClick={() => {
+                        setTab(sheet.id);
+                        setActiveSectionIndex(0);
+                        setActiveProblemId(null);
+                      }}
+                    >
+                      {/* Left: Info */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-3 mb-1.5 flex-wrap">
+                          <span className="text-[10px] font-mono font-bold tracking-wider uppercase px-2 py-0.5 rounded bg-white/[0.02] border border-white/[0.04]" style={{ color: accentColor }}>
+                            Roadmap Sheet
                           </span>
-                        )}
+                          {sheetUnsolved > 0 && (
+                            <span className="text-[10px] font-mono text-muted flex items-center gap-1.5">
+                              <Clock size={12} className="text-muted-foreground" />
+                              {sheetRemainingHrs > 0 ? `${sheetRemainingHrs}h remaining` : `${sheetRemainingMins}m remaining`}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="text-body font-bold text-foreground mb-1 leading-snug">{sheet.name}</h3>
+                        <p className="text-caption text-muted leading-relaxed m-0 max-w-[420px]">{sheet.description}</p>
                       </div>
-                      <h3 className="text-small font-bold text-foreground mb-space-1">{sheet.name}</h3>
-                      <p className="text-caption text-muted leading-relaxed mb-space-4">{sheet.description}</p>
-                    </div>
-                    
-                    <div>
-                      {/* Stats pills */}
-                      <div className="flex gap-1 mb-space-3 flex-wrap">
-                        {sEasy > 0 && <span className="badge-premium text-[10px] px-2 py-0.5">{sEasy} Easy</span>}
-                        {sMedium > 0 && <span className="badge-premium text-[10px] px-2 py-0.5">{sMedium} Med</span>}
-                        {sHard > 0 && <span className="badge-premium text-[10px] px-2 py-0.5">{sHard} Hard</span>}
+
+                      {/* Middle: Progress bar */}
+                      <div className="w-full md:w-48 flex-shrink-0 flex flex-col gap-1.5">
+                        <div className="flex justify-between text-caption font-mono text-muted leading-none">
+                          <span>Progress</span>
+                          <span className="font-bold text-foreground">{sheetSolvedCount}/{sheetProblemsCount} ({sheetPct}%)</span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-white/[0.03] overflow-hidden border border-white/[0.01]">
+                          <div 
+                            className="h-full rounded-full transition-all duration-medium" 
+                            style={{ width: `${sheetPct}%`, background: accentColor }} 
+                          />
+                        </div>
                       </div>
-                      <div className="pc-progress mb-space-2 h-1 rounded bg-white/[0.02] overflow-hidden">
-                        <div className="pc-progress-fill h-full rounded transition-all duration-medium" style={{ width: `${sheetPct}%`, background: accentColor }} />
+
+                      {/* Right: Difficulty distribution + Action button */}
+                      <div className="flex items-center gap-space-4 w-full md:w-auto justify-between md:justify-end flex-wrap">
+                        <div className="flex gap-1.5 flex-wrap">
+                          {sEasy > 0 && (
+                            <span className="text-[9px] font-bold font-mono px-2 py-0.5 rounded bg-emerald-500/5 border border-emerald-500/10 text-emerald-400">
+                              {sEasy} Easy
+                            </span>
+                          )}
+                          {sMedium > 0 && (
+                            <span className="text-[9px] font-bold font-mono px-2 py-0.5 rounded bg-amber-500/5 border border-amber-500/10 text-amber-400">
+                              {sMedium} Med
+                            </span>
+                          )}
+                          {sHard > 0 && (
+                            <span className="text-[9px] font-bold font-mono px-2 py-0.5 rounded bg-red-500/5 border border-red-500/10 text-red-400">
+                              {sHard} Hard
+                            </span>
+                          )}
+                        </div>
+                        
+                        <button className="flex-shrink-0 p-2 rounded-full bg-white/[0.02] border border-border text-muted hover:text-foreground hover:bg-surface-hover transition-colors outline-none cursor-pointer">
+                          <ArrowRight size={14} />
+                        </button>
                       </div>
-                      <div className="meta flex justify-between text-caption text-muted">
-                        <span>
-                          Progress: <b className="text-foreground">{sheetSolvedCount}/{sheetProblemsCount}</b>
-                        </span>
-                        <span className="font-semibold text-foreground">{sheetPct}%</span>
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })}
+                    </motion.div>
+                  );
+                })}
+              </div>
             </div>
+
+            {/* Continue Learning section */}
+            {recentProblemsList.length > 0 && (
+              <div className="flex flex-col gap-space-4">
+                <h3 className="text-h3 font-bold text-foreground m-0">Continue Learning</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-space-4">
+                  {recentProblemsList.map((p) => {
+                    return (
+                      <motion.div
+                        key={p.id}
+                        className="card-premium flex flex-col justify-between p-space-6 bg-surface/35 border border-border rounded-dialog cursor-pointer select-none"
+                        whileHover={{ y: -2, borderColor: 'var(--accent)' }}
+                        onClick={() => {
+                          setTab(p.sheetId);
+                          const sheet = curatedSheets.find(s => s.id === p.sheetId);
+                          if (sheet) {
+                            const secIdx = sheet.sections.findIndex((sec: any) => sec.problems.some((pr: any) => pr.id === p.id));
+                            if (secIdx !== -1) setActiveSectionIndex(secIdx);
+                          }
+                          setActiveProblemId(p.id);
+                        }}
+                      >
+                        <div>
+                          <div className="flex justify-between items-center text-[10px] text-muted font-bold font-mono uppercase mb-2">
+                            <span>{p.sheetName}</span>
+                            <span className={p.diff === 'Easy' ? 'text-emerald-400' : p.diff === 'Medium' ? 'text-amber-400' : 'text-red-400'}>{p.diff}</span>
+                          </div>
+                          <h4 className="text-body font-bold text-foreground m-0 mb-1">{p.name}</h4>
+                        </div>
+                        <span className="text-[10px] text-accent flex items-center gap-1 mt-4 font-mono">Resume Track ➔</span>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Topics & Outline section */}
+            <div className="flex flex-col gap-space-4">
+              <h3 className="text-h3 font-bold text-foreground m-0">Topics & Patterns Outline</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-space-4">
+                {patterns.map((p, idx) => {
+                  const total = p.problems.length;
+                  const done = p.problems.filter(pr => solvedIds.has(pr.id)).length;
+                  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+                  return (
+                    <motion.div
+                      key={p.id}
+                      className="card-premium flex flex-col justify-between p-space-5 bg-surface/35 border border-border rounded-dialog cursor-pointer select-none"
+                      whileHover={{ y: -2, borderColor: 'var(--accent)' }}
+                      onClick={() => {
+                        setTab('all');
+                        setActiveSectionIndex(idx);
+                        setActiveProblemId(null);
+                      }}
+                    >
+                      <div className="flex justify-between items-center mb-4">
+                        <span className="text-[10px] font-mono text-muted">#{String(idx + 1).padStart(2, '0')}</span>
+                        <span className="text-[10px] font-mono text-muted">
+                          {pct === 100 ? 'Complete' : `${pct}%`}
+                        </span>
+                      </div>
+                      <h4 className="text-small font-bold text-foreground m-0 mb-3">{p.name}</h4>
+                      <div>
+                        <div className="w-full h-1 bg-white/[0.02] rounded-full overflow-hidden mb-2">
+                          <div className="h-full rounded-full transition-all duration-medium" style={{ width: `${pct}%`, background: p.color || 'var(--accent)' }} />
+                        </div>
+                        <div className="flex justify-between text-[9px] text-muted font-mono">
+                          <span>{total} items</span>
+                          <span>{done} solved</span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </div>
+
           </div>
 
-          {/* Right Sidebar column: Activity Calendar */}
-          <div className="xl:col-span-1 flex flex-col gap-space-4">
-            <h3 className="text-h3 font-bold text-foreground m-0">Activity Calendar</h3>
-            {renderWeeklyCalendar()}
+          {/* Right Column (30%) */}
+          <div className="lg:col-span-3 flex flex-col gap-space-8">
+            
+            {/* Study Calendar */}
+            <div className="flex flex-col gap-space-4">
+              <h3 className="text-h3 font-bold text-foreground m-0">Calendar</h3>
+              {renderWeeklyCalendar()}
+            </div>
+
+            {/* Quick stats breakdowns */}
+            <div className="flex flex-col gap-space-4">
+              <h3 className="text-h3 font-bold text-foreground m-0">Performance Stats</h3>
+              {renderQuickStatsCard()}
+            </div>
+
           </div>
+
         </div>
 
-        {/* Topics grid */}
-        <div style={{ marginBottom: 'var(--space-6)' }}>
-          <h3 style={{ fontSize: 'var(--font-h3)', fontWeight: 700, color: 'var(--foreground)', marginBottom: 'var(--space-4)' }}>Topics & Patterns Outline</h3>
-          <div className="overview-grid">
-            {patterns.map((p, idx) => {
-              const total = p.problems.length;
-              const done = p.problems.filter(pr => solvedIds.has(pr.id)).length;
-              const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-
-              return (
-                <motion.div
-                  key={p.id}
-                  className="pattern-card flex flex-col justify-between"
-                  style={{ minHeight: '120px' }}
-                  whileHover={{ y: -3, borderColor: 'var(--accent)' }}
-                  onClick={() => {
-                    setTab('all');
-                    setActiveSectionIndex(idx);
-                    setActiveProblemId(null);
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '10px', fontFamily: "'JetBrains Mono', monospace", color: 'var(--muted-foreground)' }}>#{String(idx + 1).padStart(2, '0')}</span>
-                    <span style={{ fontSize: 'var(--font-caption)', color: pct === 100 ? 'var(--easy)' : 'var(--muted)' }}>
-                      {pct === 100 ? 'Complete' : `${pct}%`}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 'var(--font-small)', fontWeight: 650, color: 'var(--foreground)', margin: 'var(--space-2) 0' }}>{p.name}</div>
-                  <div>
-                    <div className="pc-progress" style={{ height: '3px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '1.5px', marginBottom: 'var(--space-2)', overflow: 'hidden' }}>
-                      <div className="pc-progress-fill" style={{ width: `${pct}%`, background: p.color || 'var(--accent)', height: '100%', borderRadius: '1.5px' }} />
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: 'var(--muted-foreground)' }}>
-                      <span>{total} items</span>
-                      <span>{done} solved</span>
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div style={{ textAlign: 'center', fontSize: 'var(--font-caption)', color: 'var(--muted-foreground)', marginTop: 'var(--space-8)', fontFamily: "'JetBrains Mono', monospace", borderTop: '1px solid var(--border)', paddingTop: 'var(--space-6)', marginBottom: 'var(--space-6)' }}>
-          Select any roadmap sheet or topic outline above to launch the 2-pane workspace dashboard.
+        <div style={{ textAlign: 'center', fontSize: 'var(--font-caption)', color: 'var(--muted-foreground)', marginTop: 'var(--space-10)', borderTop: '1px solid var(--border)', paddingTop: 'var(--space-6)' }}>
+          Select any study sheet or outline topic above to launch the 2-pane workspace dashboard.
         </div>
       </div>
     </motion.div>

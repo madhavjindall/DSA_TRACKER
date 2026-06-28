@@ -42,7 +42,7 @@ export const Header: React.FC<HeaderProps> = ({
             <line x1="9" y1="3" x2="9" y2="21"/>
           </svg>
         </button>
-        <div className="search-wrapper w-full max-w-[320px]">
+        <div className="search-wrapper w-full max-w-[380px]">
           <SearchInput
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -53,32 +53,32 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       <div className="header-actions flex items-center gap-space-4 flex-wrap">
-        <div className="difficulty-filters flex items-center gap-space-2">
+        <div className="difficulty-filters flex items-center gap-2">
           <button 
-            className={`filter-btn easy text-caption font-semibold px-2.5 py-1.5 rounded transition-all cursor-pointer ${
+            className={`filter-btn text-caption font-semibold px-3 py-1.5 rounded-lg border transition-all cursor-pointer outline-none ${
               filterDiff === 'Easy' 
-                ? 'bg-success text-white border-success' 
-                : 'text-success hover:bg-success-bg border border-success-border bg-transparent'
+                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 font-bold' 
+                : 'bg-white/[0.02] text-muted hover:text-foreground border-border hover:bg-white/[0.04]'
             }`} 
             onClick={() => setFilterDiff(filterDiff === 'Easy' ? null : 'Easy')}
           >
             Easy
           </button>
           <button 
-            className={`filter-btn medium text-caption font-semibold px-2.5 py-1.5 rounded transition-all cursor-pointer ${
+            className={`filter-btn text-caption font-semibold px-3 py-1.5 rounded-lg border transition-all cursor-pointer outline-none ${
               filterDiff === 'Medium' 
-                ? 'bg-warning text-white border-warning' 
-                : 'text-warning hover:bg-warning-bg border border-warning-border bg-transparent'
+                ? 'bg-amber-500/10 text-amber-400 border-amber-500/30 font-bold' 
+                : 'bg-white/[0.02] text-muted hover:text-foreground border-border hover:bg-white/[0.04]'
             }`} 
             onClick={() => setFilterDiff(filterDiff === 'Medium' ? null : 'Medium')}
           >
             Medium
           </button>
           <button 
-            className={`filter-btn hard text-caption font-semibold px-2.5 py-1.5 rounded transition-all cursor-pointer ${
+            className={`filter-btn text-caption font-semibold px-3 py-1.5 rounded-lg border transition-all cursor-pointer outline-none ${
               filterDiff === 'Hard' 
-                ? 'bg-danger text-white border-danger' 
-                : 'text-danger hover:bg-danger-bg border border-danger-border bg-transparent'
+                ? 'bg-red-500/10 text-red-400 border-red-500/30 font-bold' 
+                : 'bg-white/[0.02] text-muted hover:text-foreground border-border hover:bg-white/[0.04]'
             }`} 
             onClick={() => setFilterDiff(filterDiff === 'Hard' ? null : 'Hard')}
           >

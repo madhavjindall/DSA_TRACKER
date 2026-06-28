@@ -1654,4 +1654,22 @@ export const CURATED_SHEET_SOURCES: CuratedSheetSource[] = [
       { title: '2D Dynamic Programming', items: ['Unique Paths', 'Minimum Path Sum in Grid', 'Minimum Path Sum in Triangle', 'Longest Common Subsequence', 'Edit Distance', 'Palindrome Partitioning II', 'Burst Balloons', 'Minimum Cost to Cut a Stick', 'Regular Expression Matching', 'Wildcard Matching', 'Cherry Pickup II (3D DP)', 'Minimum/Maximum Falling Path Sum'] },
     ],
   },
+  {
+    id: 'blind75',
+    name: 'Blind 75',
+    color: 'linear-gradient(90deg, #ff7e5f, #feb47b)',
+    description: 'The standard 75 questions to cover all essential patterns, matched and consolidated.',
+    sections: [
+      { title: 'Arrays & Hashing', items: ['Two Sum', 'Contains Duplicate', 'Valid Anagram', 'Group Anagrams', 'Top K Frequent Elements', 'Product of Array Except Self', 'Encode and Decode Strings', 'Longest Consecutive Sequence'] },
+      { title: 'Two Pointers & Sliding Window', items: ['Valid Palindrome', '3Sum', 'Container With Most Water', 'Best Time to Buy and Sell Stock', 'Longest Substring Without Repeating Characters', 'Longest Repeating Character Replacement', 'Minimum Window Substring'] },
+      { title: 'Stack & Linked List', items: ['Valid Parentheses', 'Reverse Linked List', 'Linked List Cycle', 'Merge Two Sorted Lists', 'Remove Nth Node From End of List', 'Reorder List'] },
+      { title: 'Trees & Tries', items: ['Invert Binary Tree', 'Maximum Depth of Binary Tree', 'Same Tree', 'Subtree of Another Tree', 'Lowest Common Ancestor of a BST', 'Binary Tree Level Order Traversal', 'Validate Binary Search Tree', 'Kth Smallest Element in a BST', 'Binary Tree Maximum Path Sum', 'Serialize and Deserialize Binary Tree', 'Implement Trie (Prefix Tree)', 'Add and Search Word Data Structure Design', 'Word Search II'] },
+      { title: 'Backtracking & Heap', items: ['Combination Sum', 'Word Search', 'Find Median from Data Stream'] },
+      { title: 'Intervals', items: ['Merge Intervals', 'Insert Interval', 'Non-overlapping Intervals', 'Meeting Rooms', 'Meeting Rooms II'] },
+      { title: 'Graphs & Matrix', items: ['Number of Islands', 'Clone Graph', 'Pacific Atlantic Water Flow', 'Course Schedule', 'Graph Valid Tree', 'Number of Connected Components in an Undirected Graph', 'Rotate Matrix 90 degrees', 'Spiral Matrix', 'Set Matrix Zeroes'] },
+      { title: 'Dynamic Programming', items: ['Climbing Stairs', 'Coin Change', 'Longest Increasing Subsequence', 'Longest Common Subsequence', 'Word Break', 'House Robber', 'House Robber II', 'Decode Ways', 'Unique Paths', 'Jump Game'] },
+      { title: 'Bit Manipulation', items: ['Number of 1 Bits', 'Counting Bits', 'Reverse Bits', 'Missing Number', 'Sum of Two Integers (No + or -)'] }
+    ]
+  }
 ];
+

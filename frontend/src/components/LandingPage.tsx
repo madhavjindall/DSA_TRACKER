@@ -1,54 +1,56 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Brain, Sparkles, Code, Check } from 'lucide-react';
+import { Sparkles, Check, ArrowRight } from 'lucide-react';
+import { VISUALIZATION_REGISTRY } from './VisualizationRegistry';
 
 export interface LandingPageProps {
   bootTextLog: string[];
   launchApp: () => void;
   launchButtonDisabled: boolean;
-  launchButtonText: string;
   isWarping: boolean;
-}
-
-interface Point3D {
-  x: number;
-  y: number;
-  z: number;
-  r: number;
-  color: string;
-  pulse?: number;
-  label?: string;
-}
-
-interface Connection {
-  from: number;
-  to: number;
-  active?: boolean;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   bootTextLog,
   launchApp,
   launchButtonDisabled,
-  launchButtonText,
   isWarping,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [activeDemo, setActiveDemo] = useState<'window' | 'tree' | 'dp'>('window');
-  const [mouseX, setMouseX] = useState(0);
-  const [mouseY, setMouseY] = useState(0);
+  const mouseRef = useRef({ x: 0, y: 0 });
+  const isOffscreenRef = useRef(false);
 
-  // Randomly select one of 3 premium algorithm-themed hero visualizations on mount
-  const [heroTheme] = useState<'tree' | 'galaxy' | 'dpgrid'>(() => {
-    const themes = ['tree', 'galaxy', 'dpgrid'] as const;
-    return themes[Math.floor(Math.random() * themes.length)];
+  // Select a random visualization theme from the registry on mount, avoiding repeats
+  const [activeScene] = useState(() => {
+    const keys = Object.keys(VISUALIZATION_REGISTRY);
+    const lastKey = localStorage.getItem('dsa_last_scene');
+    let available = keys;
+    if (lastKey && keys.length > 1) {
+      available = keys.filter(k => k !== lastKey);
+    }
+    const selected = available[Math.floor(Math.random() * available.length)];
+    localStorage.setItem('dsa_last_scene', selected);
+    return VISUALIZATION_REGISTRY[selected]();
   });
+
+  // Track offscreen visibility to save performance loop
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      isOffscreenRef.current = !entry.isIntersecting;
+    }, { threshold: 0.1 });
+    observer.observe(canvasRef.current);
+    return () => observer.disconnect();
+  }, []);
 
   // Track mouse coordinates for interactive parallax offsets
   useEffect(() => {
     const trackMouse = (e: MouseEvent) => {
-      setMouseX((e.clientX - window.innerWidth / 2) * 0.001);
-      setMouseY((e.clientY - window.innerHeight / 2) * 0.001);
+      mouseRef.current = {
+        x: (e.clientX - window.innerWidth / 2) * 0.001,
+        y: (e.clientY - window.innerHeight / 2) * 0.001
+      };
     };
     window.addEventListener('mousemove', trackMouse);
     return () => window.removeEventListener('mousemove', trackMouse);
@@ -71,185 +73,87 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     };
     window.addEventListener('resize', handleResize);
 
-    // Initializing Visual Assets for the chosen theme
-    const points: Point3D[] = [];
-    const connections: Connection[] = [];
-
-    if (heroTheme === 'tree') {
-      // 15-node full Binary Search Tree in 3D space
-      // Level 0 (Root)
-      points.push({ x: 0, y: -160, z: 0, r: 8, color: '#f27b50', label: 'Root (50)' });
-      // Level 1
-      points.push({ x: -120, y: -80, z: -30, r: 6, color: '#3b82f6', label: 'L (25)' });
-      points.push({ x: 120, y: -80, z: 30, r: 6, color: '#3b82f6', label: 'R (75)' });
-      // Level 2
-      points.push({ x: -180, y: 0, z: -50, r: 5, color: '#10b981', label: 'LL (12)' });
-      points.push({ x: -60, y: 0, z: -10, r: 5, color: '#10b981', label: 'LR (37)' });
-      points.push({ x: 60, y: 0, z: 10, r: 5, color: '#10b981', label: 'RL (62)' });
-      points.push({ x: 180, y: 0, z: 50, r: 5, color: '#10b981', label: 'RR (87)' });
-      // Level 3
-      points.push({ x: -210, y: 80, z: -60, r: 4, color: '#a1a1aa', label: 'LLL (6)' });
-      points.push({ x: -150, y: 80, z: -40, r: 4, color: '#a1a1aa', label: 'LLR (18)' });
-      points.push({ x: -90, y: 80, z: -20, r: 4, color: '#a1a1aa', label: 'LRL (31)' });
-      points.push({ x: -30, y: 80, z: 0, r: 4, color: '#a1a1aa', label: 'LRR (43)' });
-      points.push({ x: 30, y: 80, z: 0, r: 4, color: '#a1a1aa', label: 'RLL (55)' });
-      points.push({ x: 90, y: 80, z: 20, r: 4, color: '#a1a1aa', label: 'RLR (68)' });
-      points.push({ x: 150, y: 80, z: 40, r: 4, color: '#a1a1aa', label: 'RRL (81)' });
-      points.push({ x: 210, y: 80, z: 60, r: 4, color: '#a1a1aa', label: 'RRR (95)' });
-
-      // Parent-Child tree edges
-      const edges = [
-        [0, 1], [0, 2],
-        [1, 3], [1, 4], [2, 5], [2, 6],
-        [3, 7], [3, 8], [4, 9], [4, 10],
-        [5, 11], [5, 12], [6, 13], [6, 14]
-      ];
-      edges.forEach(([from, to]) => connections.push({ from, to }));
-    } else if (heroTheme === 'galaxy') {
-      // Dijkstra Shortest Path Galaxy Network (40 cluster nodes)
-      for (let i = 0; i < 40; i++) {
-        const theta = (i / 40) * Math.PI * 2 * 3; // Spiral winding
-        const radius = 50 + (i / 40) * 160;
-        points.push({
-          x: Math.cos(theta) * radius,
-          y: (Math.random() - 0.5) * 40,
-          z: Math.sin(theta) * radius,
-          r: Math.random() * 3 + 3,
-          color: i % 8 === 0 ? '#f27b50' : '#3b82f6',
-          label: i % 10 === 0 ? `Node ${i}` : undefined
-        });
-      }
-      // Connect near nodes with random edges
-      for (let i = 0; i < points.length; i++) {
-        for (let j = i + 1; j < points.length; j++) {
-          const dx = points[i].x - points[j].x;
-          const dy = points[i].y - points[j].y;
-          const dz = points[i].z - points[j].z;
-          const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-          if (dist < 75) {
-            connections.push({ from: i, to: j, active: Math.random() > 0.85 });
-          }
-        }
-      }
-    } else {
-      // 3D Dynamic Programming Grid Mesh (6x6 plane)
-      for (let r = 0; r < 6; r++) {
-        for (let c = 0; c < 6; c++) {
-          points.push({
-            x: (c - 2.5) * 60,
-            y: 0,
-            z: (r - 2.5) * 60,
-            r: 4,
-            color: '#10b981',
-            label: `[${r},${c}]`
-          });
-        }
-      }
-      // Connect rows and columns
-      for (let r = 0; r < 6; r++) {
-        for (let c = 0; c < 6; c++) {
-          const idx = r * 6 + c;
-          if (c < 5) connections.push({ from: idx, to: idx + 1 });
-          if (r < 5) connections.push({ from: idx, to: idx + 6 });
-        }
-      }
-    }
+    const points = activeScene.points.map(p => ({ ...p }));
+    const connections = activeScene.connections.map(c => ({ ...c }));
 
     let baseAngleY = 0;
     let baseAngleX = 0;
     let frame = 0;
 
     const draw = () => {
+      if (isOffscreenRef.current) {
+        animationId = requestAnimationFrame(draw);
+        return;
+      }
       ctx.clearRect(0, 0, width, height);
       frame++;
 
-      // Slowly increment camera angles
-      baseAngleY += 0.0015;
-      baseAngleX = Math.sin(frame * 0.002) * 0.15; // Vertical breathing tilt
+      baseAngleY += 0.0012;
+      baseAngleX = Math.sin(frame * 0.0015) * 0.12;
 
-      // Incorporate mouse coordinate offsets for responsive parallax panning
-      const angleY = baseAngleY + mouseX * 0.15;
-      const angleX = baseAngleX + mouseY * 0.15;
+      // Volumetric camera zoom breathing
+      const zoomBreathing = 1 + Math.sin(frame * 0.005) * 0.04;
 
-      // Update vertical coordinates dynamically for DP Grid theme (simulating state transitions)
-      if (heroTheme === 'dpgrid') {
-        points.forEach((p, idx) => {
-          const r = Math.floor(idx / 6);
-          const c = idx % 6;
-          p.y = Math.sin(frame * 0.03 + r * 0.5 + c * 0.5) * 24;
-          // Highlight optimal DP cell routes
-          p.color = (r + c === (frame >> 4) % 10) ? '#f27b50' : '#10b981';
-        });
-      }
+      const angleY = baseAngleY + mouseRef.current.x * 0.12;
+      const angleX = baseAngleX + mouseRef.current.y * 0.12;
 
-      // Rotate and Project 3D coordinate points
+      // Update active modular scene logic
+      activeScene.update(points, connections, frame);
+
       const projected = points.map((p) => {
-        // Y-axis rotation
         const cosY = Math.cos(angleY);
         const sinY = Math.sin(angleY);
         let x1 = p.x * cosY - p.z * sinY;
         let z1 = p.z * cosY + p.x * sinY;
 
-        // X-axis rotation
         const cosX = Math.cos(angleX);
         const sinX = Math.sin(angleX);
         let y2 = p.y * cosX - z1 * sinX;
         let z2 = z1 * cosX + p.y * sinX;
 
-        // Perspective scaling formulas
         const fov = 500;
-        const scale = fov / (fov + z2);
+        const scale = (fov / (fov + z2)) * zoomBreathing;
         const x2d = width / 2 + x1 * scale;
         const y2d = height / 2 + y2 * scale;
 
         return { x2d, y2d, scale, r: p.r, color: p.color, label: p.label };
       });
 
-      // Highlight active traversals (e.g. DFS pulse animation in BST)
-      let activeEdgeIndex = -1;
-      if (heroTheme === 'tree') {
-        activeEdgeIndex = Math.floor(frame / 20) % connections.length;
-      }
-
-      // Draw connection wires
-      connections.forEach((conn, index) => {
+      connections.forEach((conn) => {
         const fromNode = projected[conn.from];
         const toNode = projected[conn.to];
-        const isActive = index === activeEdgeIndex || conn.active;
+        if (!fromNode || !toNode) return;
+        const isActive = conn.active;
 
         ctx.beginPath();
         ctx.moveTo(fromNode.x2d, fromNode.y2d);
         ctx.lineTo(toNode.x2d, toNode.y2d);
 
         if (isActive) {
-          ctx.strokeStyle = 'rgba(242, 123, 80, 0.4)';
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = 'rgba(242, 123, 80, 0.45)';
+          ctx.lineWidth = 1.6;
         } else {
-          ctx.strokeStyle = 'rgba(99, 102, 241, 0.08)';
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
           ctx.lineWidth = 0.8;
         }
         ctx.stroke();
       });
 
-      // Draw nodes and glows
       projected.forEach((pNode) => {
         const size = Math.max(1, pNode.r * pNode.scale);
 
-        // Core point
         ctx.fillStyle = pNode.color;
         ctx.beginPath();
         ctx.arc(pNode.x2d, pNode.y2d, size, 0, Math.PI * 2);
         ctx.fill();
 
-        // Shading boundary glow
-        ctx.fillStyle = pNode.color === '#f27b50' ? 'rgba(242, 123, 80, 0.06)' : 'rgba(59, 130, 246, 0.04)';
+        ctx.fillStyle = pNode.color === '#f27b50' ? 'rgba(242, 123, 80, 0.05)' : 'rgba(255, 255, 255, 0.02)';
         ctx.beginPath();
-        ctx.arc(pNode.x2d, pNode.y2d, size * 3, 0, Math.PI * 2);
+        ctx.arc(pNode.x2d, pNode.y2d, size * 2.5, 0, Math.PI * 2);
         ctx.fill();
 
-        // Print nodes values/names
-        if (pNode.label && pNode.scale > 0.8) {
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        if (pNode.label && pNode.scale > 0.85) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
           ctx.font = '8px monospace';
           ctx.fillText(pNode.label, pNode.x2d + 10, pNode.y2d + 3);
         }
@@ -264,7 +168,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       window.removeEventListener('resize', handleResize);
       cancelAnimationFrame(animationId);
     };
-  }, [heroTheme, mouseX, mouseY]);
+  }, [activeScene]);
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -273,266 +177,291 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   return (
     <div className={`landing-wrapper relative overflow-y-auto h-screen bg-[#09090b] text-[#ded5d0] select-none scroll-smooth ${isWarping ? 'fade-out' : ''}`}>
-      {/* Background element textures */}
-      <div className="absolute top-0 left-0 w-full h-full bg-grid pointer-events-none opacity-[0.03] z-0" />
-      <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-accent/5 rounded-full blur-[100px] pointer-events-none z-0" />
-      <div className="absolute bottom-1/4 right-1/4 w-[600px] h-[600px] bg-[#6366f1]/5 rounded-full blur-[160px] pointer-events-none z-0" />
+      {/* Ambient background textures */}
+      <div className="absolute top-0 left-0 w-full h-full bg-grid pointer-events-none opacity-[0.02] z-0" />
+      <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-accent/3 rounded-full blur-[120px] pointer-events-none z-0" />
+      <div className="absolute bottom-1/4 right-1/4 w-[600px] h-[600px] bg-[#6366f1]/3 rounded-full blur-[180px] pointer-events-none z-0" />
 
       {/* Sticky Header Nav */}
       <header className="sticky top-0 w-full h-14 bg-[#09090b]/80 backdrop-blur-md border-b border-white/[0.04] z-50 px-space-6 flex items-center justify-between">
-        <div className="logo text-[1.15rem] font-bold text-foreground font-lora">
+        <div className="logo text-[1.1rem] font-bold text-foreground font-lora">
           dsa<span className="text-accent">.boss</span>
         </div>
-        <nav className="hidden md:flex items-center gap-space-5">
-          <button onClick={() => scrollToSection('features')} className="text-caption text-muted hover:text-foreground transition-colors bg-transparent border-none outline-none cursor-pointer">Features</button>
-          <button onClick={() => scrollToSection('demos')} className="text-caption text-muted hover:text-foreground transition-colors bg-transparent border-none outline-none cursor-pointer">Interactive Demos</button>
-          <button onClick={() => scrollToSection('philosophy')} className="text-caption text-muted hover:text-foreground transition-colors bg-transparent border-none outline-none cursor-pointer">Philosophy</button>
-          <button onClick={() => scrollToSection('gateway')} className="text-caption text-muted hover:text-foreground transition-colors bg-transparent border-none outline-none cursor-pointer">Launch Matrix</button>
+        <nav className="hidden md:flex items-center gap-space-6">
+          <button onClick={() => scrollToSection('mentor')} className="text-caption text-muted hover:text-foreground transition-colors bg-transparent border-none outline-none cursor-pointer">AI Mentor</button>
+          <button onClick={() => scrollToSection('demos')} className="text-caption text-muted hover:text-foreground transition-colors bg-transparent border-none outline-none cursor-pointer">Visualizer</button>
+          <button onClick={() => scrollToSection('roadmaps')} className="text-caption text-muted hover:text-foreground transition-colors bg-transparent border-none outline-none cursor-pointer">Roadmaps</button>
+          <button onClick={() => scrollToSection('gateway')} className="text-caption text-muted hover:text-foreground transition-colors bg-transparent border-none outline-none cursor-pointer">Gateway</button>
         </nav>
         <button
           onClick={() => scrollToSection('gateway')}
-          className="bg-accent text-accent-foreground border-none font-bold text-caption px-space-4 py-1.5 rounded-button cursor-pointer hover:bg-accent-hover transition-all duration-fast select-none flex items-center gap-2"
+          className="bg-accent text-accent-foreground border-none font-bold text-caption px-space-4 py-1.5 rounded-button cursor-pointer hover:bg-accent-hover transition-all duration-fast select-none"
         >
-          Launch App <ArrowRight size={12} />
+          Launch Workspace
         </button>
       </header>
 
-      {/* SECTION 1: HERO (Split 40/60 Layout) */}
-      <section id="hero" className="relative min-h-[90vh] flex items-center justify-center px-space-6 z-10 pt-10">
-        <div className="max-w-[1200px] w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          {/* Left Text Detail */}
+      {/* SCREEN 1: HERO */}
+      <section id="hero" className="relative min-h-[90vh] flex items-center justify-center px-space-6 z-10">
+        <div className="max-w-[1200px] w-full grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
+          {/* Left Text */}
           <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="lg:col-span-5 text-left flex flex-col gap-space-4"
+            className="lg:col-span-5 text-left flex flex-col"
           >
-            <span className="inline-flex items-center gap-2 px-space-3 py-1 rounded-badge bg-accent/10 border border-accent/20 text-accent w-fit text-[10px] font-mono font-bold uppercase tracking-wider">
-              <Sparkles size={10} /> 3D Algorithm Constellation
+            <span className="inline-flex items-center gap-2 text-accent text-[10px] font-mono font-bold uppercase tracking-wider mb-space-4">
+              <Sparkles size={10} /> Socratic whiteboard matrix
             </span>
-            <h1 className="text-display font-extrabold text-foreground tracking-tight m-0 leading-tight font-lora">
+            <h1 className="text-display font-extrabold text-foreground tracking-tight m-0 leading-tight font-lora mb-space-4" style={{ fontSize: '3.6rem' }}>
               Whiteboard <br />
               Algorithmic <br />
-              <span className="bg-gradient-to-r from-accent to-[#6366f1] bg-clip-text text-transparent">Mastery</span>
+              <span className="bg-gradient-to-r from-accent via-indigo-400 to-[#f27b50] bg-clip-text text-transparent">Mastery</span>
             </h1>
-            <p className="text-body text-muted leading-relaxed m-0 max-w-[400px]">
-              DSA Boss is a white-glove personal developer workspace engineered to guide you from brute force solutions to optimal patterns Socratic-style.
+            <p className="text-body text-muted leading-relaxed m-0 max-w-[480px] mb-space-6" style={{ opacity: 0.85, fontSize: '0.92rem' }}>
+              DSA Boss is an immersive, 2-pane developer workspace built for Socratic AI tutoring and live visual debugging.
             </p>
 
-            <div className="flex items-center gap-space-3 mt-4">
+            <div className="flex items-center gap-space-5">
               <button
                 onClick={() => scrollToSection('gateway')}
-                className="bg-accent text-accent-foreground border-none font-bold text-small px-space-6 py-2.5 rounded-button cursor-pointer hover:bg-accent-hover transition-all duration-fast shadow-glow flex items-center gap-2"
+                className="cursor-pointer font-medium text-small px-space-6 py-3 select-none flex items-center gap-2"
+                style={{
+                  background: 'var(--accent)',
+                  border: 'none',
+                  color: '#09090b',
+                  borderRadius: '12px',
+                  transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                  boxShadow: '0 4px 14px rgba(242, 123, 80, 0.2)',
+                  fontSize: '0.82rem'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'scale(1.03)';
+                  e.currentTarget.style.boxShadow = '0 0 20px rgba(242, 123, 80, 0.45)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'none';
+                  e.currentTarget.style.boxShadow = '0 4px 14px rgba(242, 123, 80, 0.2)';
+                }}
+                onMouseDown={(e) => {
+                  e.currentTarget.style.transform = 'scale(0.97)';
+                }}
+                onMouseUp={(e) => {
+                  e.currentTarget.style.transform = 'scale(1.03)';
+                }}
               >
-                Launch Workspace <ArrowRight size={14} />
+                Launch App <ArrowRight size={14} />
               </button>
+              
               <button
-                onClick={() => scrollToSection('features')}
-                className="bg-white/[0.03] border border-white/10 hover:bg-white/[0.06] text-foreground font-bold text-small px-space-5 py-2.5 rounded-button cursor-pointer transition-colors"
+                onClick={() => scrollToSection('mentor')}
+                className="cursor-pointer font-medium text-small px-space-5 py-3 select-none"
+                style={{
+                  background: 'transparent',
+                  border: '1px solid rgba(255, 255, 255, 0.15)',
+                  color: '#ffffff',
+                  borderRadius: '12px',
+                  transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                  fontSize: '0.82rem'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = 'var(--accent)';
+                  e.currentTarget.style.color = 'var(--accent)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.15)';
+                  e.currentTarget.style.color = '#ffffff';
+                }}
+                onMouseDown={(e) => {
+                  e.currentTarget.style.transform = 'scale(0.97)';
+                }}
+                onMouseUp={(e) => {
+                  e.currentTarget.style.transform = 'none';
+                }}
               >
-                Explore Features
+                Explore Socratic Coach
               </button>
             </div>
           </motion.div>
 
-          {/* Right 3D Visual focal point */}
+          {/* Right 3D Visualizer */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="lg:col-span-7 relative w-full h-[450px] lg:h-[550px] flex items-center justify-center border border-white/[0.02] bg-[#0c0c0e]/30 rounded-card overflow-hidden"
+            transition={{ duration: 0.8, delay: 0.1 }}
+            className="lg:col-span-7 relative w-full h-[480px] lg:h-[580px] flex items-center justify-center bg-[#0c0c0e]/10 rounded-card overflow-hidden"
+            style={{ padding: '24px' }}
           >
-            {/* Visual overlay tag */}
-            <div className="absolute top-4 right-4 text-[9px] font-mono bg-white/[0.03] border border-white/[0.05] text-muted px-2 py-1 rounded">
-              Active: {heroTheme === 'tree' ? 'Infinite Binary Tree' : heroTheme === 'galaxy' ? 'Dijkstra Galaxy Network' : 'Dynamic Programming Mesh'} (WebGL)
+            <div className="absolute top-4 right-4 text-[9px] font-mono text-muted/30 uppercase select-none">
+              active: {activeScene.name}
             </div>
             <canvas ref={canvasRef} className="w-full h-full pointer-events-none" />
           </motion.div>
         </div>
       </section>
 
-      {/* SECTION 2: FEATURES */}
-      <section id="features" className="relative py-20 px-space-6 border-t border-white/[0.02] bg-[#0c0c0e]/30 z-10">
-        <div className="max-w-[1000px] mx-auto">
-          <div className="text-center mb-16">
-            <span className="text-[10px] text-accent font-bold uppercase font-mono tracking-widest block mb-2">IDE Capabilities</span>
-            <h2 className="text-h2 font-bold text-foreground m-0 font-lora">SaaS Developer Architecture</h2>
-            <p className="text-caption text-muted max-w-[420px] mx-auto mt-2 leading-relaxed">
-              Every detail is designed to mimic premium desktop workspaces.
+      {/* SCREEN 2: MEET YOUR AI MENTOR */}
+      <section id="mentor" className="relative min-h-[90vh] flex items-center justify-center px-space-6 border-t border-white/[0.01] bg-[#0c0c0e]/10 z-10">
+        <div className="max-w-[1000px] w-full grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
+          <div className="md:col-span-5 flex flex-col gap-4 text-left">
+            <span className="text-[10px] text-accent font-bold uppercase font-mono tracking-widest">Socratic AI Coach</span>
+            <h2 className="text-h2 font-bold text-foreground m-0 font-lora">Interactive Mentorship</h2>
+            <p className="text-caption text-muted leading-relaxed m-0">
+              The tutor asks leading questions, analyzes edge cases, and traces pointer movements dynamically.
             </p>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-space-6">
-            {[
-              {
-                icon: <Brain className="text-accent" size={20} />,
-                title: 'FAANG DSA Tutor',
-                desc: 'A Socratic mentor that asks interactive questions, tracks variable states, and helps review code without spoiling solutions.'
-              },
-              {
-                icon: <Code className="text-accent" size={20} />,
-                title: 'Resizable Panel Splitter',
-                desc: 'Independently scrollable workspace panels supporting mouse dragging, minimum constraints, and double-click resetting.'
-              },
-              {
-                icon: '⚡',
-                title: 'Workspace Presets',
-                desc: 'Switch layouts dynamically (Learn, Code, Revise, Focus) to adapt your screen space automatically to the active topic.'
-              }
-            ].map((f, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 15 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: i * 0.1 }}
-                className="p-space-6 border border-white/[0.03] bg-[#121214]/40 rounded-card flex flex-col gap-space-3 hover:border-accent/15 transition-colors"
-              >
-                <div className="p-space-3 bg-accent/5 w-fit rounded-button border border-accent/10 text-accent font-bold text-small flex items-center justify-center">{f.icon}</div>
-                <h3 className="text-small font-bold text-foreground m-0">{f.title}</h3>
-                <p className="text-caption text-muted leading-relaxed m-0">{f.desc}</p>
-              </motion.div>
-            ))}
+          <div className="md:col-span-7 w-full bg-[#121214]/40 border border-white/[0.03] rounded-card p-6 flex flex-col gap-4 font-mono text-[11px] leading-relaxed">
+            <div className="flex justify-between items-center text-muted/40 border-b border-white/[0.03] pb-2 text-[9px]">
+              <span>Whiteboard Conversation Drawer</span>
+              <span>LIVE</span>
+            </div>
+            <div className="flex flex-col gap-3">
+              <div>
+                <span className="text-accent font-bold">FAANG Mentor:</span> How would you check for duplicates in the array?
+              </div>
+              <div className="text-[#a1a1aa] pl-4">
+                <span className="font-bold">Student:</span> I can sort first, then traverse linear pairs.
+              </div>
+              <div>
+                <span className="text-accent font-bold">FAANG Mentor:</span> Good. What's the time complexity of sorting? Can we do it in linear time instead?
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* SECTION 3: VISUAL DEMOS */}
-      <section id="demos" className="py-20 px-space-6 border-t border-white/[0.02] z-10 relative">
-        <div className="max-w-[900px] mx-auto">
-          <div className="text-center mb-12">
-            <span className="text-[10px] text-accent font-bold uppercase font-mono tracking-widest block mb-2">Live Previews</span>
-            <h2 className="text-h2 font-bold text-foreground m-0 font-lora">Interactive Algorithm Tracing</h2>
+      {/* SCREEN 3: VISUAL ALGORITHM ENGINE */}
+      <section id="demos" className="relative min-h-[90vh] flex items-center justify-center px-space-6 border-t border-white/[0.01] z-10">
+        <div className="max-w-[1000px] w-full grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
+          <div className="md:col-span-5 flex flex-col gap-4 text-left">
+            <span className="text-[10px] text-accent font-bold uppercase font-mono tracking-widest">Visual Trace</span>
+            <h2 className="text-h2 font-bold text-foreground m-0 font-lora">Interactive Dry Runs</h2>
+            <p className="text-caption text-muted leading-relaxed m-0">
+              Select visual layouts to trace sliding windows, stack operations, or Knapsack memoization tables live.
+            </p>
+            <div className="flex gap-2 mt-2">
+              {(['window', 'tree', 'dp'] as const).map((demo) => (
+                <button
+                  key={demo}
+                  onClick={() => setActiveDemo(demo)}
+                  className={`px-3 py-1 text-[10px] font-bold border rounded-button cursor-pointer transition-colors ${
+                    activeDemo === demo
+                      ? 'bg-accent/10 border-accent/30 text-accent'
+                      : 'bg-transparent border-white/[0.04] text-muted hover:text-foreground'
+                  }`}
+                >
+                  {demo === 'window' ? 'Window' : demo === 'tree' ? 'Traversal' : 'DP Table'}
+                </button>
+              ))}
+            </div>
           </div>
+          <div className="md:col-span-7 w-full bg-[#121214]/40 border border-white/[0.03] rounded-card p-6 flex flex-col justify-center min-h-[220px]">
+            {activeDemo === 'window' && (
+              <div className="flex flex-col gap-4 font-mono text-[11px] text-center">
+                <div className="text-muted/40 text-[9px]">&gt; Sliding Window (Max Substring)</div>
+                <div className="flex justify-center gap-2 items-center">
+                  <span className="p-2 border border-white/[0.04] rounded text-muted">a</span>
+                  <span className="p-2 border border-accent text-accent bg-accent/5 rounded font-bold">b</span>
+                  <span className="p-2 border border-accent text-accent bg-accent/5 rounded font-bold">c</span>
+                  <span className="p-2 border border-accent text-accent bg-accent/5 rounded font-bold">a</span>
+                  <span className="p-2 border border-white/[0.04] rounded text-muted">b</span>
+                </div>
+                <div className="text-accent text-[9px]">Pointers: L = 1, R = 3 | Max Window = 3</div>
+              </div>
+            )}
+            {activeDemo === 'tree' && (
+              <div className="flex flex-col gap-4 font-mono text-[11px] text-center">
+                <div className="text-muted/40 text-[9px]">&gt; Recursive Stack Frame</div>
+                <div className="flex justify-center items-center gap-4">
+                  <div className="p-3 bg-white/[0.01] border border-white/[0.04] rounded">
+                    <div className="text-accent font-bold">50 (Root)</div>
+                  </div>
+                  <span className="text-muted">→</span>
+                  <div className="p-3 bg-accent/5 border border-accent/20 rounded">
+                    <div className="text-accent font-bold">25 (Active)</div>
+                  </div>
+                </div>
+                <div className="text-[10px] text-foreground">Stack Frame Depth: 2 | Visits: [25]</div>
+              </div>
+            )}
+            {activeDemo === 'dp' && (
+              <div className="flex flex-col gap-2 font-mono text-[10px]">
+                <div className="text-muted/40 text-[9px] text-center">&gt; Memoization Cells Grid</div>
+                <div className="grid grid-cols-5 gap-1 text-center max-w-[240px] mx-auto">
+                  <div className="border border-white/5 p-1 bg-white/2">wt\val</div>
+                  <div className="border border-white/5 p-1">1</div>
+                  <div className="border border-white/5 p-1">2</div>
+                  <div className="border border-white/5 p-1">3</div>
+                  <div className="border border-white/5 p-1">4</div>
+                  <div className="border border-white/5 p-1">1 (v=5)</div>
+                  <div className="border border-accent text-accent p-1 bg-accent/5 font-bold">5</div>
+                  <div className="border border-white/5 p-1">5</div>
+                  <div className="border border-white/5 p-1">5</div>
+                  <div className="border border-white/5 p-1">5</div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* SCREEN 4: MASTER STRUCTURED ROADMAPS */}
+      <section id="roadmaps" className="relative min-h-[90vh] flex items-center justify-center px-space-6 border-t border-white/[0.01] bg-[#0c0c0e]/10 z-10">
+        <div className="max-w-[1000px] w-full grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
+          <div className="md:col-span-5 flex flex-col gap-4 text-left">
+            <span className="text-[10px] text-accent font-bold uppercase font-mono tracking-widest">Roadmap System</span>
+            <h2 className="text-h2 font-bold text-foreground m-0 font-lora">Structured Pathways</h2>
+            <p className="text-caption text-muted leading-relaxed m-0">
+              Problems are structured into progressive stages. Toggle between sections to highlight linear traversals and complex grid algorithms.
+            </p>
+          </div>
+          <div className="md:col-span-7 w-full bg-[#121214]/40 border border-white/[0.03] rounded-card p-6 flex flex-col gap-4">
+            <div className="flex gap-2 border-b border-white/[0.03] pb-3 select-none">
+              <span className="px-2 py-0.5 bg-accent/15 text-accent text-[9px] font-bold rounded">Stage 01</span>
+              <span className="px-2 py-0.5 bg-white/[0.02] text-muted text-[9px] font-bold rounded">Stage 02</span>
+              <span className="px-2 py-0.5 bg-white/[0.02] text-muted text-[9px] font-bold rounded">Stage 03</span>
+            </div>
             <div className="flex flex-col gap-2">
-              <button 
-                onClick={() => setActiveDemo('window')} 
-                className={`p-4 border text-left rounded-card transition-all cursor-pointer ${activeDemo === 'window' ? 'bg-accent/5 border-accent/30' : 'bg-transparent border-white/[0.03] hover:bg-white/[0.02]'}`}
-              >
-                <h4 className="text-caption font-bold text-foreground m-0 mb-1">Sliding Window trace</h4>
-                <p className="text-[11px] text-muted m-0">Dynamic pointer bounding updates.</p>
-              </button>
-              <button 
-                onClick={() => setActiveDemo('tree')} 
-                className={`p-4 border text-left rounded-card transition-all cursor-pointer ${activeDemo === 'tree' ? 'bg-accent/5 border-accent/30' : 'bg-transparent border-white/[0.03] hover:bg-white/[0.02]'}`}
-              >
-                <h4 className="text-caption font-bold text-foreground m-0 mb-1">BST Inorder traversal</h4>
-                <p className="text-[11px] text-muted m-0">Recursive stack trace visualizations.</p>
-              </button>
-              <button 
-                onClick={() => setActiveDemo('dp')} 
-                className={`p-4 border text-left rounded-card transition-all cursor-pointer ${activeDemo === 'dp' ? 'bg-accent/5 border-accent/30' : 'bg-transparent border-white/[0.03] hover:bg-white/[0.02]'}`}
-              >
-                <h4 className="text-caption font-bold text-foreground m-0 mb-1">Knapsack DP table</h4>
-                <p className="text-[11px] text-muted m-0">Visual memoization cells grid trace.</p>
-              </button>
-            </div>
-
-            {/* Interactive Demo Viewport */}
-            <div className="md:col-span-2 bg-[#121214] border border-white/[0.03] rounded-card p-6 flex flex-col justify-center min-h-[220px]">
-              {activeDemo === 'window' && (
-                <div className="flex flex-col gap-4 font-mono text-[11px] text-center select-none">
-                  <div className="text-muted mb-2">&gt; Tracking Max Non-Repeating Substring</div>
-                  <div className="flex justify-center gap-2 items-center">
-                    <span className="p-2 border border-white/[0.05] rounded text-muted">a</span>
-                    <span className="p-2 border border-accent text-accent bg-accent/5 rounded font-bold">b</span>
-                    <span className="p-2 border border-accent text-accent bg-accent/5 rounded font-bold">c</span>
-                    <span className="p-2 border border-accent text-accent bg-accent/5 rounded font-bold">a</span>
-                    <span className="p-2 border border-white/[0.05] rounded text-muted">b</span>
-                  </div>
-                  <div className="text-accent text-[9px] mt-2">Pointers: Left = 1, Right = 3 | Max Length = 3</div>
+              <div className="flex items-center justify-between p-2 bg-[#09090b]/40 rounded text-[11px] font-mono">
+                <div className="flex items-center gap-2 text-foreground font-bold">
+                  <div className="text-success"><Check size={12} /></div>
+                  <span>Two Sum</span>
                 </div>
-              )}
-
-              {activeDemo === 'tree' && (
-                <div className="flex flex-col gap-4 font-mono text-[11px] text-center select-none">
-                  <div className="text-muted mb-2">&gt; Visualizing BST Traversal Stack</div>
-                  <div className="flex justify-center items-center gap-4">
-                    <div className="p-3 bg-white/[0.02] border border-white/[0.05] rounded">
-                      <div className="text-accent font-bold text-caption">50</div>
-                      <div className="text-[9px] text-muted-foreground mt-1">Root Node</div>
-                    </div>
-                    <div className="text-muted">→</div>
-                    <div className="p-3 bg-accent/5 border border-accent/20 rounded">
-                      <div className="text-accent font-bold text-caption">25</div>
-                      <div className="text-[9px] text-accent mt-1">Active Left Node</div>
-                    </div>
-                  </div>
-                  <div className="text-caption text-foreground mt-2">Visits: [ 25 ] | Stack depth: 2</div>
-                </div>
-              )}
-
-              {activeDemo === 'dp' && (
-                <div className="flex flex-col gap-2 font-mono text-[10px] select-none">
-                  <div className="text-muted mb-1 text-center">&gt; Memoization Grid (0-1 Knapsack)</div>
-                  <div className="grid grid-cols-5 gap-1 text-center max-w-[280px] mx-auto">
-                    <div className="border border-white/5 p-1 bg-white/2">wt\val</div>
-                    <div className="border border-white/5 p-1">1</div>
-                    <div className="border border-white/5 p-1">2</div>
-                    <div className="border border-white/5 p-1">3</div>
-                    <div className="border border-white/5 p-1">4</div>
-
-                    <div className="border border-white/5 p-1">1 (v=5)</div>
-                    <div className="border border-accent text-accent p-1 bg-accent/5 font-bold">5</div>
-                    <div className="border border-white/5 p-1">5</div>
-                    <div className="border border-white/5 p-1">5</div>
-                    <div className="border border-white/5 p-1">5</div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* SECTION 4: PRODUCT PHILOSOPHY */}
-      <section id="philosophy" className="py-24 px-space-6 border-t border-white/[0.02] bg-[#0c0c0e]/30 z-10">
-        <div className="max-w-[750px] mx-auto text-center">
-          <span className="text-[10px] text-accent font-bold uppercase font-mono tracking-widest block mb-2">Our Philosophy</span>
-          <h2 className="text-h2 font-bold text-foreground m-0 mb-space-4 font-lora">Stop Memorizing Code Templates</h2>
-          <p className="text-body text-muted leading-relaxed m-0 mb-space-5">
-            The standard way to study for FAANG is to copy-paste solutions until your profile has 300 solved problems, which fails during interview whiteboard sessions.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-space-4 text-left max-w-[580px] mx-auto mt-6">
-            <div className="flex gap-3">
-              <div className="w-5 h-5 rounded-full bg-success/15 border border-success/30 flex items-center justify-center text-success flex-shrink-0"><Check size={10} /></div>
-              <div>
-                <h4 className="text-caption font-bold text-foreground m-0">Socratic Nudges</h4>
-                <p className="text-[11px] text-muted m-0 mt-1">Develop algorithms incrementally rather than viewing answers.</p>
+                <span className="text-success font-bold text-[9px]">Easy</span>
               </div>
-            </div>
-            <div className="flex gap-3">
-              <div className="w-5 h-5 rounded-full bg-success/15 border border-success/30 flex items-center justify-center text-success flex-shrink-0"><Check size={10} /></div>
-              <div>
-                <h4 className="text-caption font-bold text-foreground m-0">Whiteboard Focus</h4>
-                <p className="text-[11px] text-muted m-0 mt-1">Concentrate on pointer maps, stack limits, and complexity bounds.</p>
+              <div className="flex items-center justify-between p-2 bg-[#09090b]/40 rounded text-[11px] font-mono">
+                <div className="flex items-center gap-2 text-foreground font-bold">
+                  <div className="text-success"><Check size={12} /></div>
+                  <span>Valid Anagram</span>
+                </div>
+                <span className="text-success font-bold text-[9px]">Easy</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* SECTION 5: GATEWAY TERMINAL */}
-      <section id="gateway" className="py-24 px-space-6 border-t border-white/[0.02] z-10 relative">
-        <div className="max-w-[540px] mx-auto flex flex-col gap-6">
+      {/* SCREEN 5: GATEWAY TERMINAL */}
+      <section id="gateway" className="relative min-h-[90vh] flex items-center justify-center px-space-6 border-t border-white/[0.01] z-10">
+        <div className="max-w-[540px] w-full flex flex-col gap-6">
           <div className="text-center">
-            <span className="text-[10px] text-accent font-bold uppercase font-mono tracking-widest block mb-2">Access Key</span>
-            <h2 className="text-h2 font-bold text-foreground m-0 mb-2">Whiteboard Gateway Matrix</h2>
-            <p className="text-caption text-muted leading-relaxed mt-0 mb-6">
-              Launch the workspace decryptor terminal.
+            <span className="text-[10px] text-accent font-bold uppercase font-mono tracking-widest">Gateway Access</span>
+            <h2 className="text-h2 font-bold text-foreground m-0 mb-1 font-lora">Launch Workspace Shell</h2>
+            <p className="text-caption text-muted leading-relaxed m-0">
+              Run the decrypter sequence to enter the Algorithmic workspace.
             </p>
           </div>
 
-          {/* Console matrix box */}
           <div 
             className="terminal-box" 
             style={{ 
               width: '100%',
               transform: isWarping ? 'scale(0.98) translateY(4px)' : 'none', 
               opacity: isWarping ? 0.6 : 1,
-              transition: 'all 0.4s ease'
+              transition: 'all 0.4s ease',
+              border: 'none',
+              background: '#121214'
             }}
           >
             <div className="terminal-header">
@@ -541,32 +470,63 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="terminal-dot y" />
                 <div className="terminal-dot g" />
               </div>
-              <div className="terminal-title">dsa.boss // gateway_matrix.sh</div>
+              <div className="terminal-title">dsa.boss // matrix_gateway.sh</div>
               <div />
             </div>
-            <div className="terminal-content font-mono text-[11px] p-4 bg-[#09090b] text-[#a1a1aa] overflow-y-auto h-[180px] flex flex-col gap-1">
-              {bootTextLog.filter(Boolean).map((line, idx) => (
-                <p key={idx} className="terminal-line printed m-0" style={{ color: line.startsWith('$') ? '#3b82f6' : (line.includes('ONLINE') ? '#10b981' : (line.includes('OFFLINE') ? '#f59e0b' : 'var(--muted)')) }}>
-                  {line}
-                </p>
-              ))}
-            </div>
-            <div className="p-3 border-t border-white/[0.04] bg-[#0c0c0e]">
-              <button
-                className="launch-btn w-full cursor-pointer bg-transparent border border-accent/40 rounded-button text-foreground hover:bg-accent/10 py-2.5 font-bold font-mono text-caption transition-colors outline-none"
-                onClick={launchApp}
-                disabled={launchButtonDisabled}
-              >
-                {launchButtonText}
-              </button>
-            </div>
+            
+            {bootTextLog.length <= 1 ? (
+              <div className="terminal-content font-mono p-6 bg-[#09090b] text-[#a1a1aa] h-[180px] flex flex-col items-center justify-center text-center gap-3">
+                <span className="text-[11px] text-[#a1a1aa]">Ready to initialize workspace.</span>
+                <button
+                  onClick={launchApp}
+                  disabled={launchButtonDisabled}
+                  className="cursor-pointer select-none font-semibold text-[12px] h-[44px] flex items-center justify-center gap-2"
+                  style={{
+                    width: '220px',
+                    background: 'var(--accent)',
+                    border: 'none',
+                    color: '#ffffff',
+                    borderRadius: '12px',
+                    transition: 'all 0.25s cubic-bezier(.22,.61,.36,1)',
+                    boxShadow: '0 4px 14px rgba(242, 123, 80, 0.2)'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = '#ff8758';
+                    e.currentTarget.style.transform = 'translateY(-2px) scale(1.02)';
+                    e.currentTarget.style.boxShadow = '0 6px 20px rgba(242, 123, 80, 0.4)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'var(--accent)';
+                    e.currentTarget.style.transform = 'none';
+                    e.currentTarget.style.boxShadow = '0 4px 14px rgba(242, 123, 80, 0.2)';
+                  }}
+                  onMouseDown={(e) => {
+                    e.currentTarget.style.transform = 'scale(0.98)';
+                  }}
+                  onMouseUp={(e) => {
+                    e.currentTarget.style.transform = 'translateY(-2px) scale(1.02)';
+                  }}
+                >
+                  Launch Workspace <ArrowRight size={12} />
+                </button>
+                <span className="text-[9px] text-[#52525b]">Press to enter DSA Boss.</span>
+              </div>
+            ) : (
+              <div className="terminal-content font-mono text-[10px] p-4 bg-[#09090b] text-[#a1a1aa] overflow-y-auto h-[180px] flex flex-col gap-1">
+                {bootTextLog.filter(Boolean).map((line, idx) => (
+                  <p key={idx} className="terminal-line printed m-0" style={{ color: line.startsWith('$') ? '#3b82f6' : (line.includes('ONLINE') ? '#10b981' : (line.includes('COMPLETE') ? 'var(--accent)' : 'var(--muted)')) }}>
+                    {line}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-white/[0.02] py-8 text-center text-[10px] text-muted z-10 relative font-mono">
-        <p>© 2026 dsa.boss Inc. Engineered for Socratic algorithm mastery. Caching enabled.</p>
+      <footer className="border-t border-white/[0.01] py-8 text-center text-[9px] text-muted z-10 relative font-mono">
+        <p>© 2026 dsa.boss. Socratic whiteboard diagnostics. Offline cached.</p>
       </footer>
     </div>
   );

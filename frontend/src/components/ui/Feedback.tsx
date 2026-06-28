@@ -98,7 +98,12 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`flex flex-col items-center justify-center text-center p-space-8 border border-dashed border-border rounded-card bg-surface/20 ${className}`}>
+    <motion.div 
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: 'easeOut' }}
+      className={`flex flex-col items-center justify-center text-center p-space-8 border border-dashed border-border rounded-card bg-surface/20 ${className}`}
+    >
       {icon && <div className="text-muted mb-space-3">{icon}</div>}
       <h4 className="text-small font-bold text-foreground mb-space-1">{title}</h4>
       {description && (
@@ -107,6 +112,6 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         </p>
       )}
       {action && <div>{action}</div>}
-    </div>
+    </motion.div>
   );
 };

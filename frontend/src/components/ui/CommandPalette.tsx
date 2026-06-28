@@ -76,8 +76,58 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   // Combine and filter items based on search input
   const filteredItems = React.useMemo(() => {
     const query = search.toLowerCase().trim();
+    
+    // Starred IDs from localStorage
+    const savedStars = localStorage.getItem('dsa_starred_ids');
+    let starredSet = new Set<string>();
+    if (savedStars) {
+      try {
+        const parsed = JSON.parse(savedStars);
+        if (Array.isArray(parsed)) starredSet = new Set<string>(parsed);
+      } catch (e) {}
+    }
+
+    // Recently Opened from localStorage
+    const savedRecents = localStorage.getItem('dsa_recently_opened');
+    let recentIds: string[] = [];
+    if (savedRecents) {
+      try {
+        const parsed = JSON.parse(savedRecents);
+        if (Array.isArray(parsed)) recentIds = parsed;
+      } catch (e) {}
+    }
+
     if (!query) {
-      return systemCommands;
+      // Show system commands + up to 5 bookmarked + up to 5 recently opened
+      const bookmarkedItems = allProblems
+        .filter(p => starredSet.has(p.id))
+        .slice(0, 5)
+        .map(p => ({
+          id: 'star-' + p.id,
+          title: `${p.name} (${p.diff} • ${p.patternName})`,
+          category: '⭐ Bookmarked Problems',
+          icon: <span className="text-[10px] font-mono text-warning">★</span>,
+          action: () => {
+            onSelectTab('all');
+            onSelectProblem(p.patternIndex, p.id);
+          }
+        }));
+
+      const recentItems = allProblems
+        .filter(p => recentIds.includes(p.id))
+        .slice(0, 5)
+        .map(p => ({
+          id: 'recent-' + p.id,
+          title: `${p.name} (${p.diff} • ${p.patternName})`,
+          category: '🕒 Recently Opened',
+          icon: <span className="text-[10px] font-mono text-muted">↺</span>,
+          action: () => {
+            onSelectTab('all');
+            onSelectProblem(p.patternIndex, p.id);
+          }
+        }));
+
+      return [...systemCommands, ...recentItems, ...bookmarkedItems];
     }
 
     const matchedCommands = systemCommands.filter(c => 
@@ -91,7 +141,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: p.id,
         title: `Solve: ${p.name} (${p.diff} • ${p.patternName})`,
         category: 'DSA Problems',
-        icon: <span className={`text-[10px] font-mono px-1 rounded-sm ${p.diff === 'Easy' ? 'text-success bg-success-bg' : p.diff === 'Medium' ? 'text-warning bg-warning-bg' : 'text-danger bg-danger-bg'}`}>{p.diff[0]}</span>,
+        icon: <span className={`text-[10px] font-mono px-1 rounded-sm ${p.diff === 'Easy' ? 'text-[#52b788] bg-[#52b788]/10' : p.diff === 'Medium' ? 'text-[#f39c12] bg-[#f39c12]/10' : 'text-[#e76f51] bg-[#e76f51]/10'}`}>{p.diff[0]}</span>,
         action: () => {
           onSelectTab('all');
           onSelectProblem(p.patternIndex, p.id);

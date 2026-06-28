@@ -61,6 +61,9 @@ export function callGemini({ prompt, systemInstruction, schema, apiKey, model = 
           const data = JSON.parse(body);
           if (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0].text) {
             const text = data.candidates[0].content.parts[0].text;
+            console.log("=== RAW GEMINI RESPONSE TEXT ===");
+            console.log(text);
+            console.log("================================");
             if (schema) {
               resolve(JSON.parse(text));
             } else {

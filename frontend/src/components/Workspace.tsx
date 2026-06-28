@@ -3,8 +3,10 @@ import type { ProblemItem } from '../data/dsaData';
 import { PROBLEM_LINKS } from '../data/dsaData';
 import { parseMarkdown } from '../utils/markdown';
 import { supabase } from '../services/supabase';
-import { FileText, Eye, Code, Brain, ArrowRight, Sparkles, Check, X, Copy, Star, Clock, Flame } from 'lucide-react';
-import { motion } from 'framer-motion';
+import type { CanonicalProblem, CanonicalSheetProblem } from '../utils/dbHelper';
+import { CANONICAL_TOPICS } from '../utils/dbHelper';
+import { FileText, Eye, Code, Brain, ArrowRight, Sparkles, Check, X, Copy, Star, Clock, Flame, Search, ChevronRight, SlidersHorizontal, Maximize2, Minimize2 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 function highlightJS(code: string): string {
   if (!code) return '';
@@ -16,25 +18,35 @@ function highlightJS(code: string): string {
   const comments: string[] = [];
   const strings: string[] = [];
 
-  // Protect comments
+  // Protect comments (line and block comments)
   html = html.replace(/(\/\/.*|\/\*[\s\S]*?\*\/)/g, (match) => {
     comments.push(`<span style="color: #6a9955; font-style: italic;">${match}</span>`);
     return `___COMMENT_PLACEHOLDER_${comments.length - 1}___`;
   });
 
-  // Protect strings
+  // Protect strings (double quote, single quote, template literal)
   html = html.replace(/(["'`])(?:\\.|[^\\])*?\1/g, (match) => {
     strings.push(`<span style="color: #ce9178;">${match}</span>`);
     return `___STRING_PLACEHOLDER_${strings.length - 1}___`;
   });
 
-  // Highlight keywords
-  const keywords = /\b(function|const|let|var|return|for|while|if|else|class|new|break|continue|true|false|null|undefined|import|from|export|default|async|await|try|catch)\b/g;
-  html = html.replace(keywords, '<span style="color: #569cd6; font-weight: bold;">$&</span>');
+  // Highlight control flow keywords in purple (like VS Code / Monaco)
+  const controlKeywords = /\b(return|if|else|for|while|do|break|continue|switch|case|default|try|catch|finally|throw)\b/g;
+  html = html.replace(controlKeywords, '<span style="color: #c586c0;">$&</span>');
 
-  // Highlight standard built-ins and custom methods
-  const builtins = /\b(console|log|push|pop|solve|shift|unshift|Map|Set|Array|Math|min|max)\b/g;
-  html = html.replace(builtins, '<span style="color: #dcdcaa;">$&</span>');
+  // Highlight declaration keywords in blue
+  const declKeywords = /\b(function|const|let|var|class|new|import|from|export|default|async|await|extends|implements|interface|type|public|private|protected|static)\b/g;
+  html = html.replace(declKeywords, '<span style="color: #569cd6;">$&</span>');
+
+  // Highlight special values and references
+  const valueKeywords = /\b(true|false|null|undefined|this|super)\b/g;
+  html = html.replace(valueKeywords, '<span style="color: #569cd6;">$&</span>');
+
+  // Highlight standard built-ins and custom methods (words followed by parenthesis)
+  html = html.replace(/\b(\w+)(?=\s*\()/g, '<span style="color: #dcdcaa;">$1</span>');
+
+  // Highlight types and class names (capitalized words)
+  html = html.replace(/\b([A-Z]\w*)\b/g, '<span style="color: #4ec9b0;">$1</span>');
 
   // Highlight numeric values
   html = html.replace(/\b(\d+)\b/g, '<span style="color: #b5cea8;">$&</span>');
@@ -69,8 +81,10 @@ interface WorkspaceProps {
   geminiModel: string;
   showToast: (msg: string, type?: 'success' | 'info' | 'error') => void;
   solvedDates: Record<string, string>;
-  layoutPreset: 'learning' | 'coding' | 'revision' | 'interview' | 'focus';
-  setLayoutPreset: (preset: 'learning' | 'coding' | 'revision' | 'interview' | 'focus') => void;
+  layoutPreset: 'learning' | 'coding' | 'revision' | 'interview' | 'focus' | 'coach' | 'contest' | 'whiteboard';
+  setLayoutPreset: (preset: 'learning' | 'coding' | 'revision' | 'interview' | 'focus' | 'coach' | 'contest' | 'whiteboard') => void;
+  isTopicView?: boolean;
+  canonicalDb?: { problems: CanonicalProblem[]; sheetProblems: CanonicalSheetProblem[] };
 }
 
 export const Workspace: React.FC<WorkspaceProps> = ({
@@ -92,6 +106,8 @@ export const Workspace: React.FC<WorkspaceProps> = ({
   solvedDates,
   layoutPreset,
   setLayoutPreset,
+  isTopicView = false,
+  canonicalDb = { problems: [], sheetProblems: [] },
 }) => {
   const [activeDetailsTab, setActiveDetailsTab] = useState<'preview' | 'code' | 'notes' | 'ai'>('preview');
   const [noteText, setNoteText] = useState('');
@@ -123,6 +139,207 @@ export const Workspace: React.FC<WorkspaceProps> = ({
 
   // AI Document guide state
   const [isGeneratingGuide, setIsGeneratingGuide] = useState(false);
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; probId: string; patternIdx: number } | null>(null);
+
+  // Local states for Topic View filters, sorting & accordions
+  const [topicSearch, setTopicSearch] = useState('');
+  const [topicDiff, setTopicDiff] = useState<string>('All');
+  const [topicSheet, setTopicSheet] = useState<string>('All');
+  const [topicStatus, setTopicStatus] = useState<string>('All');
+  const [topicSort, setTopicSort] = useState<string>('Alphabetical');
+  const [expandedTopics, setExpandedTopics] = useState<Set<string>>(new Set<string>());
+  const [expandedSubtopics, setExpandedSubtopics] = useState<Set<string>>(new Set<string>());
+  const [subtopicLimits, setSubtopicLimits] = useState<Record<string, number>>({});
+
+  // Canonical problems grouped by Topic & Subtopic, filtered & sorted
+  const groupedData = useMemo(() => {
+    // Group all canonical problems by topic and subtopic
+    const map = new Map<string, Map<string, CanonicalProblem[]>>();
+    
+    // Initialize topics
+    CANONICAL_TOPICS.forEach(topic => {
+      map.set(topic, new Map<string, CanonicalProblem[]>());
+    });
+    
+    const allProblems = canonicalDb?.problems || [];
+    
+    allProblems.forEach(p => {
+      let topicMap = map.get(p.topic);
+      if (!topicMap) {
+        topicMap = new Map<string, CanonicalProblem[]>();
+        map.set(p.topic, topicMap);
+      }
+      
+      let subtopicList = topicMap.get(p.subtopic);
+      if (!subtopicList) {
+        subtopicList = [];
+        topicMap.set(p.subtopic, subtopicList);
+      }
+      subtopicList.push(p);
+    });
+    
+    // Build the final structured array with overall stats and filtered lists
+    const structure: {
+      topic: string;
+      total: number;
+      solved: number;
+      pct: number;
+      subtopics: {
+        name: string;
+        total: number;
+        solved: number;
+        pct: number;
+        problems: CanonicalProblem[];
+      }[];
+      hasMatchingProblems: boolean;
+    }[] = [];
+    
+    let totalFiltered = 0;
+    
+    map.forEach((subtopicMap, topicName) => {
+      let overallTotal = 0;
+      let overallSolved = 0;
+      
+      const subtopicsArray: {
+        name: string;
+        total: number;
+        solved: number;
+        pct: number;
+        problems: CanonicalProblem[];
+      }[] = [];
+      
+      let topicHasMatches = false;
+      
+      subtopicMap.forEach((probs, subName) => {
+        const subTotal = probs.length;
+        const subSolved = probs.filter(p => p.originalIds.some(id => solvedIds.has(id))).length;
+        const subPct = subTotal > 0 ? Math.round((subSolved / subTotal) * 100) : 0;
+        
+        overallTotal += subTotal;
+        overallSolved += subSolved;
+        
+        // Filter subtopic problems
+        let filteredProbs = [...probs];
+        
+        // Apply Sheet Filter
+        if (topicSheet !== 'All') {
+          filteredProbs = filteredProbs.filter(p => {
+            const mappings = (canonicalDb?.sheetProblems || []).filter(sp => sp.problemId === p.id);
+            if (topicSheet === 'a2z') return mappings.some(m => m.sheetId === 'a2z');
+            if (topicSheet === 'neetcode150') return mappings.some(m => m.sheetId === 'neetcode150');
+            if (topicSheet === 'blind75') return mappings.some(m => m.sheetId === 'blind75');
+            if (topicSheet === 'pratyush') return mappings.some(m => m.sheetId === 'pratyush');
+            if (topicSheet === 'ai_custom') return mappings.some(m => m.sheetId.startsWith('ai_'));
+            return true;
+          });
+        }
+        
+        // Apply Difficulty Filter
+        if (topicDiff !== 'All') {
+          filteredProbs = filteredProbs.filter(p => p.difficulty === topicDiff);
+        }
+        
+        // Apply Status Filter
+        if (topicStatus !== 'All') {
+          filteredProbs = filteredProbs.filter(p => {
+            const isSolved = p.originalIds.some(id => solvedIds.has(id));
+            const isStarred = p.originalIds.some(id => starredIds.has(id));
+            const isAttempted = !isSolved && p.originalIds.some(id => {
+              const hasNotes = (localStorage.getItem(`dsa_notes_${id}`) || '').trim().length > 0;
+              const hasCode = (localStorage.getItem(`dsa_code_${id}`) || '').trim().length > 0;
+              return hasNotes || hasCode;
+            });
+            
+            if (topicStatus === 'Solved') return isSolved;
+            if (topicStatus === 'Attempted') return isAttempted;
+            if (topicStatus === 'Unsolved') return !isSolved && !isAttempted;
+            if (topicStatus === 'Bookmarked') return isStarred;
+            return true;
+          });
+        }
+        
+        // Apply Search Query
+        if (topicSearch.trim() !== '') {
+          const q = topicSearch.toLowerCase();
+          filteredProbs = filteredProbs.filter(p => p.title.toLowerCase().includes(q) || (p.leetcodeId && p.leetcodeId.toLowerCase().includes(q)));
+        }
+        
+        // Apply Sorting
+        filteredProbs.sort((a, b) => {
+          if (topicSort === 'Difficulty') {
+            const diffWeight = { Easy: 1, Medium: 2, Hard: 3 };
+            return diffWeight[a.difficulty] - diffWeight[b.difficulty];
+          }
+          if (topicSort === 'Completion') {
+            const aSolved = a.originalIds.some(id => solvedIds.has(id)) ? 1 : 0;
+            const bSolved = b.originalIds.some(id => solvedIds.has(id)) ? 1 : 0;
+            return aSolved - bSolved; // Unsolved first
+          }
+          if (topicSort === 'Sheet count') {
+            const aCount = (canonicalDb?.sheetProblems || []).filter(sp => sp.problemId === a.id).length;
+            const bCount = (canonicalDb?.sheetProblems || []).filter(sp => sp.problemId === b.id).length;
+            return bCount - aCount;
+          }
+          return a.title.localeCompare(b.title);
+        });
+        
+        if (filteredProbs.length > 0) {
+          topicHasMatches = true;
+          totalFiltered += filteredProbs.length;
+        }
+        
+        subtopicsArray.push({
+          name: subName,
+          total: subTotal,
+          solved: subSolved,
+          pct: subPct,
+          problems: filteredProbs
+        });
+      });
+      
+      // Sort subtopics alphabetically
+      subtopicsArray.sort((a, b) => a.name.localeCompare(b.name));
+      
+      const overallPct = overallTotal > 0 ? Math.round((overallSolved / overallTotal) * 100) : 0;
+      
+      structure.push({
+        topic: topicName,
+        total: overallTotal,
+        solved: overallSolved,
+        pct: overallPct,
+        subtopics: subtopicsArray,
+        hasMatchingProblems: topicHasMatches
+      });
+    });
+    
+    // Sort overall topics as defined in CANONICAL_TOPICS order
+    structure.sort((a, b) => CANONICAL_TOPICS.indexOf(a.topic) - CANONICAL_TOPICS.indexOf(b.topic));
+    
+    return {
+      structure,
+      totalFiltered
+    };
+  }, [canonicalDb, topicSheet, topicDiff, topicStatus, topicSearch, topicSort, solvedIds, starredIds]);
+
+  const handleExpandAll = () => {
+    const nextTopics = new Set<string>();
+    const nextSubtopics = new Set<string>();
+    
+    groupedData.structure.forEach(t => {
+      nextTopics.add(t.topic);
+      t.subtopics.forEach(sub => {
+        nextSubtopics.add(`${t.topic}:${sub.name}`);
+      });
+    });
+    
+    setExpandedTopics(nextTopics);
+    setExpandedSubtopics(nextSubtopics);
+  };
+
+  const handleCollapseAll = () => {
+    setExpandedTopics(new Set());
+    setExpandedSubtopics(new Set());
+  };
 
   // Auto-scroll chat to bottom
   useEffect(() => {
@@ -315,6 +532,695 @@ export const Workspace: React.FC<WorkspaceProps> = ({
   const sheetProgressPct = sheetTotalProblems > 0 ? Math.round((sheetSolvedCount / sheetTotalProblems) * 100) : 0;
 
   const isFocusMode = useMemo(() => layoutPreset === 'focus', [layoutPreset]);
+
+  const getBadges = (canId: string) => {
+    if (!canonicalDb || !canonicalDb.sheetProblems) return [];
+    const mappings = canonicalDb.sheetProblems.filter(sp => sp.problemId === canId);
+    const sheets = new Set<string>();
+    mappings.forEach(m => {
+      if (m.sheetId === 'a2z') sheets.add('Striver');
+      else if (m.sheetId === 'neetcode150') sheets.add('NeetCode');
+      else if (m.sheetId === 'blind75') sheets.add('Blind75');
+      else if (m.sheetId === 'pratyush') sheets.add('Pratyush');
+      else sheets.add('AI Sheet');
+    });
+    return Array.from(sheets);
+  };
+
+  const normalizeString = (val: string) => {
+    return String(val || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  };
+
+  const renderTopicExplorer = () => {
+    return (
+      <div 
+        className="roadmap-container topic-explorer"
+        style={{
+          flex: 1,
+          height: '100%',
+          overflowY: 'auto',
+          padding: 'clamp(12px, 3vw, 24px) clamp(16px, 4vw, 36px)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '24px',
+          background: '#0c0c0e'
+        }}
+      >
+        {/* Sticky Top Bar */}
+        <div 
+          style={{
+            position: 'sticky',
+            top: '-24px',
+            margin: '-24px -36px 0px -36px',
+            padding: '20px 36px 16px 36px',
+            background: 'rgba(9, 9, 11, 0.85)',
+            backdropFilter: 'blur(12px)',
+            borderBottom: '1px solid rgba(255,255,255,0.06)',
+            zIndex: 30,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '14px'
+          }}
+        >
+          {/* Search, Action Buttons */}
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative', flex: 1, minWidth: '240px' }}>
+              <Search size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} />
+              <input 
+                type="text"
+                placeholder="Search problems by name or ID (e.g. 'sum')..."
+                value={topicSearch}
+                onChange={(e) => setTopicSearch(e.target.value)}
+                style={{
+                  width: '100%',
+                  background: 'rgba(255, 255, 255, 0.02)',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: '8px',
+                  padding: '8px 12px 8px 32px',
+                  fontSize: '12px',
+                  color: 'var(--foreground)',
+                  outline: 'none',
+                  transition: 'all 180ms ease',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <button
+                onClick={handleExpandAll}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '7px 12px',
+                  fontSize: '11px',
+                  borderRadius: '6px',
+                  background: 'rgba(255,255,255,0.02)',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  color: 'var(--foreground)',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                  outline: 'none',
+                  transition: 'all 150ms ease'
+                }}
+                className="btn-premium"
+              >
+                <Maximize2 size={12} />
+                Expand All
+              </button>
+
+              <button
+                onClick={handleCollapseAll}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '7px 12px',
+                  fontSize: '11px',
+                  borderRadius: '6px',
+                  background: 'rgba(255,255,255,0.02)',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  color: 'var(--foreground)',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                  outline: 'none',
+                  transition: 'all 150ms ease'
+                }}
+                className="btn-premium"
+              >
+                <Minimize2 size={12} />
+                Collapse All
+              </button>
+
+              <button
+                onClick={() => setTopicStatus(prev => prev === 'Bookmarked' ? 'All' : 'Bookmarked')}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '7px 12px',
+                  fontSize: '11px',
+                  borderRadius: '6px',
+                  background: topicStatus === 'Bookmarked' ? 'rgba(245, 158, 11, 0.1)' : 'rgba(255,255,255,0.02)',
+                  border: '1px solid',
+                  borderColor: topicStatus === 'Bookmarked' ? 'var(--accent)' : 'rgba(255,255,255,0.08)',
+                  color: topicStatus === 'Bookmarked' ? 'var(--accent)' : 'var(--foreground)',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                  outline: 'none',
+                  transition: 'all 150ms ease'
+                }}
+              >
+                <Star size={12} fill={topicStatus === 'Bookmarked' ? 'var(--accent)' : 'none'} />
+                Bookmarks
+              </button>
+            </div>
+          </div>
+
+          {/* Filters list */}
+          <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+              {/* Sheet */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ fontSize: '10px', textTransform: 'uppercase', color: 'var(--muted)', fontWeight: 700, fontFamily: 'monospace', letterSpacing: '0.05em' }}>Sheet:</span>
+                <select
+                  value={topicSheet}
+                  onChange={(e) => setTopicSheet(e.target.value)}
+                  style={{
+                    background: '#121214',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    borderRadius: '6px',
+                    padding: '4px 10px 4px 6px',
+                    fontSize: '11px',
+                    color: 'var(--foreground)',
+                    cursor: 'pointer',
+                    outline: 'none'
+                  }}
+                >
+                  <option value="All">All Sheets</option>
+                  <option value="a2z">Striver A2Z</option>
+                  <option value="neetcode150">NeetCode 150</option>
+                  <option value="blind75">Blind 75</option>
+                  <option value="pratyush">Padho with Pratyush</option>
+                  <option value="ai_custom">Custom AI Sheets</option>
+                </select>
+              </div>
+
+              {/* Difficulty */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ fontSize: '10px', textTransform: 'uppercase', color: 'var(--muted)', fontWeight: 700, fontFamily: 'monospace', letterSpacing: '0.05em' }}>Diff:</span>
+                <select
+                  value={topicDiff}
+                  onChange={(e) => setTopicDiff(e.target.value)}
+                  style={{
+                    background: '#121214',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    borderRadius: '6px',
+                    padding: '4px 10px 4px 6px',
+                    fontSize: '11px',
+                    color: 'var(--foreground)',
+                    cursor: 'pointer',
+                    outline: 'none'
+                  }}
+                >
+                  <option value="All">All Difficulties</option>
+                  <option value="Easy">Easy</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Hard">Hard</option>
+                </select>
+              </div>
+
+              {/* Status */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ fontSize: '10px', textTransform: 'uppercase', color: 'var(--muted)', fontWeight: 700, fontFamily: 'monospace', letterSpacing: '0.05em' }}>Status:</span>
+                <select
+                  value={topicStatus === 'Bookmarked' ? 'All' : topicStatus}
+                  onChange={(e) => setTopicStatus(e.target.value)}
+                  style={{
+                    background: '#121214',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    borderRadius: '6px',
+                    padding: '4px 10px 4px 6px',
+                    fontSize: '11px',
+                    color: 'var(--foreground)',
+                    cursor: 'pointer',
+                    outline: 'none'
+                      }}
+                    >
+                      <option value="All">All Statuses</option>
+                      <option value="Solved">Solved</option>
+                      <option value="Attempted">Attempted</option>
+                      <option value="Unsolved">Unsolved</option>
+                    </select>
+                  </div>
+
+                  {/* Sort */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ fontSize: '10px', textTransform: 'uppercase', color: 'var(--muted)', fontWeight: 700, fontFamily: 'monospace', letterSpacing: '0.05em' }}>Sort:</span>
+                    <select
+                      value={topicSort}
+                      onChange={(e) => setTopicSort(e.target.value)}
+                      style={{
+                        background: '#121214',
+                        border: '1px solid rgba(255,255,255,0.08)',
+                        borderRadius: '6px',
+                        padding: '4px 10px 4px 6px',
+                        fontSize: '11px',
+                        color: 'var(--foreground)',
+                        cursor: 'pointer',
+                        outline: 'none'
+                      }}
+                    >
+                      <option value="Alphabetical">Alphabetical</option>
+                      <option value="Difficulty">Difficulty</option>
+                      <option value="Completion">Completion</option>
+                      <option value="Sheet count">Sheet count</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div style={{ fontSize: '11px', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>Showing <strong style={{ color: 'var(--foreground)' }}>{groupedData.totalFiltered}</strong> unique problems</span>
+                  {(topicSearch || topicDiff !== 'All' || topicSheet !== 'All' || topicStatus !== 'All') && (
+                    <button
+                      onClick={() => {
+                        setTopicSearch('');
+                        setTopicDiff('All');
+                        setTopicSheet('All');
+                        setTopicStatus('All');
+                      }}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        color: 'var(--accent)',
+                        cursor: 'pointer',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        padding: 0,
+                        outline: 'none'
+                      }}
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Knowledge Explorer Body */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', paddingBottom: '32px' }}>
+              {groupedData.totalFiltered === 0 ? (
+                /* Empty state when no problems found */
+                <div 
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '80px 24px',
+                    textAlign: 'center',
+                    background: 'rgba(20, 20, 23, 0.4)',
+                    border: '1px solid rgba(255, 255, 255, 0.05)',
+                    borderRadius: '16px',
+                    marginTop: '12px'
+                  }}
+                >
+                  <div style={{
+                    background: 'rgba(245, 158, 11, 0.05)',
+                    border: '1px solid rgba(245, 158, 11, 0.1)',
+                    padding: '16px',
+                    borderRadius: '50%',
+                    marginBottom: '16px',
+                    color: 'var(--accent)'
+                  }}>
+                    <SlidersHorizontal size={24} />
+                  </div>
+                  <h3 style={{ margin: '0 0 8px 0', fontSize: '15px', fontWeight: 700, color: 'var(--foreground)' }}>
+                    No matching problems found
+                  </h3>
+                  <p style={{ margin: 0, fontSize: '12px', color: 'var(--muted)', maxWidth: '360px', lineHeight: 1.5 }}>
+                    We couldn't find any problems matching your search "{topicSearch}" or current filters. Try refining your selections in the top bar.
+                  </p>
+                </div>
+              ) : (
+                /* Grouped Topics list */
+                groupedData.structure.map(t => {
+                  if (!t.hasMatchingProblems) return null;
+                  
+                  const isExpanded = expandedTopics.has(t.topic);
+                  
+                  return (
+                    <div 
+                      key={t.topic}
+                      style={{
+                        background: 'rgba(20, 20, 23, 0.55)',
+                        border: '1px solid rgba(255, 255, 255, 0.04)',
+                        borderRadius: '16px',
+                        boxShadow: '0 4px 20px -2px rgba(0, 0, 0, 0.3)',
+                        overflow: 'hidden',
+                        transition: 'border-color 180ms ease'
+                      }}
+                    >
+                      {/* Topic Card Header */}
+                      <div 
+                        onClick={() => {
+                          setExpandedTopics(prev => {
+                            const next = new Set(prev);
+                            if (next.has(t.topic)) next.delete(t.topic);
+                            else next.add(t.topic);
+                            return next;
+                          });
+                        }}
+                        style={{
+                          padding: '16px 20px',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '10px',
+                          userSelect: 'none',
+                          background: 'rgba(255, 255, 255, 0.005)'
+                        }}
+                        className="hover-card-header"
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <motion.div
+                              animate={{ rotate: isExpanded ? 90 : 0 }}
+                              transition={{ duration: 0.15 }}
+                              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)' }}
+                            >
+                              <ChevronRight size={16} />
+                            </motion.div>
+                            <h3 style={{ fontSize: '15px', fontWeight: 800, color: 'var(--foreground)', margin: 0, letterSpacing: '-0.02em' }}>
+                              {t.topic}
+                            </h3>
+                          </div>
+
+                          <div style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 600 }}>
+                            <span style={{ color: 'var(--foreground)' }}>{t.solved}</span>
+                            <span style={{ color: 'var(--muted-foreground)' }}> / {t.total} Solved</span>
+                            <span style={{ marginLeft: '8px', color: 'var(--accent)', background: 'rgba(245, 158, 11, 0.08)', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: 700 }}>
+                              {t.pct}%
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Topic Progress Bar */}
+                        <div style={{ width: '100%', height: '5px', background: 'rgba(255,255,255,0.03)', borderRadius: '2.5px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.01)' }}>
+                          <div 
+                            style={{ 
+                              width: `${t.pct}%`, 
+                              height: '100%', 
+                              background: 'linear-gradient(90deg, var(--accent) 0%, #f97316 100%)', 
+                              borderRadius: '2.5px',
+                              transition: 'width 0.3s ease-in-out',
+                              boxShadow: '0 0 8px rgba(245, 158, 11, 0.3)'
+                            }} 
+                          />
+                        </div>
+                      </div>
+
+                      {/* Subtopics Accordion */}
+                      <AnimatePresence initial={false}>
+                        {isExpanded && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.2, ease: 'easeInOut' }}
+                            style={{ overflow: 'hidden', background: 'rgba(9, 9, 11, 0.2)', borderTop: '1px solid rgba(255, 255, 255, 0.02)' }}
+                          >
+                            <div style={{ padding: '16px 20px 20px 20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                              {t.subtopics.map(sub => {
+                                if (sub.problems.length === 0) return null;
+                                
+                                const subKey = `${t.topic}:${sub.name}`;
+                                const isSubExpanded = expandedSubtopics.has(subKey);
+                                const subLimit = subtopicLimits[subKey] || 30;
+                                const hasMoreProblems = sub.problems.length > subLimit;
+                                
+                                return (
+                                  <div 
+                                    key={sub.name}
+                                    style={{
+                                      background: 'rgba(20, 20, 23, 0.3)',
+                                      border: '1px solid rgba(255, 255, 255, 0.03)',
+                                      borderRadius: '12px',
+                                      overflow: 'hidden'
+                                    }}
+                                  >
+                                    {/* Subtopic Header */}
+                                    <div 
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setExpandedSubtopics(prev => {
+                                          const next = new Set(prev);
+                                          if (next.has(subKey)) next.delete(subKey);
+                                          else next.add(subKey);
+                                          return next;
+                                        });
+                                      }}
+                                      style={{
+                                        padding: '12px 16px',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        gap: '8px',
+                                        background: 'rgba(255, 255, 255, 0.005)',
+                                        userSelect: 'none'
+                                      }}
+                                      className="hover-subcard-header"
+                                    >
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                          <motion.div
+                                            animate={{ rotate: isSubExpanded ? 90 : 0 }}
+                                            transition={{ duration: 0.15 }}
+                                            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)' }}
+                                          >
+                                            <ChevronRight size={14} />
+                                          </motion.div>
+                                          <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--foreground)' }}>
+                                            {sub.name}
+                                          </span>
+                                        </div>
+                                        <div style={{ fontSize: '11px', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                          <span>{sub.solved} / {sub.total} Solved</span>
+                                          <span style={{ color: 'var(--easy)', fontWeight: 600 }}>({sub.pct}%)</span>
+                                        </div>
+                                      </div>
+
+                                      {/* Subtopic Progress Bar */}
+                                      <div style={{ width: '100%', height: '4px', background: 'rgba(255,255,255,0.02)', borderRadius: '2px', overflow: 'hidden' }}>
+                                        <div 
+                                          style={{ 
+                                            width: `${sub.pct}%`, 
+                                            height: '100%', 
+                                            background: 'rgba(16, 185, 129, 0.65)',
+                                            borderRadius: '2px',
+                                            transition: 'width 0.25s ease-in-out'
+                                          }} 
+                                        />
+                                      </div>
+                                    </div>
+
+                                    {/* Problems Checklist */}
+                                    <AnimatePresence initial={false}>
+                                      {isSubExpanded && (
+                                        <motion.div
+                                          initial={{ height: 0, opacity: 0 }}
+                                          animate={{ height: 'auto', opacity: 1 }}
+                                          exit={{ height: 0, opacity: 0 }}
+                                          transition={{ duration: 0.18, ease: 'easeInOut' }}
+                                          style={{ overflow: 'hidden', background: 'rgba(9, 9, 11, 0.15)', borderTop: '1px solid rgba(255, 255, 255, 0.015)' }}
+                                        >
+                                          <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                            {sub.problems.slice(0, subLimit).map(p => {
+                                              const isSolved = p.originalIds.some(id => solvedIds.has(id));
+                                              const isStarred = p.originalIds.some(id => starredIds.has(id));
+                                              const isActive = p.id === activeProblemId;
+                                              const hasNotes = p.originalIds.some(id => (localStorage.getItem(`dsa_notes_${id}`) || '').trim().length > 0);
+                                              const sheetBadges = getBadges(p.id);
+                                              const estTime = p.difficulty === 'Easy' ? '15m' : p.difficulty === 'Medium' ? '30m' : '45m';
+
+                                              return (
+                                                <motion.div 
+                                                  key={p.id}
+                                                  style={{
+                                                    background: isActive ? 'rgba(99, 102, 241, 0.04)' : 'rgba(18, 18, 21, 0.35)',
+                                                    border: '1px solid',
+                                                    borderColor: isActive ? 'var(--accent)' : 'rgba(255, 255, 255, 0.03)',
+                                                    borderRadius: '8px',
+                                                    padding: '8px 12px',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'space-between',
+                                                    cursor: 'pointer',
+                                                    transition: 'all 180ms ease'
+                                                  }}
+                                                  whileHover={{
+                                                    y: -1.5,
+                                                    borderColor: isActive ? 'var(--accent)' : 'rgba(255, 255, 255, 0.1)',
+                                                    backgroundColor: isActive ? 'rgba(99, 102, 241, 0.06)' : 'rgba(25, 25, 30, 0.5)'
+                                                  }}
+                                                  onClick={() => setActiveProblemId(p.id)}
+                                                >
+                                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1 }}>
+                                                    {/* Custom checkbox */}
+                                                    <button 
+                                                      role="checkbox"
+                                                      aria-checked={isSolved}
+                                                      tabIndex={0}
+                                                      onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        toggleSolved(p.id);
+                                                      }}
+                                                      style={{
+                                                        width: '16px',
+                                                        height: '16px',
+                                                        borderRadius: '4px',
+                                                        border: `1.5px solid ${isSolved ? 'var(--easy)' : 'rgba(255,255,255,0.15)'}`,
+                                                        background: isSolved ? 'rgba(16, 185, 129, 0.1)' : 'transparent',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        cursor: 'pointer',
+                                                        outline: 'none',
+                                                        color: 'var(--easy)',
+                                                        transition: 'all 180ms ease'
+                                                      }}
+                                                    >
+                                                      {isSolved && <Check size={10} strokeWidth={3.5} />}
+                                                    </button>
+
+                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                                        <span style={{ fontSize: '12px', fontWeight: 550, color: 'var(--foreground)', letterSpacing: '-0.005em' }}>
+                                                          {p.title}
+                                                        </span>
+                                                        
+                                                        {p.leetcodeId && (
+                                                          <a 
+                                                            href={p.url || `https://leetcode.com/problems/${normalizeString(p.title)}/`}
+                                                            target="_blank" 
+                                                            rel="noopener noreferrer"
+                                                            onClick={(e) => e.stopPropagation()}
+                                                            style={{
+                                                              fontSize: '9px',
+                                                              padding: '1px 4px',
+                                                              background: p.platform === 'lc' ? 'rgba(245,158,11,0.08)' : 'rgba(16,185,129,0.08)',
+                                                              color: p.platform === 'lc' ? '#f59e0b' : '#10b981',
+                                                              border: '1px solid',
+                                                              borderColor: p.platform === 'lc' ? 'rgba(245,158,11,0.15)' : 'rgba(16,185,129,0.15)',
+                                                              borderRadius: '4px',
+                                                              textDecoration: 'none',
+                                                              fontWeight: 500
+                                                            }}
+                                                            title={`Open on ${p.platform === 'lc' ? 'LeetCode' : 'GeeksforGeeks'}`}
+                                                          >
+                                                            {p.platform === 'lc' ? `LC ${p.leetcodeId} ↗` : 'GFG ↗'}
+                                                          </a>
+                                                        )}
+                                                      </div>
+
+                                                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                                        <span 
+                                                          style={{ 
+                                                            fontSize: '9px', 
+                                                            padding: '0.5px 4px',
+                                                            color: p.difficulty === 'Easy' ? 'var(--easy)' : p.difficulty === 'Medium' ? 'var(--medium)' : 'var(--hard)',
+                                                            border: '1px solid',
+                                                            borderColor: p.difficulty === 'Easy' ? 'rgba(16, 185, 129, 0.15)' : p.difficulty === 'Medium' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                                                            background: p.difficulty === 'Easy' ? 'rgba(16, 185, 129, 0.03)' : p.difficulty === 'Medium' ? 'rgba(245, 158, 11, 0.03)' : 'rgba(239, 68, 68, 0.03)',
+                                                            borderRadius: '4px',
+                                                            fontWeight: 700
+                                                          }}
+                                                        >
+                                                          {p.difficulty}
+                                                        </span>
+
+                                                        <span style={{ fontSize: '9px', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: '2px' }}>
+                                                          <Clock size={8} /> {estTime}
+                                                        </span>
+
+                                                        {hasNotes && (
+                                                          <span style={{ display: 'flex', alignItems: 'center', gap: '2px', fontSize: '9px', color: 'var(--easy)' }}>
+                                                            <FileText size={8} /> Notes
+                                                          </span>
+                                                        )}
+
+                                                        {sheetBadges.map(badge => (
+                                                          <span 
+                                                            key={badge} 
+                                                            style={{ 
+                                                              fontSize: '9px', 
+                                                              padding: '0.5px 4px', 
+                                                              color: badge === 'Striver' ? '#93c5fd' : badge === 'NeetCode' ? '#86efac' : badge === 'Blind75' ? '#fca5a5' : badge === 'Pratyush' ? '#fef08a' : '#d8b4fe',
+                                                              border: '1px solid rgba(255,255,255,0.05)',
+                                                              background: 'rgba(255,255,255,0.02)',
+                                                              borderRadius: '4px'
+                                                            }}
+                                                          >
+                                                            {badge}
+                                                          </span>
+                                                        ))}
+                                                      </div>
+                                                    </div>
+                                                  </div>
+
+                                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }} onClick={(e) => e.stopPropagation()}>
+                                                    <button
+                                                      onClick={() => toggleStarred(p.id)}
+                                                      style={{
+                                                        background: 'transparent',
+                                                        border: 'none',
+                                                        cursor: 'pointer',
+                                                        color: isStarred ? 'var(--accent)' : 'var(--muted)',
+                                                        transition: 'color 180ms ease',
+                                                        outline: 'none',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        padding: '4px'
+                                                      }}
+                                                      title={isStarred ? "Remove Bookmark" : "Bookmark"}
+                                                    >
+                                                      <Star size={14} fill={isStarred ? "var(--accent)" : "none"} strokeWidth={2} />
+                                                    </button>
+                                                  </div>
+                                                </motion.div>
+                                              );
+                                            })}
+
+                                            {/* Show more problems */}
+                                            {hasMoreProblems && (
+                                              <button
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  setSubtopicLimits(prev => ({
+                                                    ...prev,
+                                                    [subKey]: subLimit + 50
+                                                  }));
+                                                }}
+                                                style={{
+                                                  background: 'rgba(255, 255, 255, 0.02)',
+                                                  border: '1px solid rgba(255, 255, 255, 0.04)',
+                                                  borderRadius: '6px',
+                                                  color: 'var(--accent)',
+                                                  fontSize: '11px',
+                                                  fontWeight: 700,
+                                                  cursor: 'pointer',
+                                                  padding: '8px',
+                                                  textAlign: 'center',
+                                                  width: '100%',
+                                                  outline: 'none',
+                                                  marginTop: '4px',
+                                                  transition: 'all 150ms ease'
+                                                }}
+                                                className="btn-show-more"
+                                              >
+                                                Show more (+{sub.problems.length - subLimit} problems)
+                                              </button>
+                                            )}
+                                          </div>
+                                        </motion.div>
+                                      )}
+                                    </AnimatePresence>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        );
+      };
 
   const renderWorkspaceHero = () => {
     return (
@@ -884,271 +1790,281 @@ Trace details for sample array.
         }
       `}} />
 
-      {/* ─── PANE 1: Roadmap Workspace (65-70%) ─── */}
       {!isFocusMode && (
-        <div 
-          className="roadmap-container"
-          style={{
-            flex: 1,
-          height: '100%',
-          overflowY: 'auto',
-          padding: 'clamp(12px, 3vw, 24px) clamp(16px, 4vw, 36px)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '24px',
-          background: 'var(--bg)'
-        }}
-      >
-        {/* Consolidated Workspace Hero Section */}
-        {renderWorkspaceHero()}
+        isTopicView ? renderTopicExplorer() : (
+          <div 
+            className="roadmap-container"
+            style={{
+              flex: 1,
+              height: '100%',
+              overflowY: 'auto',
+              padding: 'clamp(12px, 3vw, 24px) clamp(16px, 4vw, 36px)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '24px',
+              background: 'var(--bg)'
+            }}
+          >
+            {/* Consolidated Workspace Hero Section */}
+            {renderWorkspaceHero()}
 
-        {/* Stage Navigation Switcher */}
-        <div className="stage-navigation-tabs flex gap-space-2 overflow-x-auto pb-space-2 border-b border-border select-none">
-          {sections.map((sec, idx) => {
-            const isSecActive = idx === normalizedSectionIndex;
-            const solved = sec.problems.filter(p => solvedIds.has(p.id)).length;
-            const total = sec.problems.length;
-            
-            return (
-              <button
-                key={idx}
-                onClick={() => {
-                  setActiveSectionIndex(idx);
-                  setActiveProblemId(null);
-                }}
-                className={`flex items-center gap-space-2 px-space-4 py-space-2 rounded-button font-bold text-caption transition-colors outline-none cursor-pointer whitespace-nowrap border ${
-                  isSecActive
-                    ? 'bg-accent/10 border-accent/30 text-accent font-extrabold'
-                    : 'bg-transparent border-transparent text-muted hover:text-foreground hover:bg-surface-hover'
-                }`}
-              >
-                <span>Stage 0{idx + 1}</span>
-                <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${isSecActive ? 'bg-accent/20 text-accent' : 'bg-white/[0.04] text-muted-foreground'}`}>
-                  {solved}/{total}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Premium Stage Summary Overview Widget */}
-        {renderActiveStageOverview()}
-
-        {/* Stage Checklist Timeline */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.7rem', textTransform: 'uppercase', fontFamily: "'JetBrains Mono', monospace", color: 'var(--muted)', fontWeight: 700, letterSpacing: '0.08em' }}>
-              Stage Checklist Timeline
-            </span>
-            <span style={{ fontSize: '0.7rem', color: 'var(--muted)' }}>
-              Showing {filteredProblems.length} problems
-            </span>
-          </div>
-
-          <div className="problems-timeline">
-            {filteredProblems.length === 0 ? (
-              <div 
-                style={{ 
-                  display: 'flex', 
-                  flexDirection: 'column', 
-                  alignItems: 'center', 
-                  justifyContent: 'center', 
-                  padding: '48px var(--space-4)',
-                  textAlign: 'center',
-                  background: 'rgba(255, 255, 255, 0.01)',
-                  border: '1px dashed var(--border)',
-                  borderRadius: 'var(--radius-md)',
-                  margin: 'var(--space-4) 0'
-                }}
-              >
-                <div style={{ 
-                  background: 'rgba(255, 255, 255, 0.02)', 
-                  border: '1px solid var(--border)', 
-                  padding: 'var(--space-2) var(--space-3)', 
-                  borderRadius: '50%',
-                  marginBottom: '12px',
-                  color: 'var(--muted)'
-                }}>
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                  </svg>
-                </div>
-                <h4 style={{ margin: '0 0 4px 0', fontSize: 'var(--font-small)', fontWeight: 700, color: 'var(--foreground)' }}>No matching problems found</h4>
-                <p style={{ margin: 0, fontSize: 'var(--font-caption)', color: 'var(--muted)', maxWidth: '300px', lineHeight: 1.4 }}>
-                  No algorithms match your query "{searchQuery}" or difficulty filter. Try adjusting your settings above.
-                </p>
-              </div>
-            ) : (
-              filteredProblems.map(p => {
-                const isSolved = solvedIds.has(p.id);
-                const isStarred = starredIds.has(p.id);
-                const isActive = p.id === activeProblemId;
-                const hasNotes = (localStorage.getItem(`dsa_notes_${p.id}`) || '').trim().length > 0;
-                const linkInfo = PROBLEM_LINKS[p.name];
-                const patternName = p.tags || activeSection?.title || 'DSA';
-                const estTime = p.diff === 'Easy' ? '15m' : p.diff === 'Medium' ? '30m' : '45m';
-
+            {/* Stage Navigation Switcher */}
+            <div className="stage-navigation-tabs flex gap-space-2 overflow-x-auto pb-space-2 border-b border-border select-none">
+              {sections.map((sec, idx) => {
+                const isSecActive = idx === normalizedSectionIndex;
+                const solved = sec.problems.filter(p => solvedIds.has(p.id)).length;
+                const total = sec.problems.length;
+                
                 return (
-                  <motion.div 
-                    key={p.id}
-                    className={`problem-timeline-node ${isSolved ? 'solved' : ''} ${isActive ? 'active' : ''}`}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.2, ease: "easeOut" }}
+                  <button
+                    key={idx}
+                    onClick={() => {
+                      setActiveSectionIndex(idx);
+                      setActiveProblemId(null);
+                    }}
+                    className={`flex items-center gap-space-2 px-space-4 py-space-2 rounded-button font-bold text-caption transition-colors outline-none cursor-pointer whitespace-nowrap border ${
+                      isSecActive
+                        ? 'bg-accent/10 border-accent/30 text-accent font-extrabold'
+                        : 'bg-transparent border-transparent text-muted hover:text-foreground hover:bg-surface-hover'
+                    }`}
                   >
-                    {/* Visual connected timeline bullet */}
-                    <div 
-                      className="timeline-bullet"
-                      style={{
-                        background: isSolved ? 'var(--easy)' : isActive ? 'var(--accent)' : '#09090b',
-                        borderColor: isSolved ? 'var(--easy)' : isActive ? 'var(--accent)' : 'var(--border)',
-                        boxShadow: isActive ? '0 0 10px rgba(99, 102, 241, 0.5)' : 'none',
-                        transition: 'all 180ms ease'
-                      }}
-                    >
-                      {isSolved && <Check size={8} style={{ color: '#fff' }} />}
-                    </div>
+                    <span>{`Stage 0${idx + 1}`}</span>
+                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${isSecActive ? 'bg-accent/20 text-accent' : 'bg-white/[0.04] text-muted-foreground'}`}>
+                      {solved}/{total}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
-                    {/* Problem card widget */}
-                    <motion.div 
-                      className={`premium-card ${isActive ? 'active' : ''}`}
-                      style={{
-                        background: isActive ? 'rgba(99, 102, 241, 0.04)' : 'rgba(18, 18, 21, 0.4)',
-                        borderColor: isActive ? 'var(--accent)' : 'var(--border)',
-                        boxShadow: isActive ? 'var(--shadow-elevated)' : 'var(--shadow-soft)',
-                        borderRadius: 'var(--radius-lg)',
-                        padding: 'var(--space-4) var(--space-5)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        cursor: 'pointer',
-                        transition: 'border-color 180ms ease, background-color 180ms ease'
-                      }}
-                      whileHover={{
-                        scale: 1.01,
-                        x: 2,
-                        borderColor: isActive ? 'var(--accent)' : 'rgba(255, 255, 255, 0.1)',
-                        backgroundColor: isActive ? 'rgba(99, 102, 241, 0.06)' : 'rgba(25, 25, 30, 0.55)'
-                      }}
-                      whileTap={{ scale: 0.995 }}
-                      onClick={() => setActiveProblemId(p.id)}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', flex: 1 }}>
-                        {/* Custom checkbox check handle */}
-                        <button 
-                          role="checkbox"
-                          aria-checked={isSolved}
-                          tabIndex={0}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleSolved(p.id);
-                          }}
+            {/* Premium Stage Summary Overview Widget */}
+            {renderActiveStageOverview()}
+
+            {/* Stage Checklist Timeline */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.7rem', textTransform: 'uppercase', fontFamily: "'JetBrains Mono', monospace", color: 'var(--muted)', fontWeight: 700, letterSpacing: '0.08em' }}>
+                  Stage Checklist Timeline
+                </span>
+                <span style={{ fontSize: '0.7rem', color: 'var(--muted)' }}>
+                  Showing {filteredProblems.length} problems
+                </span>
+              </div>
+
+              <div className="problems-timeline">
+                {filteredProblems.length === 0 ? (
+                  <div 
+                    style={{ 
+                      display: 'flex', 
+                      flexDirection: 'column', 
+                      alignItems: 'center', 
+                      justifyContent: 'center', 
+                      padding: '48px var(--space-4)',
+                      textAlign: 'center',
+                      background: 'rgba(255, 255, 255, 0.01)',
+                      border: '1px dashed var(--border)',
+                      borderRadius: 'var(--radius-md)',
+                      margin: 'var(--space-4) 0'
+                    }}
+                  >
+                    <div style={{ 
+                      background: 'rgba(255, 255, 255, 0.02)', 
+                      border: '1px solid var(--border)', 
+                      padding: 'var(--space-2) var(--space-3)', 
+                      borderRadius: '50%',
+                      marginBottom: '12px',
+                      color: 'var(--muted)'
+                    }}>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                      </svg>
+                    </div>
+                    <h4 style={{ margin: '0 0 4px 0', fontSize: 'var(--font-small)', fontWeight: 700, color: 'var(--foreground)' }}>No matching problems found</h4>
+                    <p style={{ margin: 0, fontSize: 'var(--font-caption)', color: 'var(--muted)', maxWidth: '300px', lineHeight: 1.4 }}>
+                      No algorithms match your query "{searchQuery}" or difficulty filter. Try adjusting your settings above.
+                    </p>
+                  </div>
+                ) : (
+                  filteredProblems.map(p => {
+                    const isSolved = solvedIds.has(p.id);
+                    const isStarred = starredIds.has(p.id);
+                    const isActive = p.id === activeProblemId;
+                    const hasNotes = (localStorage.getItem(`dsa_notes_${p.id}`) || '').trim().length > 0;
+                    const linkInfo = PROBLEM_LINKS[p.name];
+                    const patternName = p.tags || activeSection?.title || 'DSA';
+                    const estTime = p.diff === 'Easy' ? '15m' : p.diff === 'Medium' ? '30m' : '45m';
+
+                    return (
+                      <motion.div 
+                        key={p.id}
+                        className={`problem-timeline-node ${isSolved ? 'solved' : ''} ${isActive ? 'active' : ''}`}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.2, ease: "easeOut" }}
+                      >
+                        {/* Visual connected timeline bullet */}
+                        <div 
+                          className="timeline-bullet"
                           style={{
-                            width: '18px',
-                            height: '18px',
-                            border: `1.5px solid ${isSolved ? 'var(--easy)' : 'var(--border)'}`,
-                            borderRadius: 'var(--radius-sm)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            cursor: 'pointer',
-                            background: isSolved ? 'var(--easy)' : 'transparent',
-                            color: '#fff',
-                            fontSize: '0.68rem',
-                            fontWeight: 'bold',
-                            outline: 'none',
+                            background: isSolved ? 'var(--easy)' : isActive ? 'var(--accent)' : '#09090b',
+                            borderColor: isSolved ? 'var(--easy)' : isActive ? 'var(--accent)' : 'var(--border)',
+                            boxShadow: isActive ? '0 0 10px rgba(99, 102, 241, 0.5)' : 'none',
                             transition: 'all 180ms ease'
                           }}
                         >
-                          {isSolved && <Check size={10} strokeWidth={3} />}
-                        </button>
-
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-                            <span style={{ fontSize: 'var(--font-body)', fontWeight: 650, color: 'var(--foreground)' }}>
-                              {p.name}
-                            </span>
-                            {linkInfo && (
-                              <a
-                                href={linkInfo.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                onClick={(e) => e.stopPropagation()}
-                                className="badge-premium"
-                                style={{
-                                  fontSize: '10px',
-                                  padding: '1px 5px',
-                                  background: linkInfo.platform === 'lc' ? 'rgba(245,158,11,0.08)' : 'rgba(16,185,129,0.08)',
-                                  color: linkInfo.platform === 'lc' ? '#f59e0b' : '#10b981',
-                                  borderColor: linkInfo.platform === 'lc' ? 'rgba(245,158,11,0.15)' : 'rgba(16,185,129,0.15)',
-                                  textDecoration: 'none',
-                                  transition: 'color 180ms ease'
-                                }}
-                                title={`Open on ${linkInfo.platform === 'lc' ? 'LeetCode' : 'GeeksforGeeks'}`}
-                              >
-                                {linkInfo.platform === 'lc' ? 'LC ↗' : 'GFG ↗'}
-                              </a>
-                            )}
-                          </div>
-                          
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-                            <span 
-                              className={`badge-premium ${p.diff}`} 
-                              style={{ 
-                                fontSize: 'var(--font-caption)', 
-                                padding: '1px 5px',
-                                color: p.diff === 'Easy' ? 'var(--easy)' : p.diff === 'Medium' ? 'var(--medium)' : 'var(--hard)',
-                                borderColor: p.diff === 'Easy' ? 'rgba(16, 185, 129, 0.15)' : p.diff === 'Medium' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                                background: p.diff === 'Easy' ? 'rgba(16, 185, 129, 0.03)' : p.diff === 'Medium' ? 'rgba(245, 158, 11, 0.03)' : 'rgba(239, 68, 68, 0.03)'
-                              }}
-                            >
-                              {p.diff}
-                            </span>
-                            <span className="badge-premium" style={{ fontSize: 'var(--font-caption)', padding: '1px 5px', color: 'var(--muted-foreground)' }}>
-                              {patternName}
-                            </span>
-                            <span className="badge-premium" style={{ fontSize: 'var(--font-caption)', padding: '1px 5px', display: 'flex', alignItems: 'center', gap: '3px', color: 'var(--muted-foreground)' }}>
-                              <Clock size={10} /> {estTime}
-                            </span>
-                            {hasNotes && (
-                              <span style={{ display: 'flex', alignItems: 'center', gap: '3px', fontSize: 'var(--font-caption)', color: 'var(--easy)' }}>
-                                <FileText size={10} /> Notes
-                              </span>
-                            )}
-                          </div>
+                          {isSolved && <Check size={8} style={{ color: '#fff' }} />}
                         </div>
-                      </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }} onClick={(e) => e.stopPropagation()}>
-                        {/* Bookmark Button */}
-                        <button
-                          onClick={() => toggleStarred(p.id)}
+                        {/* Problem card widget */}
+                        <motion.div 
+                          className={`premium-card ${isActive ? 'active' : ''}`}
                           style={{
-                            background: 'transparent',
-                            border: 'none',
-                            cursor: 'pointer',
-                            color: isStarred ? 'var(--accent)' : 'var(--muted-foreground)',
-                            transition: 'color 180ms ease',
-                            outline: 'none',
+                            background: isActive ? 'rgba(99, 102, 241, 0.04)' : 'rgba(18, 18, 21, 0.4)',
+                            borderColor: isActive ? 'var(--accent)' : 'var(--border)',
+                            boxShadow: isActive ? 'var(--shadow-elevated)' : 'var(--shadow-soft)',
+                            borderRadius: 'var(--radius-lg)',
+                            padding: 'var(--space-4) var(--space-5)',
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: 'var(--space-1)'
+                            justifyContent: 'space-between',
+                            cursor: 'pointer',
+                            transition: 'border-color 180ms ease, background-color 180ms ease'
                           }}
-                          title={isStarred ? "Remove Favorite" : "Favorite"}
+                          whileHover={{
+                            scale: 1.01,
+                            x: 2,
+                            borderColor: isActive ? 'var(--accent)' : 'rgba(255, 255, 255, 0.1)',
+                            backgroundColor: isActive ? 'rgba(99, 102, 241, 0.06)' : 'rgba(25, 25, 30, 0.55)'
+                          }}
+                          whileTap={{ scale: 0.995 }}
+                          onClick={() => setActiveProblemId(p.id)}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            setContextMenu({
+                              x: e.clientX,
+                              y: e.clientY,
+                              probId: p.id,
+                              patternIdx: normalizedSectionIndex
+                            });
+                          }}
                         >
-                          <Star size={16} fill={isStarred ? "var(--accent)" : "none"} strokeWidth={1.75} />
-                        </button>
-                      </div>
-                    </motion.div>
-                  </motion.div>
-                );
-              })
-            )}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', flex: 1 }}>
+                            {/* Custom checkbox check handle */}
+                            <button 
+                              role="checkbox"
+                              aria-checked={isSolved}
+                              tabIndex={0}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleSolved(p.id);
+                              }}
+                              style={{
+                                width: '18px',
+                                height: '18px',
+                                border: `1.5px solid ${isSolved ? 'var(--easy)' : 'var(--border)'}`,
+                                borderRadius: 'var(--radius-sm)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                                background: isSolved ? 'var(--easy)' : 'transparent',
+                                color: '#fff',
+                                fontSize: '0.68rem',
+                                fontWeight: 'bold',
+                                outline: 'none',
+                                transition: 'all 180ms ease'
+                              }}
+                            >
+                              {isSolved && <Check size={10} strokeWidth={3} />}
+                            </button>
+
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                                <span style={{ fontSize: 'var(--font-body)', fontWeight: 650, color: 'var(--foreground)' }}>
+                                  {p.name}
+                                </span>
+                                {linkInfo && (
+                                  <a
+                                    href={linkInfo.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="badge-premium"
+                                    style={{
+                                      fontSize: '10px',
+                                      padding: '1px 5px',
+                                      background: linkInfo.platform === 'lc' ? 'rgba(245,158,11,0.08)' : 'rgba(16,185,129,0.08)',
+                                      color: linkInfo.platform === 'lc' ? '#f59e0b' : '#10b981',
+                                      borderColor: linkInfo.platform === 'lc' ? 'rgba(245,158,11,0.15)' : 'rgba(16,185,129,0.15)',
+                                      textDecoration: 'none',
+                                      transition: 'color 180ms ease'
+                                    }}
+                                    title={`Open on ${linkInfo.platform === 'lc' ? 'LeetCode' : 'GeeksforGeeks'}`}
+                                  >
+                                    {linkInfo.platform === 'lc' ? 'LC ↗' : 'GFG ↗'}
+                                  </a>
+                                )}
+                              </div>
+                              
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+                                <span 
+                                  className={`badge-premium ${p.diff}`} 
+                                  style={{ 
+                                    fontSize: 'var(--font-caption)', 
+                                    padding: '1px 5px',
+                                    color: p.diff === 'Easy' ? 'var(--easy)' : p.diff === 'Medium' ? 'var(--medium)' : 'var(--hard)',
+                                    borderColor: p.diff === 'Easy' ? 'rgba(16, 185, 129, 0.15)' : p.diff === 'Medium' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                                    background: p.diff === 'Easy' ? 'rgba(16, 185, 129, 0.03)' : p.diff === 'Medium' ? 'rgba(245, 158, 11, 0.03)' : 'rgba(239, 68, 68, 0.03)'
+                                  }}
+                                >
+                                  {p.diff}
+                                </span>
+                                <span className="badge-premium" style={{ fontSize: 'var(--font-caption)', padding: '1px 5px', color: 'var(--muted-foreground)' }}>
+                                  {patternName}
+                                </span>
+                                <span className="badge-premium" style={{ fontSize: 'var(--font-caption)', padding: '1px 5px', display: 'flex', alignItems: 'center', gap: '3px', color: 'var(--muted-foreground)' }}>
+                                  <Clock size={10} /> {estTime}
+                                </span>
+                                {hasNotes && (
+                                  <span style={{ display: 'flex', alignItems: 'center', gap: '3px', fontSize: 'var(--font-caption)', color: 'var(--easy)' }}>
+                                    <FileText size={10} /> Notes
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }} onClick={(e) => e.stopPropagation()}>
+                            {/* Bookmark Button */}
+                            <button
+                              onClick={() => toggleStarred(p.id)}
+                              style={{
+                                background: 'transparent',
+                                border: 'none',
+                                cursor: 'pointer',
+                                color: isStarred ? 'var(--accent)' : 'var(--muted-foreground)',
+                                transition: 'color 180ms ease',
+                                outline: 'none',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: 'var(--space-1)'
+                              }}
+                              title={isStarred ? "Remove Favorite" : "Favorite"}
+                            >
+                              <Star size={16} fill={isStarred ? "var(--accent)" : "none"} strokeWidth={1.75} />
+                            </button>
+                          </div>
+                        </motion.div>
+                      </motion.div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
           </div>
-        </div>
-        </div>
+        )
       )}
 
       {/* ─── Resizable Divider handle ─── */}
@@ -1481,37 +2397,108 @@ Trace details for sample array.
                     </div>
 
                     {sandboxMode === 'edit' ? (
-                      <textarea
-                        className="notepad-textarea"
-                        style={{ background: '#09090b', fontFamily: "'JetBrains Mono', monospace", flex: 1, minHeight: '300px', fontSize: '0.76rem', border: '1px solid var(--border)', borderRadius: '8px', padding: '12px' }}
-                        placeholder={`// Paste your optimal approach solution code here...
+                      <div style={{ display: 'flex', background: '#09090b', border: '1px solid var(--border)', borderRadius: '12px', minHeight: '350px', overflow: 'hidden' }}>
+                        {/* Line Numbers column */}
+                        <div style={{
+                          padding: '12px 10px',
+                          background: 'rgba(0,0,0,0.15)',
+                          borderRight: '1px solid rgba(255,255,255,0.03)',
+                          color: 'var(--color-muted-foreground)',
+                          textAlign: 'right',
+                          userSelect: 'none',
+                          minWidth: '40px',
+                          fontFamily: "'JetBrains Mono', monospace",
+                          fontSize: '0.76rem',
+                          lineHeight: 1.6,
+                        }}>
+                          {(codeText || '').split('\n').map((_, idx) => (
+                            <div key={idx} style={{ height: '1.6em' }}>{idx + 1}</div>
+                          ))}
+                        </div>
+                        {/* Textarea */}
+                        <textarea
+                          className="notepad-textarea"
+                          style={{
+                            background: 'transparent',
+                            fontFamily: "'JetBrains Mono', monospace",
+                            flex: 1,
+                            minHeight: '350px',
+                            fontSize: '0.76rem',
+                            border: 'none',
+                            outline: 'none',
+                            padding: '12px',
+                            lineHeight: 1.6,
+                            color: '#e4e4e7',
+                            resize: 'none'
+                          }}
+                          placeholder={`// Paste your optimal approach solution code here...
 function solve(input) {
   // Let's design optimal complexity...
 }`}
-                        value={codeText}
-                        onChange={(e) => {
-                          setCodeText(e.target.value);
-                          localStorage.setItem(`dsa_code_${activeProblem.id}`, e.target.value);
-                        }}
-                      />
+                          value={codeText}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Tab') {
+                              e.preventDefault();
+                              const target = e.currentTarget;
+                              const start = target.selectionStart;
+                              const end = target.selectionEnd;
+                              const val = target.value;
+                              const newVal = val.substring(0, start) + "    " + val.substring(end);
+                              setCodeText(newVal);
+                              localStorage.setItem(`dsa_code_${activeProblem.id}`, newVal);
+                              setTimeout(() => {
+                                target.selectionStart = target.selectionEnd = start + 4;
+                              }, 0);
+                            }
+                          }}
+                          onChange={(e) => {
+                            setCodeText(e.target.value);
+                            localStorage.setItem(`dsa_code_${activeProblem.id}`, e.target.value);
+                          }}
+                        />
+                      </div>
                     ) : (
-                      <div
-                        style={{
-                          flex: 1,
-                          minHeight: '300px',
-                          background: '#09090b',
-                          border: '1px solid var(--border)',
-                          borderRadius: '8px',
-                          padding: '12px',
+                      <div style={{ display: 'flex', background: '#09090b', border: '1px solid var(--border)', borderRadius: '12px', minHeight: '350px', overflow: 'hidden' }}>
+                        {/* Line Numbers column */}
+                        <div style={{
+                          padding: '12px 10px',
+                          background: 'rgba(0,0,0,0.15)',
+                          borderRight: '1px solid rgba(255,255,255,0.03)',
+                          color: 'var(--color-muted-foreground)',
+                          textAlign: 'right',
+                          userSelect: 'none',
+                          minWidth: '40px',
                           fontFamily: "'JetBrains Mono', monospace",
                           fontSize: '0.76rem',
-                          whiteSpace: 'pre',
-                          color: '#d4d4d4',
-                          overflow: 'auto',
-                          lineHeight: 1.5
-                        }}
-                        dangerouslySetInnerHTML={{ __html: highlightJS(codeText) }}
-                      />
+                          lineHeight: 1.6,
+                        }}>
+                          {(codeText || '').split('\n').map((_, idx) => (
+                            <div key={idx} style={{ height: '1.6em' }}>{idx + 1}</div>
+                          ))}
+                        </div>
+                        {/* Highlighted code rendering inside pre code */}
+                        {(() => {
+                          console.log("=== DEBUG: STAGE 5 (Workspace codeText) ===");
+                          console.log("Workspace codeText raw:", codeText);
+                          console.log("Workspace codeText JSON:", JSON.stringify(codeText));
+                          return (
+                            <pre
+                              style={{
+                                flex: 1,
+                                padding: '12px',
+                                margin: 0,
+                                fontFamily: "'JetBrains Mono', monospace",
+                                fontSize: '0.76rem',
+                                whiteSpace: 'pre',
+                                color: '#d4d4d4',
+                                overflow: 'auto',
+                                lineHeight: 1.6,
+                                background: 'transparent'
+                              }}
+                            ><code style={{ fontFamily: 'inherit' }} dangerouslySetInnerHTML={{ __html: highlightJS(codeText) }} /></pre>
+                          );
+                        })()}
+                      </div>
                     )}
                   </div>
                 )}
@@ -1776,6 +2763,89 @@ function solve(input) {
           >
             <Brain size={16} />
           </button>
+        </div>
+      )}
+
+      {contextMenu && (
+        <div 
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            zIndex: 9999,
+            background: 'transparent'
+          }}
+          onClick={() => setContextMenu(null)}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            setContextMenu(null);
+          }}
+        >
+          <div 
+            style={{
+              position: 'fixed',
+              top: contextMenu.y,
+              left: contextMenu.x,
+              background: '#121214',
+              border: '1px solid rgba(255,255,255,0.08)',
+              borderRadius: '8px',
+              boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
+              padding: '4px',
+              display: 'flex',
+              flexDirection: 'column',
+              minWidth: '140px',
+              zIndex: 10000
+            }}
+          >
+            <button
+              onClick={() => {
+                toggleSolved(contextMenu.probId);
+                setContextMenu(null);
+              }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--foreground)',
+                padding: '8px 12px',
+                fontSize: '12px',
+                textAlign: 'left',
+                cursor: 'pointer',
+                borderRadius: '4px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
+              className="hover-context-item"
+            >
+              <Check size={12} />
+              {solvedIds.has(contextMenu.probId) ? 'Mark Unsolved' : 'Mark Solved'}
+            </button>
+            <button
+              onClick={() => {
+                toggleStarred(contextMenu.probId);
+                setContextMenu(null);
+              }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--foreground)',
+                padding: '8px 12px',
+                fontSize: '12px',
+                textAlign: 'left',
+                cursor: 'pointer',
+                borderRadius: '4px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
+              className="hover-context-item"
+            >
+              <Star size={12} fill={starredIds.has(contextMenu.probId) ? 'var(--accent)' : 'none'} />
+              {starredIds.has(contextMenu.probId) ? 'Remove Star' : 'Star Problem'}
+            </button>
+          </div>
         </div>
       )}
     </div>

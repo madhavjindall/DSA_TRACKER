@@ -62,3 +62,42 @@ WITH CHECK (auth.uid() = user_id);
 
 -- Add Index for fast query lookups
 CREATE INDEX IF NOT EXISTS idx_custom_sheets_user_id ON public.custom_sheets(user_id);
+
+-- 4. Create Canonical Problems Table
+CREATE TABLE IF NOT EXISTS public.problems (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    difficulty TEXT NOT NULL,
+    leetcode_id TEXT,
+    topic TEXT,
+    tags TEXT
+);
+
+-- Enable RLS on problems
+ALTER TABLE public.problems ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow public read access to problems" 
+ON public.problems 
+FOR SELECT 
+USING (true);
+
+-- 5. Create Sheet Problems Mapping Table
+CREATE TABLE IF NOT EXISTS public.sheet_problems (
+    sheet_id TEXT NOT NULL,
+    section_id TEXT NOT NULL,
+    problem_id TEXT REFERENCES public.problems(id) ON DELETE CASCADE,
+    order_num INTEGER NOT NULL,
+    PRIMARY KEY (sheet_id, section_id, problem_id)
+);
+
+-- Enable RLS on sheet_problems
+ALTER TABLE public.sheet_problems ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow public read access to sheet_problems" 
+ON public.sheet_problems 
+FOR SELECT 
+USING (true);
+
+-- Add Index for lookups
+CREATE INDEX IF NOT EXISTS idx_sheet_problems_sheet_id ON public.sheet_problems(sheet_id);
+

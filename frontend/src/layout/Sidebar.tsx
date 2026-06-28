@@ -45,143 +45,172 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
       </div>
 
-      <nav className="nav-tabs border-none bg-transparent p-0 m-0 mb-space-6 w-full flex flex-col gap-1" id="navTabs">
-        {/* Overview */}
-        <div 
-          className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-1 transition-all duration-fast select-none cursor-pointer outline-none ${
-            currentTab === 'overview' 
-              ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
-              : 'text-muted hover:text-foreground hover:bg-surface-hover'
-          }`} 
-          onClick={() => onTabClick('overview')}
-        >
-          <div className="flex items-center gap-space-3">
-            <LayoutDashboard className={`flex-shrink-0 ${currentTab === 'overview' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-            <span>Overview</span>
+      <nav className="nav-tabs border-none bg-transparent p-0 m-0 mb-space-6 w-full flex flex-col gap-5" id="navTabs">
+        {/* SECTION: EXPLORER */}
+        <div className="flex flex-col gap-1">
+          <span className="text-[10px] font-bold text-muted uppercase tracking-wider px-space-3 mb-1 select-none">Explorer</span>
+          
+          {/* Overview */}
+          <div 
+            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
+              currentTab === 'overview' 
+                ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
+                : 'text-muted hover:text-foreground hover:bg-surface-hover'
+            }`} 
+            onClick={() => onTabClick('overview')}
+          >
+            <div className="flex items-center gap-space-3">
+              <LayoutDashboard className={`flex-shrink-0 ${currentTab === 'overview' ? 'opacity-100' : 'opacity-65'}`} size={14} />
+              <span>Overview</span>
+            </div>
+          </div>
+
+          {/* Topic View */}
+          <div 
+            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
+              currentTab === 'all' 
+                ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
+                : 'text-muted hover:text-foreground hover:bg-surface-hover'
+            }`} 
+            onClick={() => onTabClick('all')}
+          >
+            <div className="flex items-center gap-space-3">
+              <Layers className={`flex-shrink-0 ${currentTab === 'all' ? 'opacity-100' : 'opacity-65'}`} size={14} />
+              <span>Topic View</span>
+            </div>
+            <span className="bg-background border border-border rounded px-1.5 py-0.5 text-[10px] font-mono text-muted">
+              {totalProblemsCount}
+            </span>
+          </div>
+
+          {/* Starred */}
+          <div 
+            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
+              currentTab === 'starred' 
+                ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
+                : 'text-muted hover:text-foreground hover:bg-surface-hover'
+            }`} 
+            onClick={() => onTabClick('starred')}
+          >
+            <div className="flex items-center gap-space-3">
+              <Star className={`flex-shrink-0 ${currentTab === 'starred' ? 'opacity-100' : 'opacity-65'}`} size={14} />
+              <span>Starred</span>
+            </div>
+          </div>
+
+          {/* Unsolved */}
+          <div 
+            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
+              currentTab === 'unsolved' 
+                ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
+                : 'text-muted hover:text-foreground hover:bg-surface-hover'
+            }`} 
+            onClick={() => onTabClick('unsolved')}
+          >
+            <div className="flex items-center gap-space-3">
+              <HelpCircle className={`flex-shrink-0 ${currentTab === 'unsolved' ? 'opacity-100' : 'opacity-65'}`} size={14} />
+              <span>Unsolved</span>
+            </div>
           </div>
         </div>
 
-        {/* All Problems */}
-        <div 
-          className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-1 transition-all duration-fast select-none cursor-pointer outline-none ${
-            currentTab === 'all' 
-              ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
-              : 'text-muted hover:text-foreground hover:bg-surface-hover'
-          }`} 
-          onClick={() => onTabClick('all')}
-        >
-          <div className="flex items-center gap-space-3">
-            <Layers className={`flex-shrink-0 ${currentTab === 'all' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-            <span>All Problems</span>
-          </div>
-          <span className="bg-background border border-border rounded px-1.5 py-0.5 text-[10px] font-mono text-muted">
-            {totalProblemsCount}
-          </span>
-        </div>
+        {/* SECTION: STUDY SHEETS */}
+        <div className="flex flex-col gap-1">
+          <span className="text-[10px] font-bold text-muted uppercase tracking-wider px-space-3 mb-1 select-none">Study Sheets</span>
 
-        {/* A2Z Sheet */}
-        <div 
-          className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-1 transition-all duration-fast select-none cursor-pointer outline-none ${
-            currentTab === 'a2z' 
-              ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
-              : 'text-muted hover:text-foreground hover:bg-surface-hover'
-          }`} 
-          onClick={() => onTabClick('a2z')}
-        >
-          <div className="flex items-center gap-space-3">
-            <GraduationCap className={`flex-shrink-0 ${currentTab === 'a2z' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-            <span>A2Z Sheet</span>
+          {/* A2Z Sheet */}
+          <div 
+            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
+              currentTab === 'a2z' 
+                ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
+                : 'text-muted hover:text-foreground hover:bg-surface-hover'
+            }`} 
+            onClick={() => onTabClick('a2z')}
+          >
+            <div className="flex items-center gap-space-3">
+              <GraduationCap className={`flex-shrink-0 ${currentTab === 'a2z' ? 'opacity-100' : 'opacity-65'}`} size={14} />
+              <span>A2Z Sheet</span>
+            </div>
           </div>
-        </div>
 
-        {/* NeetCode 150 */}
-        <div 
-          className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-1 transition-all duration-fast select-none cursor-pointer outline-none ${
-            currentTab === 'neetcode150' 
-              ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
-              : 'text-muted hover:text-foreground hover:bg-surface-hover'
-          }`} 
-          onClick={() => onTabClick('neetcode150')}
-        >
-          <div className="flex items-center gap-space-3">
-            <ListTodo className={`flex-shrink-0 ${currentTab === 'neetcode150' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-            <span>NeetCode 150</span>
+          {/* NeetCode 150 */}
+          <div 
+            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
+              currentTab === 'neetcode150' 
+                ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
+                : 'text-muted hover:text-foreground hover:bg-surface-hover'
+            }`} 
+            onClick={() => onTabClick('neetcode150')}
+          >
+            <div className="flex items-center gap-space-3">
+              <ListTodo className={`flex-shrink-0 ${currentTab === 'neetcode150' ? 'opacity-100' : 'opacity-65'}`} size={14} />
+              <span>NeetCode 150</span>
+            </div>
           </div>
-        </div>
 
-        {/* Starred */}
-        <div 
-          className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-1 transition-all duration-fast select-none cursor-pointer outline-none ${
-            currentTab === 'starred' 
-              ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
-              : 'text-muted hover:text-foreground hover:bg-surface-hover'
-          }`} 
-          onClick={() => onTabClick('starred')}
-        >
-          <div className="flex items-center gap-space-3">
-            <Star className={`flex-shrink-0 ${currentTab === 'starred' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-            <span>Starred</span>
+          {/* Blind 75 */}
+          <div 
+            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
+              currentTab === 'blind75' 
+                ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
+                : 'text-muted hover:text-foreground hover:bg-surface-hover'
+            }`} 
+            onClick={() => onTabClick('blind75')}
+          >
+            <div className="flex items-center gap-space-3">
+              <ListTodo className={`flex-shrink-0 ${currentTab === 'blind75' ? 'opacity-100' : 'opacity-65'}`} size={14} />
+              <span>Blind 75</span>
+            </div>
           </div>
-        </div>
 
-        {/* Unsolved */}
-        <div 
-          className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-1 transition-all duration-fast select-none cursor-pointer outline-none ${
-            currentTab === 'unsolved' 
-              ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
-              : 'text-muted hover:text-foreground hover:bg-surface-hover'
-          }`} 
-          onClick={() => onTabClick('unsolved')}
-        >
-          <div className="flex items-center gap-space-3">
-            <HelpCircle className={`flex-shrink-0 ${currentTab === 'unsolved' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-            <span>Unsolved</span>
+          {/* Pratyush Sheet */}
+          <div 
+            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
+              currentTab === 'pratyush' 
+                ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
+                : 'text-muted hover:text-foreground hover:bg-surface-hover'
+            }`} 
+            onClick={() => onTabClick('pratyush')}
+          >
+            <div className="flex items-center gap-space-3">
+              <GraduationCap className={`flex-shrink-0 ${currentTab === 'pratyush' ? 'opacity-100' : 'opacity-65'}`} size={14} />
+              <span>Pratyush Sheet</span>
+            </div>
           </div>
         </div>
 
-        {/* Pratyush Sheet */}
-        <div 
-          className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-1 transition-all duration-fast select-none cursor-pointer outline-none ${
-            currentTab === 'pratyush' 
-              ? 'bg-surface-active text-foreground font-semibold border-l-2 border-accent rounded-l-none' 
-              : 'text-muted hover:text-foreground hover:bg-surface-hover'
-          }`} 
-          style={{ color: 'var(--accent3)' }}
-          onClick={() => onTabClick('pratyush')}
-        >
-          <div className="flex items-center gap-space-3">
-            <GraduationCap className={`flex-shrink-0 ${currentTab === 'pratyush' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-            <span>Pratyush Sheet</span>
-          </div>
-        </div>
+        {/* SECTION: AI ENGINE */}
+        <div className="flex flex-col gap-1">
+          <span className="text-[10px] font-bold text-muted uppercase tracking-wider px-space-3 mb-1 select-none">AI Engine</span>
 
-        {/* AI Custom Sheets */}
-        <div 
-          className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-1 transition-all duration-fast border-t border-dashed border-border mt-2 pt-2.5 select-none cursor-pointer outline-none ${
-            currentTab === 'ai_custom' 
-              ? 'bg-surface-active text-foreground font-bold border-l-2 border-accent rounded-l-none' 
-              : 'text-accent hover:text-accent-hover hover:bg-surface-hover'
-          }`} 
-          onClick={() => onTabClick('ai_custom')}
-        >
-          <div className="flex items-center gap-space-3">
-            <Sparkles className={`flex-shrink-0 ${currentTab === 'ai_custom' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-            <span>AI Custom Sheets</span>
+          {/* AI Custom Sheets */}
+          <div 
+            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
+              currentTab === 'ai_custom' 
+                ? 'bg-surface-active text-foreground font-bold border-l-2 border-accent rounded-l-none' 
+                : 'text-muted hover:text-foreground hover:bg-surface-hover'
+            }`} 
+            onClick={() => onTabClick('ai_custom')}
+          >
+            <div className="flex items-center gap-space-3">
+              <Sparkles className={`flex-shrink-0 ${currentTab === 'ai_custom' ? 'opacity-100' : 'opacity-65'}`} size={14} />
+              <span>Custom Sheets</span>
+            </div>
           </div>
-        </div>
 
-        {/* AI DSA Coach */}
-        <div 
-          className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-1 transition-all duration-fast border-t border-dashed border-border mt-0.5 pt-1.5 select-none cursor-pointer outline-none ${
-            currentTab === 'coach' 
-              ? 'bg-surface-active text-foreground font-bold border-l-2 border-accent rounded-l-none' 
-              : 'text-[#8b5cf6] hover:text-[#9c7eff] hover:bg-surface-hover'
-          }`} 
-          onClick={() => onTabClick('coach')}
-        >
-          <div className="flex items-center gap-space-3">
-            <Brain className={`flex-shrink-0 ${currentTab === 'coach' ? 'opacity-100' : 'opacity-65'}`} size={14} />
-            <span>AI DSA Coach</span>
+          {/* AI DSA Coach */}
+          <div 
+            className={`nav-tab flex items-center justify-between text-caption px-space-3 py-space-2 rounded-button mb-0.5 transition-all duration-fast select-none cursor-pointer outline-none ${
+              currentTab === 'coach' 
+                ? 'bg-surface-active text-foreground font-bold border-l-2 border-accent rounded-l-none' 
+                : 'text-muted hover:text-foreground hover:bg-surface-hover'
+            }`} 
+            onClick={() => onTabClick('coach')}
+          >
+            <div className="flex items-center gap-space-3">
+              <Brain className={`flex-shrink-0 ${currentTab === 'coach' ? 'opacity-100' : 'opacity-65'}`} size={14} />
+              <span>AI DSA Coach</span>
+            </div>
           </div>
         </div>
       </nav>
