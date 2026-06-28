@@ -1,71 +1,261 @@
-# DSA Tracker & LeetCode Sync Server
+# 🚀 DSA Tracker
 
-This repository contains the interactive **DSA Boss Sheet** dashboard and a zero-dependency **Local Sync Server** to automatically pull your solved questions from LeetCode without manually inputting cookies on every sync.
+> A modern, all-in-one Data Structures & Algorithms platform built to streamline interview preparation, track progress, and generate personalized learning roadmaps.
 
----
-
-## Files in this Repository
-*   **[dsa-boss-tracker-fixed.html](file:///home/madhavjindal/Desktop/DSA_TRACKER/dsa-boss-tracker-fixed.html)**: The main interactive dashboard to track your DSA progression.
-*   **[sync-server.js](file:///home/madhavjindal/Desktop/DSA_TRACKER/sync-server.js)**: A lightweight local Node.js server that fetches solved items securely from LeetCode.
-*   **[config.json](file:///home/madhavjindal/Desktop/DSA_TRACKER/config.json)**: Configuration file to store your LeetCode credentials.
-*   **[.gitignore](file:///home/madhavjindal/Desktop/DSA_TRACKER/.gitignore)**: Prevents credentials from being committed to Git.
+![React](https://img.shields.io/badge/React-19-blue?logo=react)
+![Node.js](https://img.shields.io/badge/Node.js-Express-green?logo=node.js)
+![Supabase](https://img.shields.io/badge/Supabase-Backend-3FCF8E?logo=supabase)
+![License](https://img.shields.io/badge/License-MIT-orange)
 
 ---
 
-## 1. Setup LeetCode Credentials
+## ✨ Features
 
-To fetch your solved problems, you must configure your LeetCode session credentials:
+### 📚 Multiple Learning Roadmaps
 
-1.  Log in to [LeetCode](https://leetcode.com/) in your web browser.
-2.  Open **Developer Tools** (F12) -> **Network** tab.
-3.  Refresh the page and select any request to `leetcode.com`.
-4.  In the request headers, locate the `Cookie` string and copy the values for:
-    *   `LEETCODE_SESSION`
-    *   `csrftoken`
-5.  Open **[config.json](file:///home/madhavjindal/Desktop/DSA_TRACKER/config.json)** and replace the placeholders:
-    ```json
-    {
-      "LEETCODE_SESSION": "your_actual_session_cookie_string",
-      "LEETCODE_CSRFTOKEN": "your_actual_csrf_token_string",
-      "PORT": 8787
-    }
-    ```
-
-> [!WARNING]
-> Keep your `LEETCODE_SESSION` private! It grants access to your LeetCode account. **Never commit it to GitHub/Git.**
+* Striver A2Z
+* NeetCode 150
+* Blind 75
+* Padho with Pratyush
+* AI Generated Custom Sheets
 
 ---
 
-## 2. Running the Sync Server
+### 🤖 AI Custom Roadmaps
 
-Start the local sync server with Node.js (requires no additional dependencies):
+Generate personalized DSA sheets based on:
+
+* Current skill level
+* Target companies
+* Weak topics
+* Interview timelines
+* Learning goals
+
+---
+
+### 📈 Progress Tracking
+
+Track your preparation with:
+
+* Solved problems
+* Topic-wise progress
+* Sheet completion
+* Difficulty breakdown
+* Daily study streaks
+* Progress analytics
+
+---
+
+### 🗂️ Topic Explorer
+
+Browse problems grouped by:
+
+* Arrays
+* Strings
+* Linked Lists
+* Trees
+* Graphs
+* Dynamic Programming
+* Backtracking
+* Greedy
+* Binary Search
+* Sliding Window
+* and more...
+
+---
+
+### 📝 Built-in Learning Workspace
+
+Each problem includes:
+
+* Learn section
+* Sandbox
+* Personal notes
+* Mentor insights
+* Progress tracking
+
+---
+
+### 🔄 LeetCode Synchronization
+
+Automatically sync solved LeetCode problems to keep progress updated.
+
+---
+
+### ⭐ Bookmark System
+
+Save important problems for quick revision.
+
+---
+
+### 🎯 Smart Progress Dashboard
+
+Visualize:
+
+* Overall completion
+* Topic progress
+* Difficulty distribution
+* Daily goals
+* Learning statistics
+
+---
+
+## 🛠 Tech Stack
+
+### Frontend
+
+* React
+* Vite
+* Tailwind CSS
+* Framer Motion
+* Lucide Icons
+
+### Backend
+
+* Node.js
+* Express.js
+
+### Database
+
+* Supabase
+
+### AI
+
+* Google Gemini API
+
+---
+
+## 📂 Project Structure
+
+```text
+DSA_TRACKER/
+├── frontend/
+├── backend/
+├── README.md
+└── ...
+```
+
+---
+
+## 🚀 Getting Started
+
+### Clone the repository
 
 ```bash
-node sync-server.js
+git clone https://github.com/YOUR_USERNAME/DSA_TRACKER.git
+cd DSA_TRACKER
 ```
 
-You should see output indicating the server is running:
-```text
-==================================================
-  LeetCode DSA Sync Server is running locally!
-  Endpoint: http://127.0.0.1:8787/sync
-==================================================
+### Install dependencies
+
+Frontend
+
+```bash
+cd frontend
+npm install
+```
+
+Backend
+
+```bash
+cd ../backend
+npm install
 ```
 
 ---
 
-## 3. How to Use & Deploy
+### Configure Environment Variables
 
-### Option A: Local Usage (Easiest)
-1.  Open **[dsa-boss-tracker-fixed.html](file:///home/madhavjindal/Desktop/DSA_TRACKER/dsa-boss-tracker-fixed.html)** in any web browser.
-2.  Start the sync server (`node sync-server.js`).
-3.  On the dashboard, ensure the **LeetCode sync URL** is set to `http://127.0.0.1:8787/sync`.
-4.  Toggle **Auto Sync** or click **Sync LeetCode**. Your solved stats will sync automatically!
+Create a `.env` file in the backend:
 
-### Option B: Deploying the Tracker (e.g., GitHub Pages, Vercel)
-You can deploy the interactive HTML file publicly for easy access on any device:
-1.  Upload `dsa-boss-tracker-fixed.html` (rename it to `index.html` if hosting directly) to GitHub Pages, Netlify, or Vercel.
-2.  Open the deployed URL in your browser.
-3.  As long as **`node sync-server.js`** is running on your local machine, the deployed web page can safely make requests to `http://127.0.0.1:8787/sync` (via your browser) to fetch your solved problems.
-4.  **This is secure**: Your private cookies remain entirely on your local machine (within `config.json` and the local server process) and are never exposed to the public internet hosting server!
+```env
+SUPABASE_URL=your_url
+SUPABASE_ANON_KEY=your_key
+GEMINI_API_KEY=your_key
+LEETCODE_COOKIE=optional
+```
 
+---
+
+### Run the project
+
+Backend
+
+```bash
+npm run dev
+```
+
+Frontend
+
+```bash
+cd frontend
+npm run dev
+```
+
+---
+
+## 📸 Screenshots
+
+Add screenshots here after deployment.
+
+Suggested screenshots:
+
+* Dashboard
+* Topic View
+* Sheet View
+* AI Custom Roadmaps
+* Sandbox
+* Analytics
+
+---
+
+## 🔮 Roadmap
+
+* [ ] Company-specific interview sheets
+* [ ] Contest tracker
+* [ ] Revision scheduler
+* [ ] Spaced repetition
+* [ ] Mock interview mode
+* [ ] Calendar integration
+* [ ] Mobile responsive improvements
+* [ ] PWA support
+
+---
+
+## 💡 Why I Built This
+
+Most DSA trackers either focus only on progress tracking or only on curated sheets.
+
+I wanted a single platform that combines:
+
+* Multiple curated roadmaps
+* AI-generated personalized sheets
+* Progress analytics
+* Learning workspace
+* Notes
+* Code sandbox
+* LeetCode synchronization
+
+into one modern application.
+
+---
+
+## 🤝 Contributing
+
+Contributions, feature suggestions, and bug reports are welcome.
+
+Feel free to open an issue or submit a pull request.
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License.
+
+---
+
+## 👨‍💻 Author
+
+**Madhav Jindal**
+
+If you found this project useful, consider giving it a ⭐ on GitHub!
