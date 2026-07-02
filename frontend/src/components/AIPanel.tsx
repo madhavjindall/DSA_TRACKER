@@ -104,6 +104,12 @@ Current Context details:
 - Selected Problem Name: ${activeProblemName || 'None'}
 
 User asks: "${userMsg}"
+
+Constraints for reliability:
+1. If the user's input/code is empty, incomplete, contains syntax errors, random characters, or is pseudocode, do NOT pretend it is correct. Socratically point out the bugs, invalid tokens, or errors and guide them step-by-step.
+2. Only analyze the user's actual provided code or target problem space. Do not praise incorrect code.
+3. Be socratic: explain mistakes visually when possible, offer hints before full answers, and encourage active mastery.
+
 Return a professional, precise, socratic and encouraging explanation. Use clean markdown. Use backticks for code blocks. Be concise.`;
 
     try {

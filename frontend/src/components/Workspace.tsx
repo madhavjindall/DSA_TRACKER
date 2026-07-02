@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import type { ProblemItem } from '../data/dsaData';
-import { PROBLEM_LINKS } from '../data/dsaData';
 import { parseMarkdown } from '../utils/markdown';
 import { supabase } from '../services/supabase';
 import type { CanonicalProblem, CanonicalSheetProblem } from '../utils/dbHelper';
 import { CANONICAL_TOPICS } from '../utils/dbHelper';
-import { FileText, Eye, Code, Brain, ArrowRight, Sparkles, Check, X, Copy, Star, Clock, Flame, Search, ChevronRight, SlidersHorizontal, Maximize2, Minimize2 } from 'lucide-react';
+import { FileText, Eye, Code, Brain, Sparkles, Check, X, Copy, Star, Clock, Search, ChevronRight, ChevronDown, SlidersHorizontal, Maximize2, Minimize2, ExternalLink } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 function highlightJS(code: string): string {
@@ -91,7 +90,6 @@ export const Workspace: React.FC<WorkspaceProps> = ({
   title,
   sections,
   activeSectionIndex,
-  setActiveSectionIndex,
   activeProblemId,
   setActiveProblemId,
   solvedIds,
@@ -103,7 +101,6 @@ export const Workspace: React.FC<WorkspaceProps> = ({
   geminiApiKey,
   geminiModel,
   showToast,
-  solvedDates,
   layoutPreset,
   setLayoutPreset,
   isTopicView = false,
@@ -126,7 +123,7 @@ export const Workspace: React.FC<WorkspaceProps> = ({
   // Learning Panel Resizing states
   const [panelWidth, setPanelWidth] = useState<number>(() => {
     const saved = localStorage.getItem('dsa_panel_width');
-    return saved ? parseInt(saved, 10) : 480;
+    return saved ? parseInt(saved, 10) : 540;
   });
   const [isResizing, setIsResizing] = useState(false);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
@@ -137,9 +134,9 @@ export const Workspace: React.FC<WorkspaceProps> = ({
   const [isTyping, setIsTyping] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
-  // AI Document guide state
   const [isGeneratingGuide, setIsGeneratingGuide] = useState(false);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; probId: string; patternIdx: number } | null>(null);
+  const [expandedSections, setExpandedSections] = useState<Record<number, boolean>>({ 0: true });
 
   // Local states for Topic View filters, sorting & accordions
   const [topicSearch, setTopicSearch] = useState('');
@@ -463,73 +460,6 @@ export const Workspace: React.FC<WorkspaceProps> = ({
   }, [filteredProblems, activeProblemId, setActiveProblemId, toggleSolved, toggleStarred, solvedIds, starredIds, showToast]);
 
 
-  // Dynamic streakDays calculation inside Workspace
-  const streakDays = useMemo(() => {
-    const dates = Array.from(new Set(Object.values(solvedDates || {}))).sort();
-    if (dates.length === 0) return 0;
-    
-    let streak = 0;
-    const todayStr = new Date().toISOString().split('T')[0];
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().split('T')[0];
-    
-    let checkDate = new Date();
-    // Streak is active if user solved something today or yesterday
-    if (!dates.includes(todayStr) && !dates.includes(yesterdayStr)) {
-      return 0;
-    }
-    if (!dates.includes(todayStr) && dates.includes(yesterdayStr)) {
-      checkDate.setDate(checkDate.getDate() - 1);
-    }
-    
-    while (true) {
-      const checkStr = checkDate.toISOString().split('T')[0];
-      if (dates.includes(checkStr)) {
-        streak++;
-        checkDate.setDate(checkDate.getDate() - 1);
-      } else {
-        break;
-      }
-    }
-    return streak;
-  }, [solvedDates]);
-
-  // Dynamic "Next Up" unsolved problem selection
-  const nextProblemToLearn = useMemo(() => {
-    if (sections.length === 0) return null;
-    
-    // 1. Search active section first
-    const unsolvedInActive = activeSection?.problems.find(p => !solvedIds.has(p.id));
-    if (unsolvedInActive) {
-      return {
-        problem: unsolvedInActive,
-        sectionTitle: activeSection.title,
-        sectionIndex: normalizedSectionIndex
-      };
-    }
-    
-    // 2. Search other sections in order
-    for (let i = 0; i < sections.length; i++) {
-      const sec = sections[i];
-      const unsolved = sec.problems.find(p => !solvedIds.has(p.id));
-      if (unsolved) {
-        return {
-          problem: unsolved,
-          sectionTitle: sec.title,
-          sectionIndex: i
-        };
-      }
-    }
-    return null;
-  }, [sections, activeSection, normalizedSectionIndex, solvedIds]);
-
-  // Let's compute overall sheet variables:
-  const sheetTotalProblems = useMemo(() => sections.reduce((sum, s) => sum + s.problems.length, 0), [sections]);
-  const sheetSolvedCount = useMemo(() => sections.reduce((sum, s) => sum + s.problems.filter(p => solvedIds.has(p.id)).length, 0), [sections, solvedIds]);
-  const sheetUnsolvedCount = sheetTotalProblems - sheetSolvedCount;
-  const sheetEstHrs = Math.floor((sheetUnsolvedCount * 25) / 60);
-  const sheetProgressPct = sheetTotalProblems > 0 ? Math.round((sheetSolvedCount / sheetTotalProblems) * 100) : 0;
 
   const isFocusMode = useMemo(() => layoutPreset === 'focus', [layoutPreset]);
 
@@ -1026,26 +956,15 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                                               return (
                                                 <motion.div 
                                                   key={p.id}
+                                                  className={`dsa-problem-card ${isActive ? 'is-active' : ''} ${isSolved ? 'is-solved' : ''}`}
                                                   style={{
-                                                    background: isActive ? 'rgba(99, 102, 241, 0.04)' : 'rgba(18, 18, 21, 0.35)',
-                                                    border: '1px solid',
-                                                    borderColor: isActive ? 'var(--accent)' : 'rgba(255, 255, 255, 0.03)',
-                                                    borderRadius: '8px',
-                                                    padding: '8px 12px',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'space-between',
-                                                    cursor: 'pointer',
-                                                    transition: 'all 180ms ease'
+                                                    margin: '0 0 10px 0',
+                                                    flex: 1
                                                   }}
-                                                  whileHover={{
-                                                    y: -1.5,
-                                                    borderColor: isActive ? 'var(--accent)' : 'rgba(255, 255, 255, 0.1)',
-                                                    backgroundColor: isActive ? 'rgba(99, 102, 241, 0.06)' : 'rgba(25, 25, 30, 0.5)'
-                                                  }}
+                                                  whileHover={{ y: -1 }}
                                                   onClick={() => setActiveProblemId(p.id)}
                                                 >
-                                                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1 }}>
+                                                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1 }}>
                                                     {/* Custom checkbox */}
                                                     <button 
                                                       role="checkbox"
@@ -1055,119 +974,88 @@ export const Workspace: React.FC<WorkspaceProps> = ({
                                                         e.stopPropagation();
                                                         toggleSolved(p.id);
                                                       }}
+                                                      className={`dsa-checkbox ${isSolved ? 'is-checked' : ''}`}
                                                       style={{
-                                                        width: '16px',
-                                                        height: '16px',
-                                                        borderRadius: '4px',
-                                                        border: `1.5px solid ${isSolved ? 'var(--easy)' : 'rgba(255,255,255,0.15)'}`,
-                                                        background: isSolved ? 'rgba(16, 185, 129, 0.1)' : 'transparent',
+                                                        width: '18px',
+                                                        height: '18px',
+                                                        border: `1.5px solid ${isSolved ? '#4ade80' : '#3f3f46'}`,
+                                                        borderRadius: '6px',
                                                         display: 'flex',
                                                         alignItems: 'center',
                                                         justifyContent: 'center',
+                                                        background: isSolved ? '#4ade80' : 'transparent',
+                                                        color: '#fff',
                                                         cursor: 'pointer',
                                                         outline: 'none',
-                                                        color: 'var(--easy)',
                                                         transition: 'all 180ms ease'
                                                       }}
                                                     >
                                                       {isSolved && <Check size={10} strokeWidth={3.5} />}
                                                     </button>
+                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                                         <span style={{ fontSize: '0.95rem', fontWeight: 600, color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.9)' }}>
+                                                           {p.title}
+                                                         </span>
+                                                         
+                                                         {p.leetcodeId && (
+                                                           <a 
+                                                             href={p.canonicalSolveUrl || `https://leetcode.com/problems/${normalizeString(p.title)}/`}
+                                                             target="_blank" 
+                                                             rel="noopener noreferrer"
+                                                             onClick={(e) => e.stopPropagation()}
+                                                             className={`dsa-meta-badge dsa-badge-${p.platform === 'lc' ? 'lc' : 'gfg'}`}
+                                                             title={`Open on ${p.platform === 'lc' ? 'LeetCode' : 'GeeksforGeeks'}`}
+                                                           >
+                                                             {p.platform === 'lc' ? `LC ${p.leetcodeId} ↗` : 'GFG ↗'}
+                                                           </a>
+                                                         )}
+                                                       </div>
 
-                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                                                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                                        <span style={{ fontSize: '12px', fontWeight: 550, color: 'var(--foreground)', letterSpacing: '-0.005em' }}>
-                                                          {p.title}
-                                                        </span>
-                                                        
-                                                        {p.leetcodeId && (
-                                                          <a 
-                                                            href={p.url || `https://leetcode.com/problems/${normalizeString(p.title)}/`}
-                                                            target="_blank" 
-                                                            rel="noopener noreferrer"
-                                                            onClick={(e) => e.stopPropagation()}
-                                                            style={{
-                                                              fontSize: '9px',
-                                                              padding: '1px 4px',
-                                                              background: p.platform === 'lc' ? 'rgba(245,158,11,0.08)' : 'rgba(16,185,129,0.08)',
-                                                              color: p.platform === 'lc' ? '#f59e0b' : '#10b981',
-                                                              border: '1px solid',
-                                                              borderColor: p.platform === 'lc' ? 'rgba(245,158,11,0.15)' : 'rgba(16,185,129,0.15)',
-                                                              borderRadius: '4px',
-                                                              textDecoration: 'none',
-                                                              fontWeight: 500
-                                                            }}
-                                                            title={`Open on ${p.platform === 'lc' ? 'LeetCode' : 'GeeksforGeeks'}`}
-                                                          >
-                                                            {p.platform === 'lc' ? `LC ${p.leetcodeId} ↗` : 'GFG ↗'}
-                                                          </a>
-                                                        )}
-                                                      </div>
+                                                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                                         <span className={`dsa-meta-badge ${p.difficulty}`}>
+                                                           {p.difficulty}
+                                                         </span>
 
-                                                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                                        <span 
-                                                          style={{ 
-                                                            fontSize: '9px', 
-                                                            padding: '0.5px 4px',
-                                                            color: p.difficulty === 'Easy' ? 'var(--easy)' : p.difficulty === 'Medium' ? 'var(--medium)' : 'var(--hard)',
-                                                            border: '1px solid',
-                                                            borderColor: p.difficulty === 'Easy' ? 'rgba(16, 185, 129, 0.15)' : p.difficulty === 'Medium' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                                                            background: p.difficulty === 'Easy' ? 'rgba(16, 185, 129, 0.03)' : p.difficulty === 'Medium' ? 'rgba(245, 158, 11, 0.03)' : 'rgba(239, 68, 68, 0.03)',
-                                                            borderRadius: '4px',
-                                                            fontWeight: 700
-                                                          }}
-                                                        >
-                                                          {p.difficulty}
-                                                        </span>
+                                                         <span className="dsa-meta-badge">
+                                                           <Clock size={10} /> {estTime}
+                                                         </span>
 
-                                                        <span style={{ fontSize: '9px', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: '2px' }}>
-                                                          <Clock size={8} /> {estTime}
-                                                        </span>
+                                                         {hasNotes && (
+                                                           <span className="dsa-meta-badge easy">
+                                                             <FileText size={10} /> Notes
+                                                           </span>
+                                                         )}
 
-                                                        {hasNotes && (
-                                                          <span style={{ display: 'flex', alignItems: 'center', gap: '2px', fontSize: '9px', color: 'var(--easy)' }}>
-                                                            <FileText size={8} /> Notes
-                                                          </span>
-                                                        )}
+                                                         {sheetBadges.map(badge => (
+                                                           <span key={badge} className="dsa-meta-badge dsa-badge-company">
+                                                             {badge}
+                                                           </span>
+                                                         ))}
+                                                       </div>
+                                                     </div>
+                                                   </div>
 
-                                                        {sheetBadges.map(badge => (
-                                                          <span 
-                                                            key={badge} 
-                                                            style={{ 
-                                                              fontSize: '9px', 
-                                                              padding: '0.5px 4px', 
-                                                              color: badge === 'Striver' ? '#93c5fd' : badge === 'NeetCode' ? '#86efac' : badge === 'Blind75' ? '#fca5a5' : badge === 'Pratyush' ? '#fef08a' : '#d8b4fe',
-                                                              border: '1px solid rgba(255,255,255,0.05)',
-                                                              background: 'rgba(255,255,255,0.02)',
-                                                              borderRadius: '4px'
-                                                            }}
-                                                          >
-                                                            {badge}
-                                                          </span>
-                                                        ))}
-                                                      </div>
-                                                    </div>
-                                                  </div>
-
-                                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }} onClick={(e) => e.stopPropagation()}>
-                                                    <button
-                                                      onClick={() => toggleStarred(p.id)}
-                                                      style={{
-                                                        background: 'transparent',
-                                                        border: 'none',
-                                                        cursor: 'pointer',
-                                                        color: isStarred ? 'var(--accent)' : 'var(--muted)',
-                                                        transition: 'color 180ms ease',
-                                                        outline: 'none',
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        padding: '4px'
-                                                      }}
-                                                      title={isStarred ? "Remove Bookmark" : "Bookmark"}
-                                                    >
-                                                      <Star size={14} fill={isStarred ? "var(--accent)" : "none"} strokeWidth={2} />
-                                                    </button>
-                                                  </div>
+                                                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }} onClick={(e) => e.stopPropagation()}>
+                                                     <button
+                                                       onClick={() => toggleStarred(p.id)}
+                                                       style={{
+                                                         background: 'transparent',
+                                                         border: 'none',
+                                                         cursor: 'pointer',
+                                                         color: isStarred ? 'var(--color-accent)' : 'var(--color-muted-foreground)',
+                                                         transition: 'color 180ms ease',
+                                                         outline: 'none',
+                                                         display: 'flex',
+                                                         alignItems: 'center',
+                                                         justifyContent: 'center',
+                                                         padding: '4px'
+                                                       }}
+                                                       title={isStarred ? "Remove Bookmark" : "Bookmark"}
+                                                     >
+                                                       <Star size={14} fill={isStarred ? "var(--color-accent)" : "none"} strokeWidth={2} />
+                                                     </button>
+                                                   </div>
                                                 </motion.div>
                                               );
                                             })}
@@ -1222,152 +1110,240 @@ export const Workspace: React.FC<WorkspaceProps> = ({
         );
       };
 
-  const renderWorkspaceHero = () => {
-    return (
-      <div className="workspace-hero-container grid grid-cols-1 md:grid-cols-3 gap-space-6 p-space-6 rounded-dialog border border-border bg-gradient-to-br from-surface to-background/30 shadow-floating relative overflow-hidden select-none mb-space-2">
-        {/* Glow effect */}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-accent/5 rounded-full blur-[80px] pointer-events-none" />
+  const renderStudySheetExplorer = () => {
+    // Let's compute overall sheets stats:
+    const allProblems = sections.flatMap(s => s.problems);
+    const totalProblemsCount = allProblems.length;
+    const solvedProblemsCount = allProblems.filter(p => solvedIds.has(p.id)).length;
+    const progressPct = totalProblemsCount > 0 ? Math.round((solvedProblemsCount / totalProblemsCount) * 100) : 0;
 
-        {/* Title column */}
-        <div className="flex flex-col justify-between gap-space-3 md:col-span-2 border-b md:border-b-0 md:border-r border-border pb-space-4 md:pb-0 md:pr-space-6">
+    // Let's get a nice custom description for each sheet:
+    let sheetDescription = "Track, solve, and master core algorithmic problem structures with dedicated AI assistant feedback.";
+    if (title.includes("A2Z") || title.includes("Striver")) {
+      sheetDescription = "Striver's A2Z DSA Sheet: A structured step-by-step masterclass covering 450+ fundamental coding problems.";
+    } else if (title.includes("NeetCode")) {
+      sheetDescription = "NeetCode 150: The definitive guide of 150 problems covering essential interview patterns.";
+    } else if (title.includes("Blind")) {
+      sheetDescription = "Blind 75: The original, highly-recommended list of 75 essential interview questions.";
+    } else if (title.includes("Pratyush")) {
+      sheetDescription = "Padho with Pratyush: A curated roadmap to master data structures and algorithms from basics to advanced.";
+    }
+
+    const toggleSection = (idx: number) => {
+      setExpandedSections(prev => ({
+        ...prev,
+        [idx]: !prev[idx]
+      }));
+    };
+
+    return (
+      <div 
+        className="dsa-sheet-container"
+        style={{ 
+          display: 'flex', 
+          flexDirection: 'column', 
+          gap: '24px', 
+          flex: 1, 
+          padding: 'clamp(12px, 3vw, 24px) clamp(16px, 4vw, 36px)', 
+          height: '100%', 
+          overflowY: 'auto',
+          background: 'var(--bg)'
+        }}
+      >
+        {/* Title & Stats */}
+        <div className="premium-workspace-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px', position: 'relative', overflow: 'hidden' }}>
+          <div className="absolute top-0 right-0 w-64 h-64 bg-accent/5 rounded-full blur-[80px] pointer-events-none" />
           <div>
-            <span className="text-[10px] text-accent font-bold uppercase tracking-wider font-mono">Roadmap Workspace</span>
-            <h2 className="text-h2 font-bold text-foreground m-0 tracking-tight">{title}</h2>
-            <p className="text-small text-muted leading-relaxed m-0 mt-space-1 max-w-[480px]">
-              Track your steps, visualize progress, and complete algorithmic checklists with automated AI assistant mentorship.
+            <span className="text-[10px] text-accent font-bold uppercase tracking-wider font-mono">Study Sheet</span>
+            <h2 className="text-h2 font-bold text-foreground m-0 tracking-tight" style={{ fontSize: '1.8rem', marginTop: '4px' }}>{title}</h2>
+            <p className="text-small text-muted leading-relaxed m-0 mt-2 max-w-[640px]" style={{ color: 'var(--color-muted-foreground)' }}>
+              {sheetDescription}
             </p>
           </div>
-          
-          <div className="flex items-center gap-space-3 flex-wrap">
-            <div className="flex items-center gap-space-2 bg-accent/5 border border-accent/20 rounded-button px-space-3 py-space-1">
-              <Flame size={12} className="text-accent" />
-              <span className="text-caption font-bold text-foreground">{streakDays} Day Streak</span>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+            <div className="dsa-meta-badge" style={{ padding: '6px 12px', height: 'auto', fontSize: '12px' }}>
+              Solved: <strong>{solvedProblemsCount} / {totalProblemsCount}</strong>
             </div>
-            <div className="flex items-center gap-space-2 bg-white/[0.02] border border-border rounded-button px-space-3 py-space-1">
-              <Clock size={12} className="text-muted-foreground" />
-              <span className="text-caption text-muted">{sheetUnsolvedCount > 0 ? `${sheetEstHrs}h remaining` : 'Done'}</span>
+            <div className="dsa-meta-badge" style={{ padding: '6px 12px', height: 'auto', fontSize: '12px' }}>
+              Completion: <strong>{progressPct}%</strong>
             </div>
-            <div className="flex items-center gap-space-2 bg-white/[0.02] border border-border rounded-button px-space-3 py-space-1">
-              <span className="text-caption text-muted">Overall Completion: <b>{sheetSolvedCount}/{sheetTotalProblems} ({sheetProgressPct}%)</b></span>
+            <div style={{ flex: 1, minWidth: '150px', background: 'rgba(255,255,255,0.04)', height: '6px', borderRadius: '3px', overflow: 'hidden', marginLeft: '8px' }}>
+              <div style={{ width: `${progressPct}%`, background: 'var(--color-accent)', height: '100%', transition: 'width 0.3s ease' }} />
             </div>
           </div>
         </div>
 
-        {/* Recommended next problem CTA column */}
-        <div className="flex flex-col justify-between gap-space-3 md:col-span-1">
-          <div>
-            <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider font-mono block mb-space-1">What to study next?</span>
-            {nextProblemToLearn ? (
-              <div className="flex flex-col gap-0.5">
-                <span className="text-small font-bold text-foreground leading-snug">
-                  {nextProblemToLearn.problem.name}
-                </span>
-                <span className="text-caption text-muted">
-                  {nextProblemToLearn.sectionTitle} • <span className={
-                    nextProblemToLearn.problem.diff === 'Easy' ? 'text-success' :
-                    nextProblemToLearn.problem.diff === 'Medium' ? 'text-warning' : 'text-danger'
-                  }>{nextProblemToLearn.problem.diff}</span>
-                </span>
+        {/* Sections Accordion */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {sections.map((sec, idx) => {
+            const isExpanded = expandedSections[idx];
+            const secTotal = sec.problems.length;
+            const secSolved = sec.problems.filter(p => solvedIds.has(p.id)).length;
+            const secPct = secTotal > 0 ? Math.round((secSolved / secTotal) * 100) : 0;
+
+            // Filter problems inside the section based on global search & diff filter if any
+            const matchingProblems = sec.problems.filter(p => {
+              if (searchQuery && !p.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+              if (filterDiff && p.diff !== filterDiff) return false;
+              return true;
+            });
+
+            // Skip rendering section if filtering matches nothing in this section
+            if (matchingProblems.length === 0 && (searchQuery || filterDiff)) {
+              return null;
+            }
+
+            return (
+              <div key={idx} className="premium-workspace-card" style={{ padding: 0, overflow: 'hidden', border: '1px solid var(--color-border-subtle)' }}>
+                {/* Header */}
+                <div 
+                  onClick={() => toggleSection(idx)}
+                  style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'space-between', 
+                    padding: '16px 20px', 
+                    cursor: 'pointer', 
+                    background: isExpanded ? 'rgba(255,255,255,0.02)' : 'transparent',
+                    transition: 'background 0.2s ease'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '1.05rem', fontWeight: 650, color: '#fff' }}>{sec.title}</span>
+                    <span className="dsa-meta-badge">
+                      {secSolved}/{secTotal} Solved
+                    </span>
+                    {/* Small progress bar */}
+                    <div style={{ width: '80px', background: 'rgba(255,255,255,0.04)', height: '4px', borderRadius: '2px', overflow: 'hidden' }}>
+                      <div style={{ width: `${secPct}%`, background: 'var(--color-success)', height: '100%' }} />
+                    </div>
+                  </div>
+                  <div>
+                    {isExpanded ? <ChevronDown size={18} style={{ color: 'var(--color-muted-foreground)' }} /> : <ChevronRight size={18} style={{ color: 'var(--color-muted-foreground)' }} />}
+                  </div>
+                </div>
+
+                {/* Problems list */}
+                {isExpanded && (
+                  <div style={{ padding: '12px 20px 20px 20px', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '1px solid rgba(255,255,255,0.02)' }}>
+                    {matchingProblems.map(p => {
+                      const isSolved = solvedIds.has(p.id);
+                      const isStarred = starredIds.has(p.id);
+                      const isActive = p.id === activeProblemId;
+                      const hasNotes = (localStorage.getItem(`dsa_notes_${p.id}`) || '').trim().length > 0;
+                      const estTime = p.diff === 'Easy' ? '15m' : p.diff === 'Medium' ? '30m' : '45m';
+
+                      return (
+                        <motion.div 
+                          key={p.id}
+                          className={`dsa-problem-card ${isActive ? 'is-active' : ''} ${isSolved ? 'is-solved' : ''}`}
+                          style={{
+                            margin: 0,
+                            flex: 1
+                          }}
+                          whileHover={{ y: -1 }}
+                          onClick={() => setActiveProblemId(p.id)}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1 }}>
+                            {/* Custom checkbox */}
+                            <button 
+                              role="checkbox"
+                              aria-checked={isSolved}
+                              tabIndex={0}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleSolved(p.id);
+                              }}
+                              className={`dsa-checkbox ${isSolved ? 'is-checked' : ''}`}
+                              style={{
+                                width: '18px',
+                                height: '18px',
+                                border: `1.5px solid ${isSolved ? '#4ade80' : '#3f3f46'}`,
+                                borderRadius: '6px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                background: isSolved ? '#4ade80' : 'transparent',
+                                color: '#fff',
+                                cursor: 'pointer',
+                                outline: 'none',
+                                transition: 'all 180ms ease'
+                              }}
+                            >
+                              {isSolved && <Check size={10} strokeWidth={3.5} />}
+                            </button>
+
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <span style={{ fontSize: '0.95rem', fontWeight: 600, color: isActive ? '#fff' : 'rgba(255, 255, 255, 0.9)' }}>
+                                  {p.name}
+                                </span>
+                                
+                                {p.canonicalSolveUrl ? (
+                                  <a 
+                                    href={p.canonicalSolveUrl}
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className={`dsa-meta-badge dsa-badge-${p.canonicalSolveUrl.includes('geeksforgeeks.org') ? 'gfg' : 'lc'}`}
+                                    title={`Open on ${p.canonicalSolveUrl.includes('geeksforgeeks.org') ? 'GeeksforGeeks' : 'LeetCode'}`}
+                                  >
+                                    {p.canonicalSolveUrl.includes('geeksforgeeks.org') ? 'GFG ↗' : 'LC ↗'}
+                                  </a>
+                                ) : (
+                                  <span className="dsa-meta-badge" style={{ color: 'rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', cursor: 'default' }}>
+                                    Offline
+                                  </span>
+                                )}
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                <span className={`dsa-meta-badge ${p.diff}`}>
+                                  {p.diff}
+                                </span>
+
+                                <span className="dsa-meta-badge">
+                                  <Clock size={10} /> {estTime}
+                                </span>
+
+                                {hasNotes && (
+                                  <span className="dsa-meta-badge easy">
+                                    <FileText size={10} /> Notes
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }} onClick={(e) => e.stopPropagation()}>
+                            <button
+                              onClick={() => toggleStarred(p.id)}
+                              style={{
+                                background: 'transparent',
+                                border: 'none',
+                                cursor: 'pointer',
+                                color: isStarred ? 'var(--color-accent)' : 'var(--color-muted-foreground)',
+                                transition: 'color 180ms ease',
+                                outline: 'none',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: '4px'
+                              }}
+                              title={isStarred ? "Remove Bookmark" : "Bookmark"}
+                            >
+                              <Star size={14} fill={isStarred ? "var(--color-accent)" : "none"} strokeWidth={2} />
+                            </button>
+                          </div>
+                        </motion.div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            ) : (
-              <span className="text-small text-success font-semibold flex items-center gap-1">✓ Roadmap Completed!</span>
-            )}
-          </div>
-
-          {nextProblemToLearn && (
-            <button
-              onClick={() => {
-                setActiveSectionIndex(nextProblemToLearn.sectionIndex);
-                setActiveProblemId(nextProblemToLearn.problem.id);
-              }}
-              className="w-full bg-accent text-accent-foreground hover:bg-accent-hover active:scale-98 transition-all py-space-2 rounded-button text-caption font-bold cursor-pointer flex items-center justify-center gap-space-2 shadow-glow border-none outline-none animate-pulse"
-            >
-              Solve & Learn <ArrowRight size={12} />
-            </button>
-          )}
-        </div>
-      </div>
-    );
-  };
-
-  const renderActiveStageOverview = () => {
-    if (!activeSection) return null;
-
-    // Calculate counts
-    const total = activeSection.problems.length;
-    const solved = activeSection.problems.filter(p => solvedIds.has(p.id)).length;
-    const pct = total > 0 ? Math.round((solved / total) * 100) : 0;
-    const remaining = total - solved;
-
-    const sEasy = activeSection.problems.filter(p => p.diff === 'Easy').length;
-    const sMed = activeSection.problems.filter(p => p.diff === 'Medium').length;
-    const sHard = activeSection.problems.filter(p => p.diff === 'Hard').length;
-
-    // Next unsolved problem in this active stage
-    const nextProblemInStage = activeSection.problems.find(p => !solvedIds.has(p.id));
-
-    return (
-      <div className="stage-overview-panel p-space-6 rounded-card border border-border bg-surface/30 backdrop-blur-sm flex flex-col gap-space-4 mb-space-2 select-none">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-space-3">
-          <div>
-            <span className="text-[10px] text-accent font-bold uppercase tracking-wider font-mono">Active Stage 0{normalizedSectionIndex + 1}</span>
-            <h3 className="text-h3 font-bold text-foreground m-0">{activeSection.title}</h3>
-          </div>
-          <div className="sm:text-right">
-             <span className="text-caption text-muted block font-medium">Stage Progress</span>
-             <span className="text-small font-bold text-foreground">
-               {solved} <span className="text-caption font-normal text-muted">/ {total} solved ({pct}%)</span>
-             </span>
-          </div>
-        </div>
-
-        {/* Progress Bar */}
-        <div className="w-full bg-white/[0.02] border border-border h-1.5 rounded-full overflow-hidden">
-          <div 
-            className="bg-accent h-full rounded-full transition-all duration-medium ease-standard"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-
-        {/* Detailed stats grids */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-space-4 border-t border-border/50 pt-space-4 mt-space-1">
-          {/* Diff Distribution */}
-          <div className="flex flex-col gap-1">
-            <span className="text-caption text-muted font-semibold uppercase font-mono tracking-wider">Difficulty Distribution</span>
-            <div className="flex items-center gap-space-2 text-small">
-              {sEasy > 0 && <span className="text-success font-medium">{sEasy} Easy</span>}
-              {sEasy > 0 && (sMed > 0 || sHard > 0) && <span className="text-muted-foreground">•</span>}
-              {sMed > 0 && <span className="text-warning font-medium">{sMed} Med</span>}
-              {sMed > 0 && sHard > 0 && <span className="text-muted-foreground">•</span>}
-              {sHard > 0 && <span className="text-danger font-medium">{sHard} Hard</span>}
-            </div>
-          </div>
-
-          {/* Next problem in stage */}
-          <div className="flex flex-col gap-1">
-            <span className="text-caption text-muted font-semibold uppercase font-mono tracking-wider">Next Problem In Stage</span>
-            {nextProblemInStage ? (
-              <button
-                onClick={() => setActiveProblemId(nextProblemInStage.id)}
-                className="text-small text-foreground font-bold hover:text-accent transition-colors text-left bg-transparent border-none p-0 outline-none cursor-pointer w-fit"
-              >
-                🎯 {nextProblemInStage.name}
-              </button>
-            ) : (
-              <span className="text-small text-success font-semibold flex items-center gap-1">✓ Stage Completed!</span>
-            )}
-          </div>
-
-          {/* Time remaining */}
-          <div className="flex flex-col gap-1">
-            <span className="text-caption text-muted font-semibold uppercase font-mono tracking-wider">Est. Remaining Time</span>
-            <div className="flex items-center gap-space-2 text-small font-bold text-foreground">
-              <Clock size={12} className="text-muted-foreground" />
-              <span>
-                {remaining > 0 ? `${Math.floor((remaining * 25) / 60)}h ${(remaining * 25) % 60}m` : 'Completed'}
-              </span>
-            </div>
-          </div>
+            );
+          })}
         </div>
       </div>
     );
@@ -1791,280 +1767,7 @@ Trace details for sample array.
       `}} />
 
       {!isFocusMode && (
-        isTopicView ? renderTopicExplorer() : (
-          <div 
-            className="roadmap-container"
-            style={{
-              flex: 1,
-              height: '100%',
-              overflowY: 'auto',
-              padding: 'clamp(12px, 3vw, 24px) clamp(16px, 4vw, 36px)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '24px',
-              background: 'var(--bg)'
-            }}
-          >
-            {/* Consolidated Workspace Hero Section */}
-            {renderWorkspaceHero()}
-
-            {/* Stage Navigation Switcher */}
-            <div className="stage-navigation-tabs flex gap-space-2 overflow-x-auto pb-space-2 border-b border-border select-none">
-              {sections.map((sec, idx) => {
-                const isSecActive = idx === normalizedSectionIndex;
-                const solved = sec.problems.filter(p => solvedIds.has(p.id)).length;
-                const total = sec.problems.length;
-                
-                return (
-                  <button
-                    key={idx}
-                    onClick={() => {
-                      setActiveSectionIndex(idx);
-                      setActiveProblemId(null);
-                    }}
-                    className={`flex items-center gap-space-2 px-space-4 py-space-2 rounded-button font-bold text-caption transition-colors outline-none cursor-pointer whitespace-nowrap border ${
-                      isSecActive
-                        ? 'bg-accent/10 border-accent/30 text-accent font-extrabold'
-                        : 'bg-transparent border-transparent text-muted hover:text-foreground hover:bg-surface-hover'
-                    }`}
-                  >
-                    <span>{`Stage 0${idx + 1}`}</span>
-                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${isSecActive ? 'bg-accent/20 text-accent' : 'bg-white/[0.04] text-muted-foreground'}`}>
-                      {solved}/{total}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Premium Stage Summary Overview Widget */}
-            {renderActiveStageOverview()}
-
-            {/* Stage Checklist Timeline */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.7rem', textTransform: 'uppercase', fontFamily: "'JetBrains Mono', monospace", color: 'var(--muted)', fontWeight: 700, letterSpacing: '0.08em' }}>
-                  Stage Checklist Timeline
-                </span>
-                <span style={{ fontSize: '0.7rem', color: 'var(--muted)' }}>
-                  Showing {filteredProblems.length} problems
-                </span>
-              </div>
-
-              <div className="problems-timeline">
-                {filteredProblems.length === 0 ? (
-                  <div 
-                    style={{ 
-                      display: 'flex', 
-                      flexDirection: 'column', 
-                      alignItems: 'center', 
-                      justifyContent: 'center', 
-                      padding: '48px var(--space-4)',
-                      textAlign: 'center',
-                      background: 'rgba(255, 255, 255, 0.01)',
-                      border: '1px dashed var(--border)',
-                      borderRadius: 'var(--radius-md)',
-                      margin: 'var(--space-4) 0'
-                    }}
-                  >
-                    <div style={{ 
-                      background: 'rgba(255, 255, 255, 0.02)', 
-                      border: '1px solid var(--border)', 
-                      padding: 'var(--space-2) var(--space-3)', 
-                      borderRadius: '50%',
-                      marginBottom: '12px',
-                      color: 'var(--muted)'
-                    }}>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                      </svg>
-                    </div>
-                    <h4 style={{ margin: '0 0 4px 0', fontSize: 'var(--font-small)', fontWeight: 700, color: 'var(--foreground)' }}>No matching problems found</h4>
-                    <p style={{ margin: 0, fontSize: 'var(--font-caption)', color: 'var(--muted)', maxWidth: '300px', lineHeight: 1.4 }}>
-                      No algorithms match your query "{searchQuery}" or difficulty filter. Try adjusting your settings above.
-                    </p>
-                  </div>
-                ) : (
-                  filteredProblems.map(p => {
-                    const isSolved = solvedIds.has(p.id);
-                    const isStarred = starredIds.has(p.id);
-                    const isActive = p.id === activeProblemId;
-                    const hasNotes = (localStorage.getItem(`dsa_notes_${p.id}`) || '').trim().length > 0;
-                    const linkInfo = PROBLEM_LINKS[p.name];
-                    const patternName = p.tags || activeSection?.title || 'DSA';
-                    const estTime = p.diff === 'Easy' ? '15m' : p.diff === 'Medium' ? '30m' : '45m';
-
-                    return (
-                      <motion.div 
-                        key={p.id}
-                        className={`problem-timeline-node ${isSolved ? 'solved' : ''} ${isActive ? 'active' : ''}`}
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.2, ease: "easeOut" }}
-                      >
-                        {/* Visual connected timeline bullet */}
-                        <div 
-                          className="timeline-bullet"
-                          style={{
-                            background: isSolved ? 'var(--easy)' : isActive ? 'var(--accent)' : '#09090b',
-                            borderColor: isSolved ? 'var(--easy)' : isActive ? 'var(--accent)' : 'var(--border)',
-                            boxShadow: isActive ? '0 0 10px rgba(99, 102, 241, 0.5)' : 'none',
-                            transition: 'all 180ms ease'
-                          }}
-                        >
-                          {isSolved && <Check size={8} style={{ color: '#fff' }} />}
-                        </div>
-
-                        {/* Problem card widget */}
-                        <motion.div 
-                          className={`premium-card ${isActive ? 'active' : ''}`}
-                          style={{
-                            background: isActive ? 'rgba(99, 102, 241, 0.04)' : 'rgba(18, 18, 21, 0.4)',
-                            borderColor: isActive ? 'var(--accent)' : 'var(--border)',
-                            boxShadow: isActive ? 'var(--shadow-elevated)' : 'var(--shadow-soft)',
-                            borderRadius: 'var(--radius-lg)',
-                            padding: 'var(--space-4) var(--space-5)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            cursor: 'pointer',
-                            transition: 'border-color 180ms ease, background-color 180ms ease'
-                          }}
-                          whileHover={{
-                            scale: 1.01,
-                            x: 2,
-                            borderColor: isActive ? 'var(--accent)' : 'rgba(255, 255, 255, 0.1)',
-                            backgroundColor: isActive ? 'rgba(99, 102, 241, 0.06)' : 'rgba(25, 25, 30, 0.55)'
-                          }}
-                          whileTap={{ scale: 0.995 }}
-                          onClick={() => setActiveProblemId(p.id)}
-                          onContextMenu={(e) => {
-                            e.preventDefault();
-                            setContextMenu({
-                              x: e.clientX,
-                              y: e.clientY,
-                              probId: p.id,
-                              patternIdx: normalizedSectionIndex
-                            });
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', flex: 1 }}>
-                            {/* Custom checkbox check handle */}
-                            <button 
-                              role="checkbox"
-                              aria-checked={isSolved}
-                              tabIndex={0}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleSolved(p.id);
-                              }}
-                              style={{
-                                width: '18px',
-                                height: '18px',
-                                border: `1.5px solid ${isSolved ? 'var(--easy)' : 'var(--border)'}`,
-                                borderRadius: 'var(--radius-sm)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'pointer',
-                                background: isSolved ? 'var(--easy)' : 'transparent',
-                                color: '#fff',
-                                fontSize: '0.68rem',
-                                fontWeight: 'bold',
-                                outline: 'none',
-                                transition: 'all 180ms ease'
-                              }}
-                            >
-                              {isSolved && <Check size={10} strokeWidth={3} />}
-                            </button>
-
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-                                <span style={{ fontSize: 'var(--font-body)', fontWeight: 650, color: 'var(--foreground)' }}>
-                                  {p.name}
-                                </span>
-                                {linkInfo && (
-                                  <a
-                                    href={linkInfo.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="badge-premium"
-                                    style={{
-                                      fontSize: '10px',
-                                      padding: '1px 5px',
-                                      background: linkInfo.platform === 'lc' ? 'rgba(245,158,11,0.08)' : 'rgba(16,185,129,0.08)',
-                                      color: linkInfo.platform === 'lc' ? '#f59e0b' : '#10b981',
-                                      borderColor: linkInfo.platform === 'lc' ? 'rgba(245,158,11,0.15)' : 'rgba(16,185,129,0.15)',
-                                      textDecoration: 'none',
-                                      transition: 'color 180ms ease'
-                                    }}
-                                    title={`Open on ${linkInfo.platform === 'lc' ? 'LeetCode' : 'GeeksforGeeks'}`}
-                                  >
-                                    {linkInfo.platform === 'lc' ? 'LC ↗' : 'GFG ↗'}
-                                  </a>
-                                )}
-                              </div>
-                              
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-                                <span 
-                                  className={`badge-premium ${p.diff}`} 
-                                  style={{ 
-                                    fontSize: 'var(--font-caption)', 
-                                    padding: '1px 5px',
-                                    color: p.diff === 'Easy' ? 'var(--easy)' : p.diff === 'Medium' ? 'var(--medium)' : 'var(--hard)',
-                                    borderColor: p.diff === 'Easy' ? 'rgba(16, 185, 129, 0.15)' : p.diff === 'Medium' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                                    background: p.diff === 'Easy' ? 'rgba(16, 185, 129, 0.03)' : p.diff === 'Medium' ? 'rgba(245, 158, 11, 0.03)' : 'rgba(239, 68, 68, 0.03)'
-                                  }}
-                                >
-                                  {p.diff}
-                                </span>
-                                <span className="badge-premium" style={{ fontSize: 'var(--font-caption)', padding: '1px 5px', color: 'var(--muted-foreground)' }}>
-                                  {patternName}
-                                </span>
-                                <span className="badge-premium" style={{ fontSize: 'var(--font-caption)', padding: '1px 5px', display: 'flex', alignItems: 'center', gap: '3px', color: 'var(--muted-foreground)' }}>
-                                  <Clock size={10} /> {estTime}
-                                </span>
-                                {hasNotes && (
-                                  <span style={{ display: 'flex', alignItems: 'center', gap: '3px', fontSize: 'var(--font-caption)', color: 'var(--easy)' }}>
-                                    <FileText size={10} /> Notes
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }} onClick={(e) => e.stopPropagation()}>
-                            {/* Bookmark Button */}
-                            <button
-                              onClick={() => toggleStarred(p.id)}
-                              style={{
-                                background: 'transparent',
-                                border: 'none',
-                                cursor: 'pointer',
-                                color: isStarred ? 'var(--accent)' : 'var(--muted-foreground)',
-                                transition: 'color 180ms ease',
-                                outline: 'none',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                padding: 'var(--space-1)'
-                              }}
-                              title={isStarred ? "Remove Favorite" : "Favorite"}
-                            >
-                              <Star size={16} fill={isStarred ? "var(--accent)" : "none"} strokeWidth={1.75} />
-                            </button>
-                          </div>
-                        </motion.div>
-                      </motion.div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          </div>
-        )
+        isTopicView ? renderTopicExplorer() : renderStudySheetExplorer()
       )}
 
       {/* ─── Resizable Divider handle ─── */}
@@ -2073,8 +1776,8 @@ Trace details for sample array.
           className={`resize-gutter ${isResizing ? 'active' : ''}`}
           onMouseDown={() => setIsResizing(true)}
           onDoubleClick={() => {
-            setPanelWidth(480);
-            localStorage.setItem('dsa_panel_width', '480');
+            setPanelWidth(540);
+            localStorage.setItem('dsa_panel_width', '540');
           }}
           style={{
             width: '4px',
@@ -2201,149 +1904,400 @@ Trace details for sample array.
               flex: 1,
               overflowY: 'auto',
               padding: '24px 20px',
-              background: '#181615'
+              background: '#09090b'
             }}
           >
             {activeProblem ? (
-              <div style={{ maxWidth: '750px', marginLeft: 'auto', marginRight: 'auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <div style={{ maxWidth: '750px', marginLeft: 'auto', marginRight: 'auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
                 
-                {/* Header Information */}
-                <div>
-                  <span style={{ fontSize: '0.62rem', fontFamily: "'JetBrains Mono', monospace", color: 'var(--accent)' }}>Active Workspace Details</span>
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text)', margin: '4px 0 6px 0' }}>{activeProblem.name}</h3>
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span className={`problem-difficulty ${activeProblem.diff}`} style={{ fontSize: '0.65rem' }}>{activeProblem.diff}</span>
-                    <span className="stat-pill" style={{ fontSize: '0.68rem', padding: '1px 5px' }}>ID: {activeProblem.id}</span>
-                    {activeProblem.tags && <span className="stat-pill" style={{ fontSize: '0.68rem', padding: '1px 5px' }}>{activeProblem.tags}</span>}
+                {/* 1. Header Information */}
+                <div className="premium-workspace-header" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <span style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.08em', fontFamily: 'var(--font-mono)', color: 'var(--color-muted-foreground)' }}>Active Workspace Details</span>
+                  <h3 style={{ fontSize: '1.45rem', fontWeight: 800, color: '#ffffff', margin: 0, letterSpacing: '-0.02em', lineHeight: 1.25 }}>{activeProblem.name}</h3>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '4px' }}>
+                    <span className={`dsa-meta-badge ${activeProblem.diff}`}>{activeProblem.diff}</span>
+                    {getBadges(activeProblem.id).map(badge => (
+                      <span key={badge} className="dsa-meta-badge dsa-badge-company">{badge}</span>
+                    ))}
+                    <span className="dsa-meta-badge font-mono">ID: {activeProblem.id}</span>
+                    {activeProblem.canonicalSolveUrl && (
+                      <span className={`dsa-meta-badge dsa-badge-${activeProblem.canonicalSolveUrl.includes('geeksforgeeks.org') ? 'gfg' : 'lc'}`}>
+                        {activeProblem.canonicalSolveUrl.includes('geeksforgeeks.org') ? 'GFG' : 'LeetCode'}
+                      </span>
+                    )}
                   </div>
+                </div>
+
+                {/* 2. Quick Actions Grid */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
+                  {/* Generate Guide Action */}
+                  <button
+                    onClick={handleGenerateAIDocs}
+                    disabled={isGeneratingGuide}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'flex-start',
+                      justifyContent: 'center',
+                      padding: '12px 14px',
+                      borderRadius: '10px',
+                      textAlign: 'left',
+                      background: 'rgba(255, 255, 255, 0.015)',
+                      border: '1px solid rgba(255, 255, 255, 0.04)',
+                      cursor: 'pointer',
+                      gap: '6px',
+                      transition: 'all 180ms ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.borderColor = 'var(--color-accent)';
+                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.03)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.04)';
+                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.015)';
+                    }}
+                  >
+                    <Sparkles size={14} style={{ color: 'var(--color-accent)' }} />
+                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                      <span style={{ fontSize: '11px', fontWeight: 650, color: '#fff' }}>AI Study Guide</span>
+                      <span style={{ fontSize: '9px', color: 'var(--color-muted-foreground)' }}>
+                        {noteText.trim() ? 'Regenerate guide' : 'Generate FAANG docs'}
+                      </span>
+                    </div>
+                  </button>
+
+                  {/* Open Notes Action */}
+                  <button
+                    onClick={() => setActiveDetailsTab('notes')}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'flex-start',
+                      justifyContent: 'center',
+                      padding: '12px 14px',
+                      borderRadius: '10px',
+                      textAlign: 'left',
+                      background: 'rgba(255, 255, 255, 0.015)',
+                      border: '1px solid rgba(255, 255, 255, 0.04)',
+                      cursor: 'pointer',
+                      gap: '6px',
+                      transition: 'all 180ms ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.borderColor = '#4ade80';
+                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.03)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.04)';
+                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.015)';
+                    }}
+                  >
+                    <FileText size={14} style={{ color: '#4ade80' }} />
+                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                      <span style={{ fontSize: '11px', fontWeight: 650, color: '#fff' }}>Outline Notes</span>
+                      <span style={{ fontSize: '9px', color: 'var(--color-muted-foreground)' }}>Document revision key insights</span>
+                    </div>
+                  </button>
+
+                  {/* Code Sandbox Action */}
+                  <button
+                    onClick={() => setActiveDetailsTab('code')}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'flex-start',
+                      justifyContent: 'center',
+                      padding: '12px 14px',
+                      borderRadius: '10px',
+                      textAlign: 'left',
+                      background: 'rgba(255, 255, 255, 0.015)',
+                      border: '1px solid rgba(255, 255, 255, 0.04)',
+                      cursor: 'pointer',
+                      gap: '6px',
+                      transition: 'all 180ms ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.borderColor = '#60a5fa';
+                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.03)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.04)';
+                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.015)';
+                    }}
+                  >
+                    <Code size={14} style={{ color: '#60a5fa' }} />
+                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                      <span style={{ fontSize: '11px', fontWeight: 650, color: '#fff' }}>Sandbox IDE</span>
+                      <span style={{ fontSize: '9px', color: 'var(--color-muted-foreground)' }}>Edit code template</span>
+                    </div>
+                  </button>
+
+                  {/* Toggle Star/Favorite Action */}
+                  <button
+                    onClick={() => toggleStarred(activeProblem.id)}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'flex-start',
+                      justifyContent: 'center',
+                      padding: '12px 14px',
+                      borderRadius: '10px',
+                      textAlign: 'left',
+                      background: 'rgba(255, 255, 255, 0.015)',
+                      border: '1px solid rgba(255, 255, 255, 0.04)',
+                      cursor: 'pointer',
+                      gap: '6px',
+                      transition: 'all 180ms ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.borderColor = '#fbbf24';
+                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.03)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.04)';
+                      e.currentTarget.style.background = 'rgba(255, 255, 255, 0.015)';
+                    }}
+                  >
+                    <Star size={14} fill={starredIds.has(activeProblem.id) ? '#fbbf24' : 'none'} style={{ color: '#fbbf24' }} />
+                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                      <span style={{ fontSize: '11px', fontWeight: 650, color: '#fff' }}>Bookmark</span>
+                      <span style={{ fontSize: '9px', color: 'var(--color-muted-foreground)' }}>
+                        {starredIds.has(activeProblem.id) ? 'Saved in favorites' : 'Save for quick revision'}
+                      </span>
+                    </div>
+                  </button>
                 </div>
 
                 {/* Sub-tab 1: 📖 Docs / Learn */}
                 {activeDetailsTab === 'preview' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                     
-                    {isGeneratingGuide && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        {[1, 2, 3].map(i => (
-                          <div key={i} className="doc-section-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                            <div className="skeleton-pulse" style={{ height: '16px', width: '30%', borderRadius: '4px' }} />
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                              <div className="skeleton-pulse" style={{ height: '12px', width: '100%', borderRadius: '3px' }} />
-                              <div className="skeleton-pulse" style={{ height: '12px', width: '90%', borderRadius: '3px' }} />
-                              <div className="skeleton-pulse" style={{ height: '12px', width: '75%', borderRadius: '3px' }} />
+                    {/* 3. Study Guide Preview Section */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-muted-foreground)' }}>Study Guide Preview</span>
+                      
+                      {isGeneratingGuide && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                          {[1, 2, 3].map(i => (
+                            <div key={i} className="doc-section-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                              <div className="skeleton-pulse" style={{ height: '16px', width: '30%', borderRadius: '4px' }} />
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                <div className="skeleton-pulse" style={{ height: '12px', width: '100%', borderRadius: '3px' }} />
+                                <div className="skeleton-pulse" style={{ height: '12px', width: '90%', borderRadius: '3px' }} />
+                                <div className="skeleton-pulse" style={{ height: '12px', width: '75%', borderRadius: '3px' }} />
+                              </div>
                             </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {!isGeneratingGuide && !noteText.trim() && (
-                      <div 
-                        style={{
-                          background: 'rgba(255,255,255,0.01)',
-                          border: '1px dashed var(--border)',
-                          borderRadius: '12px',
-                          padding: '24px',
-                          textAlign: 'center',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          gap: '12px'
-                        }}
-                      >
-                        <Brain size={32} style={{ color: 'var(--accent)', opacity: 0.6 }} />
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                          <h4 style={{ fontSize: '0.85rem', fontWeight: 700, margin: 0 }}>No study guide created yet</h4>
-                          <p style={{ fontSize: '0.72rem', color: 'var(--muted)', margin: 0, maxWidth: '280px', lineHeight: 1.4 }}>
-                            Generate an AI developer study guide containing explanation, intuition, dry run, and complexities.
-                          </p>
+                          ))}
                         </div>
-                        <button
-                          onClick={handleGenerateAIDocs}
-                          disabled={isGeneratingGuide}
+                      )}
+
+                      {!isGeneratingGuide && !noteText.trim() && (
+                        <div 
+                          className="premium-workspace-card"
                           style={{
-                            background: 'var(--accent)',
-                            color: '#131211',
-                            border: 'none',
-                            padding: '8px 16px',
-                            borderRadius: '8px',
-                            fontWeight: 'bold',
-                            fontSize: '0.75rem',
-                            cursor: 'pointer',
+                            padding: '36px 24px',
+                            textAlign: 'center',
                             display: 'flex',
+                            flexDirection: 'column',
                             alignItems: 'center',
-                            gap: '6px'
+                            gap: '16px',
+                            background: 'rgba(255, 255, 255, 0.008)',
+                            border: '1px dashed rgba(255,255,255,0.06)'
                           }}
                         >
-                          <Sparkles size={12} /> {isGeneratingGuide ? 'Generating...' : 'Generate AI Study Guide'}
-                        </button>
+                          <div 
+                            style={{
+                              width: '48px',
+                              height: '48px',
+                              borderRadius: '50%',
+                              background: 'rgba(242, 123, 80, 0.08)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              boxShadow: '0 0 20px rgba(242, 123, 80, 0.1)'
+                            }}
+                          >
+                            <Sparkles size={22} style={{ color: 'var(--color-accent)' }} />
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <h4 style={{ fontSize: '0.95rem', fontWeight: 700, margin: 0, color: '#fff' }}>AI Study Guide Outline</h4>
+                            <p style={{ fontSize: '0.78rem', color: 'var(--color-muted-foreground)', margin: 0, maxWidth: '340px', lineHeight: 1.5 }}>
+                              Generate an interactive FAANG study guide outlining intuitive explanations, optimal solutions, dry runs, and time/space complexity analysis.
+                            </p>
+                          </div>
+                          <button
+                            onClick={handleGenerateAIDocs}
+                            disabled={isGeneratingGuide}
+                            className="btn-dsa-primary"
+                            style={{
+                              padding: '8px 20px',
+                              borderRadius: '8px',
+                              fontWeight: '600',
+                              fontSize: '0.75rem',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '8px',
+                              background: 'var(--color-accent)',
+                              color: '#fff',
+                              border: 'none',
+                              transition: 'all 180ms ease'
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.transform = 'scale(1.03)';
+                              e.currentTarget.style.boxShadow = '0 0 15px rgba(242, 123, 80, 0.4)';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.transform = 'scale(1)';
+                              e.currentTarget.style.boxShadow = 'none';
+                            }}
+                          >
+                            <Sparkles size={12} /> {isGeneratingGuide ? 'Synthesizing...' : 'Generate Study Guide'}
+                          </button>
+                        </div>
+                      )}
+
+                      {!isGeneratingGuide && noteText.trim() && parsedDocs && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                          
+                          {/* 📖 Explanation */}
+                          {parsedDocs.explanation && (
+                            <div className="doc-section-card">
+                              <div className="doc-section-title">
+                                <span>📖 Explanation</span>
+                              </div>
+                              <div className="doc-section-body" dangerouslySetInnerHTML={{ __html: parseMarkdown(parsedDocs.explanation) }} />
+                            </div>
+                          )}
+
+                          {/* 💡 Intuition */}
+                          {parsedDocs.intuition && (
+                            <div className="doc-section-card">
+                              <div className="doc-section-title">
+                                <span>💡 Intuition</span>
+                              </div>
+                              <div className="doc-section-body" dangerouslySetInnerHTML={{ __html: parseMarkdown(parsedDocs.intuition) }} />
+                            </div>
+                          )}
+
+                          {/* 🧠 Pattern */}
+                          {parsedDocs.pattern && (
+                            <div className="doc-section-card">
+                              <div className="doc-section-title">
+                                <span>🧠 Pattern</span>
+                              </div>
+                              <div className="doc-section-body" dangerouslySetInnerHTML={{ __html: parseMarkdown(parsedDocs.pattern) }} />
+                            </div>
+                          )}
+
+                          {/* 🧪 Dry Run */}
+                          {parsedDocs.dryRun && (
+                            <div className="doc-section-card">
+                              <div className="doc-section-title">
+                                <span>🧪 Dry Run</span>
+                              </div>
+                              <div className="doc-section-body" style={{ fontFamily: 'monospace' }} dangerouslySetInnerHTML={{ __html: parseMarkdown(parsedDocs.dryRun) }} />
+                            </div>
+                          )}
+
+                          {/* ⚡ Complexity */}
+                          {parsedDocs.complexity && (
+                            <div className="doc-section-card">
+                              <div className="doc-section-title">
+                                <span>⚡ Complexity</span>
+                              </div>
+                              <div className="doc-section-body" dangerouslySetInnerHTML={{ __html: parseMarkdown(parsedDocs.complexity) }} />
+                            </div>
+                          )}
+
+                          {/* General / Miscellaneous */}
+                          {parsedDocs.general && (
+                            <div className="doc-section-card">
+                              <div className="doc-section-title">
+                                <span>📝 Concept Outline Notes</span>
+                              </div>
+                              <div className="doc-section-body" dangerouslySetInnerHTML={{ __html: parseMarkdown(parsedDocs.general) }} />
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 4. Resources Section */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-muted-foreground)' }}>Solve References & Resources</span>
+                      <div className="premium-workspace-card" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          <span style={{ fontSize: '12px', fontWeight: 600, color: '#fff' }}>Official Interactive Solve Page</span>
+                          <span style={{ fontSize: '10px', color: 'var(--color-muted-foreground)' }}>Submit and run your test cases on the primary coding platform.</span>
+                        </div>
+                        {activeProblem.canonicalSolveUrl ? (
+                          <a
+                            href={activeProblem.canonicalSolveUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="btn-dsa-primary"
+                            style={{
+                              padding: '8px 16px',
+                              borderRadius: '8px',
+                              fontWeight: '600',
+                              fontSize: '0.72rem',
+                              textDecoration: 'none',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px'
+                            }}
+                          >
+                            Solve Problem <ExternalLink size={12} />
+                          </a>
+                        ) : (
+                          <span style={{ fontSize: '11px', color: 'var(--color-muted-foreground)', fontStyle: 'italic' }}>No URL Available</span>
+                        )}
                       </div>
-                    )}
+                    </div>
 
-                    {!isGeneratingGuide && noteText.trim() && parsedDocs && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        
-                        {/* 📖 Explanation */}
-                        {parsedDocs.explanation && (
-                          <div className="doc-section-card">
-                            <div className="doc-section-title">
-                              <span>📖 Explanation</span>
-                            </div>
-                            <div className="doc-section-body" dangerouslySetInnerHTML={{ __html: parseMarkdown(parsedDocs.explanation) }} />
+                    {/* 5. Progress Section */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <span style={{ fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-muted-foreground)' }}>Revision & Progress Status</span>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                        <div className="premium-workspace-card" style={{ flexDirection: 'row', alignItems: 'center', gap: '12px' }}>
+                          <button
+                            onClick={() => toggleSolved(activeProblem.id)}
+                            style={{
+                              width: '20px',
+                              height: '20px',
+                              borderRadius: '6px',
+                              border: solvedIds.has(activeProblem.id) ? 'none' : '2px solid var(--color-border)',
+                              background: solvedIds.has(activeProblem.id) ? 'var(--color-success)' : 'transparent',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              color: '#fff',
+                              cursor: 'pointer',
+                              outline: 'none'
+                            }}
+                          >
+                            {solvedIds.has(activeProblem.id) && <Check size={12} strokeWidth={3} />}
+                          </button>
+                          <div style={{ display: 'flex', flexDirection: 'column' }}>
+                            <span style={{ fontSize: '12px', fontWeight: 650, color: '#fff' }}>Problem Completed</span>
+                            <span style={{ fontSize: '9px', color: 'var(--color-muted-foreground)' }}>
+                              {solvedIds.has(activeProblem.id) ? 'Marked as completed' : 'Mark as solved'}
+                            </span>
                           </div>
-                        )}
-
-                        {/* 💡 Intuition */}
-                        {parsedDocs.intuition && (
-                          <div className="doc-section-card">
-                            <div className="doc-section-title">
-                              <span>💡 Intuition</span>
-                            </div>
-                            <div className="doc-section-body" dangerouslySetInnerHTML={{ __html: parseMarkdown(parsedDocs.intuition) }} />
+                        </div>
+                        <div className="premium-workspace-card" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '12px' }}>
+                          <Clock size={16} style={{ color: 'var(--color-accent)' }} />
+                          <div style={{ display: 'flex', flexDirection: 'column' }}>
+                            <span style={{ fontSize: '12px', fontWeight: 650, color: '#fff' }}>Estimated Practice Time</span>
+                            <span style={{ fontSize: '10px', color: 'var(--color-muted-foreground)', fontWeight: 600 }}>
+                              Target: {activeProblem.estTime || (activeProblem.diff === 'Easy' ? '15m' : activeProblem.diff === 'Medium' ? '30m' : '45m')}
+                            </span>
                           </div>
-                        )}
-
-                        {/* 🧠 Pattern */}
-                        {parsedDocs.pattern && (
-                          <div className="doc-section-card">
-                            <div className="doc-section-title">
-                              <span>🧠 Pattern</span>
-                            </div>
-                            <div className="doc-section-body" dangerouslySetInnerHTML={{ __html: parseMarkdown(parsedDocs.pattern) }} />
-                          </div>
-                        )}
-
-                        {/* 🧪 Dry Run */}
-                        {parsedDocs.dryRun && (
-                          <div className="doc-section-card">
-                            <div className="doc-section-title">
-                              <span>🧪 Dry Run</span>
-                            </div>
-                            <div className="doc-section-body" style={{ fontFamily: 'monospace' }} dangerouslySetInnerHTML={{ __html: parseMarkdown(parsedDocs.dryRun) }} />
-                          </div>
-                        )}
-
-                        {/* ⚡ Complexity */}
-                        {parsedDocs.complexity && (
-                          <div className="doc-section-card">
-                            <div className="doc-section-title">
-                              <span>⚡ Complexity</span>
-                            </div>
-                            <div className="doc-section-body" dangerouslySetInnerHTML={{ __html: parseMarkdown(parsedDocs.complexity) }} />
-                          </div>
-                        )}
-
-                        {/* General / Miscellaneous */}
-                        {parsedDocs.general && (
-                          <div className="doc-section-card">
-                            <div className="doc-section-title">
-                              <span>📝 Concept Outline Notes</span>
-                            </div>
-                            <div className="doc-section-body" dangerouslySetInnerHTML={{ __html: parseMarkdown(parsedDocs.general) }} />
-                          </div>
-                        )}
+                        </div>
                       </div>
-                    )}
+                    </div>
+
                   </div>
                 )}
 

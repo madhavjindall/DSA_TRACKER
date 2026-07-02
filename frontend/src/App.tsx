@@ -5,6 +5,7 @@ import {
   PATTERNS,
   PRATYUSH_SECTIONS,
   CURATED_SHEET_SOURCES,
+  EXTRA_PROBLEMS,
 } from './data/dsaData';
 import { buildCanonicalDatabase, CANONICAL_TOPICS } from './utils/dbHelper';
 import { Dashboard } from './components/Dashboard';
@@ -27,7 +28,7 @@ const PageWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     animate={{ opacity: 1, y: 0, scale: 1 }}
     exit={{ opacity: 0, y: -10, scale: 0.995 }}
     transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-    className="w-full h-full flex flex-col overflow-hidden"
+    className="w-full flex-1 min-h-0 flex flex-col overflow-hidden"
   >
     {children}
   </motion.div>
@@ -184,7 +185,11 @@ export default function App() {
 
   // Flat problem list of all problem items in the tracker
   const allTrackerProblems = useMemo<ProblemItem[]>(() => {
-    return [...PATTERNS.flatMap(p => p.problems), ...PRATYUSH_SECTIONS.flatMap(s => s.problems)];
+    return [
+      ...PATTERNS.flatMap(p => p.problems), 
+      ...PRATYUSH_SECTIONS.flatMap(s => s.problems),
+      ...EXTRA_PROBLEMS
+    ];
   }, []);
 
   // Map indexes exactly like the legacy index.html
@@ -218,8 +223,35 @@ export default function App() {
 
   // Resolve problem references using numerical ID, slug or normalized title
   const resolveProblemReference = (ref: string): ProblemItem | null => {
-    const raw = String(ref || '').trim();
+    let raw = String(ref || '').trim();
     if (!raw) return null;
+
+    const ALIASES: Record<string, string> = {
+      "Fibonacci Number (using Recursion)": "Fibonacci Number",
+      "2Sum": "Two Sum",
+      "Sort Array of 0s 1s 2s": "Sort Colors (Dutch National Flag)",
+      "Find Duplicate in Array": "Find the Duplicate Number",
+      "Grid Unique Paths": "Unique Paths",
+      "Lowest Common Ancestor of a BST": "Lowest Common Ancestor of BST",
+      "Course Schedule": "Course Schedule (Cycle in directed)",
+      "House Robber II": "House Robber II (Circular)",
+      "Coin Change II": "Coin Change II (Count ways)",
+      "Construct Binary Tree from Preorder and Inorder Traversal": "Construct Binary Tree from Preorder and Inorder",
+      "Convert Sorted Array to Binary Search Tree": "Convert Sorted Array to BST",
+      "Add and Search Word Data Structure Design": "Design Add and Search Words",
+      "Reconstruct Itinerary": "Reconstruct Itinerary (Euler Path)",
+      "Minimum Path Sum in Grid": "Minimum Path Sum",
+      "Minimum Path Sum in Triangle": "Triangle",
+      "Merge Sort": "Sort an Array (Merge Sort / Quick Sort)",
+      "Quick Sort": "Sort an Array (Merge Sort / Quick Sort)",
+      "Rotate Matrix 90 degrees": "Rotate Matrix 90 degrees",
+      "Spiral Matrix": "Spiral Matrix",
+      "Set Matrix Zeroes": "Set Matrix Zeroes"
+    };
+
+    if (ALIASES[raw]) {
+      raw = ALIASES[raw];
+    }
 
     const normalizeKey = (val: string) => String(val || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
     const extractLeetCodeSlug = (url: string) => {
@@ -240,6 +272,19 @@ export default function App() {
         return allTrackerProblems.find(p => ids.has(p.id)) || null;
       }
     }
+
+    // Try looking up the name in PROBLEM_LINKS to get its LeetCode URL slug
+    const linkInfo = PROBLEM_LINKS[raw];
+    if (linkInfo && linkInfo.platform === 'lc') {
+      const lSlug = extractLeetCodeSlug(linkInfo.url);
+      if (lSlug) {
+        const ids = trackerIndex.bySlug.get(lSlug);
+        if (ids && ids.size) {
+          return allTrackerProblems.find(p => ids.has(p.id)) || null;
+        }
+      }
+    }
+
     const ids = trackerIndex.byTitle.get(normalizeKey(raw));
     if (ids && ids.size) {
       return allTrackerProblems.find(p => ids.has(p.id)) || null;
@@ -512,7 +557,7 @@ export default function App() {
 
   // Compute 3-pane outline structures based on the current view tab
   const workspaceData = useMemo(() => {
-    let sections: { title: string; problems: ProblemItem[] }[] = [];
+    let sections: { title: string; problems: any[] }[] = [];
     let title = '';
 
     if (currentTab === 'all') {
@@ -526,7 +571,9 @@ export default function App() {
             diff: p.difficulty,
             lc: p.leetcodeId || undefined,
             tags: p.tags,
-            note: p.note
+            note: p.note,
+            canonicalSolveUrl: p.canonicalSolveUrl,
+            platform: p.platform
           }))
         };
       }).filter(s => s.problems.length > 0);
@@ -534,30 +581,60 @@ export default function App() {
     } else if (currentTab === 'a2z' || currentTab === 'neetcode150' || currentTab === 'blind75') {
       const sheet = resolvedCuratedSheets.find(s => s.id === currentTab);
       if (sheet) {
-        sections = sheet.sections;
+        sections = sheet.sections.map(sec => ({
+          title: sec.title,
+          problems: sec.problems.map(p => {
+            const cp = canonicalDb.problems.find(c => c.originalIds.includes(p.id));
+            return {
+              ...p,
+              canonicalSolveUrl: cp ? cp.canonicalSolveUrl : '',
+              platform: cp ? cp.platform : 'lc'
+            };
+          })
+        }));
         title = sheet.name;
       }
     } else if (currentTab === 'pratyush') {
-      sections = PRATYUSH_SECTIONS.map(s => ({ title: s.name, problems: s.problems }));
+      sections = PRATYUSH_SECTIONS.map(s => ({
+        title: s.name,
+        problems: s.problems.map(p => {
+          const cp = canonicalDb.problems.find(c => c.originalIds.includes(p.id));
+          return {
+            ...p,
+            canonicalSolveUrl: cp ? cp.canonicalSolveUrl : '',
+            platform: cp ? cp.platform : 'lc'
+          };
+        })
+      }));
       title = 'Padho with Pratyush';
     } else if (currentTab === 'starred') {
-      const unique: ProblemItem[] = [];
+      const unique: any[] = [];
       const seen = new Set<string>();
       allTrackerProblems.forEach(p => {
         if (starredIds.has(p.id) && !seen.has(p.id)) {
           seen.add(p.id);
-          unique.push(p);
+          const cp = canonicalDb.problems.find(c => c.originalIds.includes(p.id));
+          unique.push({
+            ...p,
+            canonicalSolveUrl: cp ? cp.canonicalSolveUrl : '',
+            platform: cp ? cp.platform : 'lc'
+          });
         }
       });
       sections = [{ title: 'Starred Problems', problems: unique }];
       title = 'Quick Views';
     } else if (currentTab === 'unsolved') {
-      const unique: ProblemItem[] = [];
+      const unique: any[] = [];
       const seen = new Set<string>();
       allTrackerProblems.forEach(p => {
         if (!solvedIds.has(p.id) && !seen.has(p.id)) {
           seen.add(p.id);
-          unique.push(p);
+          const cp = canonicalDb.problems.find(c => c.originalIds.includes(p.id));
+          unique.push({
+            ...p,
+            canonicalSolveUrl: cp ? cp.canonicalSolveUrl : '',
+            platform: cp ? cp.platform : 'lc'
+          });
         }
       });
       sections = [{ title: 'Unsolved Problems', problems: unique }];

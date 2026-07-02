@@ -1656,17 +1656,15 @@
 
   .app-layout {
     height: 100vh !important;
-    grid-template-columns: 260px minmax(0, 1fr) !important;
     column-gap: 0px !important; /* Merge sidebar with main area visually */
     row-gap: 0px !important;
     padding-bottom: 0px !important;
     overflow: hidden !important;
-    display: grid !important;
-    transition: grid-template-columns 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    display: flex !important;
   }
 
   .app-layout.sidebar-collapsed {
-    grid-template-columns: 0px minmax(0, 1fr) !important;
+    /* Flex handles collapse of child element */
   }
 
   /* Sidebar tweaks */
@@ -1676,14 +1674,20 @@
     height: 100vh !important;
     padding: 20px 14px !important;
     position: relative;
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease !important;
+    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease !important;
     transform: translateX(0);
     opacity: 1;
     overflow-x: hidden;
     white-space: nowrap;
+    width: 260px !important;
+    flex-shrink: 0 !important;
   }
 
   .app-layout.sidebar-collapsed .sidebar {
+    width: 0px !important;
+    padding-left: 0px !important;
+    padding-right: 0px !important;
+    border-right-color: transparent !important;
     transform: translateX(-100%);
     opacity: 0;
     pointer-events: none;
@@ -1817,6 +1821,10 @@
 
   /* Content area overrides */
   .content-wrapper {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 !important;
+    min-height: 0 !important;
     height: 100vh !important;
     overflow: hidden !important;
     background: var(--bg) !important;
@@ -1858,7 +1866,8 @@
     margin: 0 !important;
     max-width: none !important;
     width: 100% !important;
-    height: calc(100vh - 56px) !important;
+    height: auto !important;
+    min-height: 0 !important;
     display: flex !important;
     overflow: hidden !important;
   }
@@ -2836,7 +2845,7 @@
   @media (max-width: 768px) {
     /* Mobile Sidebar Overlay */
     .app-layout {
-      grid-template-columns: 1fr !important;
+      display: flex !important;
     }
     .sidebar {
       position: fixed !important;
@@ -2909,7 +2918,7 @@
 
   /* Responsive Learning panel stack for Workspace and custom sheets */
   @media (max-width: 991px) {
-    .workspace {
+    .workspace-container {
       flex-direction: column !important;
       overflow-y: auto !important;
     }
@@ -3243,4 +3252,86 @@
     background: linear-gradient(90deg, rgba(255,255,255,0.01) 25%, rgba(255,255,255,0.035) 50%, rgba(255,255,255,0.01) 75%) !important;
     background-size: 200% 100% !important;
     animation: shimmer 1.6s infinite linear !important;
+  }
+
+  /* Concept Mastery Markdown Typography overrides */
+  .doc-section-body h2 {
+    font-size: 0.95rem !important;
+    font-weight: 700 !important;
+    color: var(--accent) !important;
+    margin-top: 22px !important;
+    margin-bottom: 10px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04) !important;
+    padding-bottom: 6px !important;
+  }
+  .doc-section-body p {
+    font-size: 0.8rem !important;
+    color: var(--muted) !important;
+    line-height: 1.62 !important;
+    margin-bottom: 12px !important;
+  }
+  .doc-section-body ul {
+    padding-left: 18px !important;
+    margin-bottom: 12px !important;
+  }
+  .doc-section-body li {
+    font-size: 0.78rem !important;
+    color: var(--muted) !important;
+    margin-bottom: 6px !important;
+    line-height: 1.55 !important;
+  }
+  .doc-section-body code {
+    font-family: 'JetBrains Mono', monospace !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    padding: 2px 6px !important;
+    border-radius: 4px !important;
+    font-size: 0.74rem !important;
+    color: var(--accent) !important;
+  }
+
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Premium Topic View Select dropdown style */
+  .topic-view-select {
+    background: #121214 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 6px !important;
+    padding: 6px 24px 6px 12px !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    color: var(--foreground) !important;
+    cursor: pointer !important;
+    outline: none !important;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.5)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 8px center !important;
+    background-size: 12px !important;
+  }
+  .topic-view-select:hover {
+    border-color: rgba(255, 255, 255, 0.2) !important;
+    background-color: #1a1a1e !important;
+  }
+  .topic-view-select:focus {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 2px rgba(242, 123, 80, 0.15) !important;
+  }
+  .topic-view-select option {
+    background: #121214 !important;
+    color: var(--foreground) !important;
   }

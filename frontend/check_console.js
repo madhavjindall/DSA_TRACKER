@@ -17,7 +17,7 @@ const puppeteer = require('puppeteer');
   });
 
   console.log("Navigating to http://localhost:5175/ ...");
-  await page.goto('http://localhost:5175/', { waitUntil: 'networkidle0' });
+  await page.goto('http://localhost:5174/', { waitUntil: 'networkidle0' });
 
   console.log("Waiting 2 seconds for boot animation...");
   await new Promise(r => setTimeout(r, 2000));
@@ -30,6 +30,18 @@ const puppeteer = require('puppeteer');
     await new Promise(r => setTimeout(r, 2000));
   } else {
     console.log("Launch button not found!");
+  }
+
+  console.log("Clicking [ Topic View ] tab in sidebar...");
+  const tabElements = await page.$$('.nav-tab');
+  for (const el of tabElements) {
+    const text = await page.evaluate(node => node.textContent, el);
+    if (text.includes("Topic View")) {
+      await el.click();
+      console.log("Clicked Topic View! Waiting 3 seconds for rendering...");
+      await new Promise(r => setTimeout(r, 3000));
+      break;
+    }
   }
 
   console.log("Taking screenshot of the page...");

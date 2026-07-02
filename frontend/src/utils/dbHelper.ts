@@ -8,10 +8,14 @@ export interface CanonicalProblem {
   topic: string;
   subtopic: string;
   tags: string;
-  url: string;
-  platform: 'lc' | 'gfg';
+  canonicalSolveUrl: string;
+  platform: 'lc' | 'gfg' | 'custom';
   note: string;
   originalIds: string[];
+  acceptance?: string;
+  premium?: boolean;
+  companies?: string[];
+  estimatedTime?: string;
 }
 
 export interface CanonicalSheetProblem {
@@ -45,6 +49,10 @@ export function normalizeKey(val: string): string {
   return String(val || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 }
 
+function hasWord(str: string, word: string): boolean {
+  return new RegExp(`\\b${word}\\b`, 'i').test(str);
+}
+
 export function getCanonicalId(name: string, leetcodeId?: string | null): string {
   if (leetcodeId && leetcodeId.trim() !== '') {
     return `lc-${leetcodeId.trim()}`;
@@ -66,7 +74,7 @@ export function categorizeTopic(
   if (text.includes('binary search') || text.includes('koko eating') || text.includes('rotated sorted')) return 'Binary Search';
   if (text.includes('linked list') || text.includes('ll ') || text.includes('reorder list') || text.includes('lru cache') || text.includes('reverse node') || text.includes('cycle')) return 'Linked List';
   if (text.includes('stack') || text.includes('queue') || text.includes('parentheses') || text.includes('histogram') || text.includes('temperatures')) return 'Stacks & Queues';
-  if (text.includes('tree') || text.includes('bst') || text.includes('lowest common ancestor') || text.includes('subtree')) return 'Trees';
+  if (text.includes('tree') || hasWord(text, 'bst') || text.includes('lowest common ancestor') || text.includes('subtree')) return 'Trees';
   if (text.includes('graph') || text.includes('island') || text.includes('clone') || text.includes('course schedule') || text.includes('components')) return 'Graphs';
   if (text.includes('dynamic programming') || text.includes('dp') || text.includes('climbing stairs') || text.includes('coin change') || text.includes('robber') || text.includes('subsequence') || text.includes('partition') || text.includes('knapsack') || text.includes('ways to split') || text.includes('climb')) return 'Dynamic Programming';
   if (text.includes('interval') || text.includes('meeting room') || text.includes('arrows')) return 'Intervals';
@@ -93,7 +101,7 @@ export function categorizeSubtopic(
     case 'Trees':
       if (combined.includes('traversal') || combined.includes('level order')) return 'Traversals';
       if (combined.includes('mirror') || combined.includes('symmetry') || combined.includes('symmetric') || combined.includes('invert') || combined.includes('same tree') || combined.includes('subtree') || combined.includes('flip equivalent')) return 'Mirror & Symmetry';
-      if (combined.includes('bst') || combined.includes('binary search tree') || combined.includes('validate') || combined.includes('kth smallest')) return 'BST (Binary Search Trees)';
+      if (hasWord(combined, 'bst') || combined.includes('binary search tree') || combined.includes('validate') || combined.includes('kth smallest')) return 'BST (Binary Search Trees)';
       if (combined.includes('lca') || combined.includes('lowest common ancestor')) return 'LCA (Lowest Common Ancestor)';
       if (combined.includes('diameter') || combined.includes('maximum path sum') || combined.includes('depth') || combined.includes('height') || combined.includes('balanced')) return 'Diameter & Height / Depth';
       if (combined.includes('serialize') || combined.includes('deserialize') || combined.includes('construct')) return 'Serialization & Construction';
@@ -184,6 +192,35 @@ export function buildCanonicalDatabase(
     const canId = getCanonicalId(origProb.name || origProb.title, lcId);
     const link = PROBLEM_LINKS[origProb.name || origProb.title] || { url: '', platform: 'lc' };
 
+    let finalUrl = '';
+    let finalPlatform: 'lc' | 'gfg' | 'custom' = 'custom';
+
+    const candidates = [
+      link.url,
+      origProb.canonicalSolveUrl,
+      origProb.url
+    ];
+
+    for (const url of candidates) {
+      if (url && typeof url === 'string' && url.trim() !== '') {
+        const urlLower = url.toLowerCase();
+        if (
+          !urlLower.includes('takeuforward') &&
+          !urlLower.includes('neetcode.io') &&
+          !urlLower.includes('codolio') &&
+          !urlLower.includes('docs.google') &&
+          !urlLower.includes('/blog/') &&
+          !urlLower.includes('tutorial') &&
+          !urlLower.includes('/article') &&
+          (urlLower.includes('leetcode.com') || urlLower.includes('geeksforgeeks.org') || urlLower.includes('naukri.com') || urlLower.includes('codestudio') || urlLower.includes('gfg'))
+        ) {
+          finalUrl = url.trim();
+          finalPlatform = urlLower.includes('geeksforgeeks.org') || urlLower.includes('gfg') ? 'gfg' : 'lc';
+          break;
+        }
+      }
+    }
+
     const topic = categorizeTopic(sectionTitle, patternName, origProb.tags, origProb.name || origProb.title);
     const subtopic = categorizeSubtopic(origProb.name || origProb.title, origProb.tags || '', topic);
 
@@ -198,6 +235,17 @@ export function buildCanonicalDatabase(
       if (origProb.note && !existing.note.includes(origProb.note)) {
         existing.note = existing.note ? `${existing.note}; ${origProb.note}` : origProb.note;
       }
+      if (!existing.acceptance && origProb.acceptance) existing.acceptance = origProb.acceptance;
+      if (!existing.premium && origProb.premium !== undefined) existing.premium = origProb.premium;
+      if (!existing.companies && origProb.companies) {
+        existing.companies = origProb.companies.split(',').map((s: any) => s.trim());
+      }
+      if (!existing.estimatedTime && origProb.estTime) existing.estimatedTime = origProb.estTime;
+      // Merge URLs if existing is custom and we found a valid one
+      if (finalUrl && (!existing.canonicalSolveUrl || existing.platform === 'custom')) {
+        existing.canonicalSolveUrl = finalUrl;
+        existing.platform = finalPlatform as any;
+      }
     } else {
       problemsMap.set(canId, {
         id: canId,
@@ -206,11 +254,15 @@ export function buildCanonicalDatabase(
         leetcodeId: lcId ? String(lcId) : null,
         topic: topic,
         subtopic: subtopic,
+        canonicalSolveUrl: finalUrl,
+        platform: finalPlatform as any,
         tags: origProb.tags || '',
-        url: link.url || origProb.url || '',
-        platform: (link.platform || origProb.platform || 'lc') as 'lc' | 'gfg',
         note: origProb.note || '',
-        originalIds: [origProb.id]
+        originalIds: [origProb.id],
+        acceptance: origProb.acceptance || undefined,
+        premium: origProb.premium || false,
+        companies: origProb.companies ? origProb.companies.split(',').map((s: any) => s.trim()) : undefined,
+        estimatedTime: origProb.estTime || undefined
       });
     }
     return canId;

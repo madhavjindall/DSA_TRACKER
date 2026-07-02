@@ -3,7 +3,7 @@ import type { ProblemItem } from '../data/dsaData';
 import { PROBLEM_LINKS } from '../data/dsaData';
 import { parseMarkdown } from '../utils/markdown';
 import { supabase } from '../services/supabase';
-import { FileText, Eye, Code, Brain, Sparkles, Check, X, Copy, Columns, Trash2, ArrowRight, Plus, Star, Clock } from 'lucide-react';
+import { FileText, Eye, Code, Brain, Sparkles, Check, X, Copy, Columns, Trash2, Plus, Star, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 interface AICustomSheetsProps {
@@ -105,6 +105,29 @@ export const AICustomSheets: React.FC<AICustomSheetsProps> = ({
   const [showBuilder, setShowBuilder] = useState(false);
   const [elapsedTime, setElapsedTime] = useState(0);
 
+  const [placeholderIndex, setPlaceholderIndex] = useState(0);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Click outside listener for switcher dropdown
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  // Textarea prompt placeholder rotator
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPlaceholderIndex(prev => (prev + 1) % 5);
+    }, 4000);
+    return () => clearInterval(interval);
+  }, []);
+
   useEffect(() => {
     if (!isGenerating) {
       setElapsedTime(0);
@@ -115,6 +138,40 @@ export const AICustomSheets: React.FC<AICustomSheetsProps> = ({
     }, 1000);
     return () => clearInterval(interval);
   }, [isGenerating]);
+
+  const [tabScrolls, setTabScrolls] = useState<Record<string, number>>({});
+  const [readingProgress, setReadingProgress] = useState(0);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // Restore scroll position when tab changes
+  useEffect(() => {
+    if (scrollContainerRef.current) {
+      const savedScroll = tabScrolls[activeDetailsTab] || 0;
+      scrollContainerRef.current.scrollTop = savedScroll;
+    }
+  }, [activeDetailsTab]);
+
+  // Reset scroll position ONLY when the active problem ID changes
+  useEffect(() => {
+    setTabScrolls({});
+    setReadingProgress(0);
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
+  }, [activeProblemId]);
+
+  const handleScrollEvent = (e: React.UIEvent<HTMLDivElement>) => {
+    const target = e.currentTarget;
+    const maxScroll = target.scrollHeight - target.clientHeight;
+    const scrollPercent = maxScroll > 0 ? target.scrollTop / maxScroll : 0;
+    setReadingProgress(scrollPercent);
+
+    // Save scroll position for activeDetailsTab
+    setTabScrolls(prev => ({
+      ...prev,
+      [activeDetailsTab]: target.scrollTop
+    }));
+  };
   
   const [noteText, setNoteText] = useState('');
   const [codeText, setCodeText] = useState('');
@@ -133,6 +190,57 @@ export const AICustomSheets: React.FC<AICustomSheetsProps> = ({
   const [chatInput, setChatInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
+
+  // 1. Proactive Active Sheet ID Resolver (Single Source of Truth)
+  useEffect(() => {
+    if (aiSheets.length === 0) {
+      if (activeAiSheetId !== null) {
+        setActiveAiSheetId(null);
+        setActiveProblemId(null);
+      }
+      return;
+    }
+
+    // Check if current ID exists and is valid
+    const sheetExists = aiSheets.some(s => s.id === activeAiSheetId);
+    if (!activeAiSheetId || !sheetExists) {
+      // Find the last active, or fallback to first sheet
+      const fallbackId = aiSheets[0].id;
+      setActiveAiSheetId(fallbackId);
+      setActiveAiSectionIndex(0);
+      setActiveProblemId(null);
+    }
+  }, [aiSheets, activeAiSheetId]);
+
+  // 2. Validate section index and problem ID against activeSheet
+  useEffect(() => {
+    const sheet = aiSheets.find(s => s.id === activeAiSheetId);
+    if (!sheet) {
+      if (activeProblemId !== null) setActiveProblemId(null);
+      return;
+    }
+
+    // Ensure active section index is in bounds
+    if (activeAiSectionIndex >= sheet.sections.length || activeAiSectionIndex < 0) {
+      setActiveAiSectionIndex(0);
+      setActiveProblemId(null);
+      return;
+    }
+
+    // Ensure activeProblemId is valid in the current section if set
+    if (activeProblemId) {
+      const section = sheet.sections[activeAiSectionIndex];
+      const hasProblem = section?.problems.some(p => p.id === activeProblemId);
+      if (!hasProblem) {
+        // Fall back to first problem of the active section
+        if (section?.problems.length > 0) {
+          setActiveProblemId(section.problems[0].id);
+        } else {
+          setActiveProblemId(null);
+        }
+      }
+    }
+  }, [aiSheets, activeAiSheetId, activeAiSectionIndex, activeProblemId]);
 
   // Sync to local storage
   useEffect(() => {
@@ -264,6 +372,23 @@ export const AICustomSheets: React.FC<AICustomSheetsProps> = ({
     setIsGenerating(true);
     showToast("Connecting to server & generating roadmap...");
 
+    // Build the Concept Mastery system request
+    const enhancedGoal = `Topic: "${prompt}".
+Please organize this topic into a concept mastery structure focusing on patterns instead of simple questions.
+For each of the 3 stages, in the "explanation" field, you MUST generate a detailed, structured, socratic, mentor-like markdown tutorial. It must contain these exact headers:
+- ## ❓ What is this Pattern?
+- ## 💡 Intuition & Real-Life Analogy
+- ## 🧠 Mental Model
+- ## 🎯 Pattern Recognition Clues
+- ## 👁️ Visual Thinking
+- ## 🛠️ Canonical Template
+- ## 🚶 Step-by-Step Dry Run
+- ## 📈 Complexity Analysis
+- ## ⚠️ Common Beginner Mistakes
+- ## 🔀 Pattern Variations
+- ## ⚡ Mini Concept Exercise
+- ## 🔄 Reflection Prompts`;
+
     let json: any = null;
 
     try {
@@ -282,7 +407,7 @@ export const AICustomSheets: React.FC<AICustomSheetsProps> = ({
         method: 'POST',
         headers,
         body: JSON.stringify({
-          goal: prompt,
+          goal: enhancedGoal,
           difficulty,
           timeframe,
           targetCompany,
@@ -307,8 +432,27 @@ export const AICustomSheets: React.FC<AICustomSheetsProps> = ({
           const directPrompt = `You are a world-class Data Structures and Algorithms (DSA) coach.
 The user wants a customized, professional DSA topic sheet / roadmap for: "${prompt}".
 Target Company Focus: ${targetCompany}, Preparation Timeframe: ${timeframe}, Difficulty Level Focus: ${difficulty}.
-Identify the main algorithmic techniques or subtopics and organize them into exactly 3 progressive difficulty stages.
-For each of the 3 stages, return Stage Title, Difficulty range (Easy/Medium/Hard), a brief concept explanation, a clean JavaScript template boilerplate (pure code, no markdown backticks, explanations only go in the explanation field, and you MUST format this template string property using actual newline characters (\\n) and 4-space indentation for every statement/block so it renders as a readable multi-line code block), and 4 verified problems from LeetCode or GeeksforGeeks.
+Identify exactly 3 core algorithmic thinking patterns (reusable pattern modules) for this topic and organize them into 3 stages.
+
+For each of the 3 stages, return:
+1. Stage Title (representing the Pattern name, e.g. "Pattern 1: Subsets (Take / Skip)")
+2. Difficulty (Easy/Medium/Hard)
+3. Explanation: You MUST format this field as a detailed, structured, mentor-guided markdown tutorial explaining the core pattern. It must contain the following sections:
+   - ## ❓ What is this Pattern?: One concise, jargon-free explanation.
+   - ## 💡 Intuition & Real-Life Analogy: Explain why the algorithm exists (not how) and connect it to a memorable analogy.
+   - ## 🧠 Mental Model: Explain how an expert visualizes it (decision tree, choose/explore/undo state transitions).
+   - ## 🎯 Pattern Recognition Clues: How to identify this pattern in unseen questions, what constraints or wording trigger it, and false positives.
+   - ## 👁️ Visual Thinking: Describe what the learner should visualize mentally.
+   - ## 🛠️ Canonical Template: Provide a clean language-agnostic template structure (Base case, choices, recursive call, backtrack step, return) and explain it.
+   - ## 🚶 Step-by-Step Dry Run: Walk through a tiny example (e.g. nums=[1,2] for subsets) showing call stack, decisions, and returns.
+   - ## 📈 Complexity Analysis: Time and Space complexities and why they arise.
+   - ## ⚠️ Common Beginner Mistakes: Pitfalls, how to recognize them, and how to avoid.
+   - ## 🔀 Pattern Variations: Explain how the pattern evolves (e.g. Subset -> Subset II -> Combination Sum).
+   - ## ⚡ Mini Concept Exercise: Predict output or find a bug in a 1-minute conceptual check.
+   - ## 🔄 Reflection Prompts: Socratic questions to reinforce long-term transfer learning.
+4. Template: JavaScript template code with actual newline characters (\\n) and 4-space indentation.
+5. Problems: A progressive ladder of 4 problems where each problem includes a "delta" field explaining the new idea introduced compared to the previous problem.
+
 Format your output as a single JSON object matching this schema:
 {
   "name": "Roadmap Title",
@@ -316,10 +460,10 @@ Format your output as a single JSON object matching this schema:
     {
       "title": "Stage Title",
       "difficulty": "Easy/Medium/Hard",
-      "explanation": "Brief explanation of the core concept and template usage",
+      "explanation": "Detailed Markdown content following the structured concept mastery layout",
       "template": "JavaScript template code with actual newline characters (\\n) and 4-space indentation",
       "problems": [
-        { "name": "Problem Name", "diff": "Easy/Medium/Hard", "id": "unique-id" }
+        { "name": "Problem Name", "diff": "Easy/Medium/Hard", "id": "unique-id", "delta": "What new concept this problem adds to the previous one" }
       ]
     }
   ]
@@ -377,11 +521,25 @@ Format your output as a single JSON object matching this schema:
   };
 
   const deleteAiSheet = (id: string) => {
-    if (window.confirm("Delete this generated AI Sheet?")) {
-      setAiSheets(prev => prev.filter(s => s.id !== id));
+    if (window.confirm("Delete this custom study roadmap?")) {
+      const remaining = aiSheets.filter(s => s.id !== id);
+      setAiSheets(remaining);
+      
       if (activeAiSheetId === id) {
-        setActiveAiSheetId(null);
-        setActiveProblemId(null);
+        if (remaining.length > 0) {
+          // Activate the next available sheet
+          const nextSheet = remaining[0];
+          setActiveAiSheetId(nextSheet.id);
+          setActiveAiSectionIndex(0);
+          setActiveProblemId(null);
+          setShowBuilder(false);
+          showToast(`Switched to active roadmap: ${nextSheet.name}`, "info");
+        } else {
+          // If absolutely none remain, reset state and show builder onboarding empty state
+          setActiveAiSheetId(null);
+          setActiveProblemId(null);
+          setShowBuilder(true);
+        }
       }
     }
   };
@@ -481,7 +639,7 @@ Format your output as a single JSON object matching this schema:
   }, [activeSheet, activeSec, activeAiSectionIndex, solvedIds]);
 
   return (
-    <div className="workspace-container" style={{ display: 'flex', width: '100%', height: '100%', overflow: 'hidden', position: 'relative' }}>
+    <div className="workspace-container" style={{ display: 'flex', width: '100%', flex: 1, minHeight: 0, overflow: 'hidden', position: 'relative' }}>
       <style dangerouslySetInnerHTML={{ __html: `
         .stage-track {
           display: flex;
@@ -597,8 +755,9 @@ Format your output as a single JSON object matching this schema:
         className="roadmap-container"
         style={{
           flex: 1,
-          height: '100%',
+          minHeight: 0,
           overflowY: 'auto',
+          overflowX: 'hidden',
           padding: 'clamp(12px, 3vw, 24px) clamp(16px, 4vw, 36px)',
           display: 'flex',
           flexDirection: 'column',
@@ -609,11 +768,12 @@ Format your output as a single JSON object matching this schema:
         {/* Shimmering Loader Skeleton during Generation */}
         {isGenerating && (() => {
           const checklist = [
-            { text: 'Understanding the requested topic', status: elapsedTime >= 4 ? 'done' : 'loading' },
-            { text: 'Identifying interview patterns', status: elapsedTime >= 10 ? 'done' : elapsedTime >= 4 ? 'loading' : 'pending' },
-            { text: 'Organizing concepts by difficulty', status: elapsedTime >= 18 ? 'done' : elapsedTime >= 10 ? 'loading' : 'pending' },
-            { text: 'Selecting practice problems', status: elapsedTime >= 28 ? 'done' : elapsedTime >= 18 ? 'loading' : 'pending' },
-            { text: 'Building revision milestones', status: elapsedTime >= 35 ? 'done' : elapsedTime >= 28 ? 'loading' : 'pending' },
+            { text: 'Understanding your learning objective', status: elapsedTime >= 6 ? 'done' : 'loading' },
+            { text: 'Selecting prerequisite concepts', status: elapsedTime >= 14 ? 'done' : elapsedTime >= 6 ? 'loading' : 'pending' },
+            { text: 'Building progressive roadmap', status: elapsedTime >= 22 ? 'done' : elapsedTime >= 14 ? 'loading' : 'pending' },
+            { text: 'Balancing difficulty progression', status: elapsedTime >= 30 ? 'done' : elapsedTime >= 22 ? 'loading' : 'pending' },
+            { text: 'Choosing practice problems', status: elapsedTime >= 38 ? 'done' : elapsedTime >= 30 ? 'loading' : 'pending' },
+            { text: 'Finalizing study plan', status: elapsedTime >= 45 ? 'done' : elapsedTime >= 38 ? 'loading' : 'pending' },
           ];
           return (
             <div style={{ maxWidth: '480px', margin: 'auto', width: '100%', display: 'flex', flexDirection: 'column', gap: '24px', padding: '48px 32px' }}>
@@ -622,10 +782,10 @@ Format your output as a single JSON object matching this schema:
                   <Sparkles size={28} className="animate-spin" />
                 </div>
                 <h2 style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--text)', margin: 0 }}>
-                  Building your personalized study roadmap...
+                  Generating your roadmap...
                 </h2>
                 <p style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '8px', lineHeight: 1.4 }}>
-                  Usually takes around 30–40 seconds.
+                  This usually takes around 30–40 seconds.
                 </p>
               </div>
               
@@ -651,36 +811,123 @@ Format your output as a single JSON object matching this schema:
         })()}
 
         {/* Onboarding Empty state: render AI Prompt builder form */}
-        {!isGenerating && (!activeSheet || showBuilder) && (
-          <div style={{ maxWidth: '680px', margin: 'auto', width: '100%', display: 'flex', flexDirection: 'column', gap: '20px', padding: '32px' }}>
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ display: 'inline-flex', background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.2)', padding: '12px', borderRadius: '16px', color: 'var(--accent)', marginBottom: '16px' }}>
-                <Sparkles size={28} />
-              </div>
-              <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text)', margin: 0 }}>AI Custom Roadmap Sheets</h2>
-              <p style={{ fontSize: '0.82rem', color: 'var(--muted)', marginTop: '8px', lineHeight: 1.4 }}>
-                Input a custom goal or preparation topic, and Gemini will generate a 3-stage progressive difficulty roadmap sheet complete with reference boilerplate code and checklist problems.
+        {!isGenerating && aiSheets.length === 0 && (
+          <div style={{ maxWidth: '640px', margin: 'auto', width: '100%', display: 'flex', flexDirection: 'column', gap: '28px', padding: '64px 32px', textAlign: 'center' }}>
+            <div style={{ display: 'inline-flex', alignSelf: 'center', background: 'rgba(242, 123, 80, 0.06)', border: '1px solid rgba(242, 123, 80, 0.15)', padding: '16px', borderRadius: '24px', color: 'var(--accent)', marginBottom: '12px' }}>
+              <Sparkles size={36} />
+            </div>
+            <div>
+              <h2 style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--text)', margin: 0, letterSpacing: '-0.02em' }}>AI Custom Roadmap Studio</h2>
+              <p style={{ fontSize: '0.85rem', color: 'var(--muted)', marginTop: '8px', lineHeight: 1.5, maxWidth: '480px', marginLeft: 'auto', marginRight: 'auto' }}>
+                Your custom roadmaps live here. Create a pattern-first learning workspace tailored to your target company focus and timeframe.
               </p>
             </div>
 
-            <div 
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', textAlign: 'left', background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.035)', borderRadius: '16px', padding: '24px' }}>
+              <span style={{ fontSize: '0.65rem', textTransform: 'uppercase', fontFamily: "'JetBrains Mono', monospace", color: 'var(--muted)', letterSpacing: '0.08em', marginBottom: '4px', display: 'block' }}>Workspace Features</span>
+              {[
+                { emoji: "🧠", title: "Pattern-First Mastery", desc: "Break concepts into choose/explore/undo decisions rather than code." },
+                { emoji: "📋 Socratic Guides", desc: "Every stage includes analogies, pointer visualization, and pitfalls." },
+                { emoji: "💻 Custom Sandbox", desc: "Write template code in an integrated workspace code scratchpad." }
+              ].map((feat, idx) => (
+                <div key={idx} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                  <span style={{ fontSize: '1rem', marginTop: '2px' }}>{feat.emoji}</span>
+                  <div>
+                    <h4 style={{ fontSize: '0.78rem', fontWeight: 650, color: 'var(--text)', margin: '0 0 2px 0' }}>{feat.title}</h4>
+                    <p style={{ fontSize: '0.72rem', color: 'var(--muted)', margin: 0, lineHeight: 1.4 }}>{feat.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <button
+              onClick={() => setShowBuilder(true)}
               style={{
-                background: 'rgba(255, 255, 255, 0.01)',
-                border: '1px solid var(--border)',
-                borderRadius: '16px',
-                padding: '24px',
+                alignSelf: 'center',
+                background: 'var(--accent)',
+                border: 'none',
+                color: '#131211',
+                padding: '12px 28px',
+                borderRadius: '8px',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                cursor: 'pointer',
                 display: 'flex',
-                flexDirection: 'column',
-                gap: '16px',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
+                alignItems: 'center',
+                gap: '8px',
+                boxShadow: '0 4px 20px rgba(242, 123, 80, 0.25)',
+                transition: 'all 0.15s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'translateY(-1px)';
+                e.currentTarget.style.boxShadow = '0 6px 24px rgba(242, 123, 80, 0.35)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'none';
+                e.currentTarget.style.boxShadow = '0 4px 20px rgba(242, 123, 80, 0.25)';
               }}
             >
+              ✨ Create Your First AI Roadmap
+            </button>
+          </div>
+        )}
+
+        {/* Floating Builder Modal Overlay */}
+        {showBuilder && (
+          <div 
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: 'rgba(9, 9, 11, 0.75)',
+              backdropFilter: 'blur(12px)',
+              WebkitBackdropFilter: 'blur(12px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 300,
+              padding: '24px'
+            }}
+            onClick={() => {
+              if (activeSheet) setShowBuilder(false);
+            }}
+          >
+            <div 
+              style={{
+                background: 'rgba(20, 20, 25, 0.98)',
+                border: '1px solid rgba(255,255,255,0.06)',
+                borderRadius: '16px',
+                padding: '32px',
+                maxWidth: '540px',
+                width: '100%',
+                boxShadow: '0 24px 64px rgba(0,0,0,0.7)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '20px'
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div>
+                <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text)', margin: 0 }}>✨ New AI Custom Roadmap</h3>
+                <p style={{ fontSize: '0.78rem', color: 'var(--muted)', marginTop: '4px', margin: 0 }}>
+                  Generate a 3-stage progressive difficulty roadmap complete with socratic concept guides.
+                </p>
+              </div>
+
               <div>
                 <label style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: "'JetBrains Mono',monospace", color: 'var(--muted)', marginBottom: '6px', display: 'block' }}>Goal or Preparation Topic</label>
                 <textarea
                   value={promptText}
                   onChange={(e) => setPromptText(e.target.value)}
-                  placeholder="Master Graph traversals, prepare dynamic programming in 15 days, solve Meta arrays questions..."
+                  placeholder={[
+                    "Learn Dynamic Programming in 30 days",
+                    "Master Graph Algorithms for placements",
+                    "Prepare for Google SWE interviews",
+                    "Strengthen Recursion fundamentals",
+                    "Revise Arrays and Binary Search"
+                  ][placeholderIndex]}
                   style={{ width: '100%', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '8px', padding: '10px', color: 'var(--text)', fontSize: '0.82rem', resize: 'none', height: '64px', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box' }}
                 />
               </div>
@@ -688,79 +935,111 @@ Format your output as a single JSON object matching this schema:
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div>
                   <label style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: "'JetBrains Mono',monospace", color: 'var(--muted)', marginBottom: '6px', display: 'block' }}>Target Company</label>
-                  <div style={{ display: 'flex', gap: '4px' }}>
-                    {['FAANG', 'Big Tech', 'Startup'].map(c => (
-                      <button
-                        key={c}
-                        onClick={() => setTargetCompany(c)}
-                        style={{
-                          flex: 1,
-                          background: targetCompany === c ? 'var(--accent-muted)' : 'rgba(255, 255, 255, 0.02)',
-                          border: `1px solid ${targetCompany === c ? 'var(--accent)' : 'var(--border)'}`,
-                          color: targetCompany === c ? 'var(--text)' : 'var(--muted)',
-                          fontSize: '0.68rem',
-                          padding: '6px 2px',
-                          borderRadius: '4px',
-                          cursor: 'pointer',
-                          fontWeight: targetCompany === c ? 600 : 400
-                        }}
-                      >
-                        {c}
-                      </button>
-                    ))}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    {['FAANG', 'Big Tech', 'Startup'].map(c => {
+                      const labels: Record<string, string> = {
+                        'FAANG': 'Top Tier Tech (FAANG)',
+                        'Big Tech': 'Enterprise Tech',
+                        'Startup': 'Rapid-Growth Startups'
+                      };
+                      return (
+                        <button
+                          key={c}
+                          onClick={() => setTargetCompany(c)}
+                          style={{
+                            background: targetCompany === c ? 'var(--accent-muted)' : 'rgba(255, 255, 255, 0.02)',
+                            border: `1px solid ${targetCompany === c ? 'var(--accent)' : 'var(--border)'}`,
+                            color: targetCompany === c ? 'var(--text)' : 'var(--muted)',
+                            fontSize: '0.68rem',
+                            padding: '6px 8px',
+                            borderRadius: '4px',
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            fontWeight: targetCompany === c ? 600 : 400,
+                            transition: 'all 0.15s ease'
+                          }}
+                        >
+                          {labels[c]}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
                 <div>
                   <label style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: "'JetBrains Mono',monospace", color: 'var(--muted)', marginBottom: '6px', display: 'block' }}>Difficulty Focus</label>
-                  <div style={{ display: 'flex', gap: '4px' }}>
-                    {['Mixed', 'Easy', 'Medium', 'Hard'].map(d => (
-                      <button
-                        key={d}
-                        onClick={() => setDifficulty(d)}
-                        style={{
-                          flex: 1,
-                          background: difficulty === d ? 'var(--accent-muted)' : 'rgba(255, 255, 255, 0.02)',
-                          border: `1px solid ${difficulty === d ? 'var(--accent)' : 'var(--border)'}`,
-                          color: difficulty === d ? 'var(--text)' : 'var(--muted)',
-                          fontSize: '0.68rem',
-                          padding: '6px 2px',
-                          borderRadius: '4px',
-                          cursor: 'pointer',
-                          fontWeight: difficulty === d ? 600 : 400
-                        }}
-                      >
-                        {d}
-                      </button>
-                    ))}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    {['Mixed', 'Easy', 'Medium', 'Hard'].map(d => {
+                      const labels: Record<string, string> = {
+                        'Mixed': 'Balanced Mix',
+                        'Easy': 'Foundations',
+                        'Medium': 'Interview Ready',
+                        'Hard': 'Advanced'
+                      };
+                      return (
+                        <button
+                          key={d}
+                          onClick={() => setDifficulty(d)}
+                          style={{
+                            background: difficulty === d ? 'var(--accent-muted)' : 'rgba(255, 255, 255, 0.02)',
+                            border: `1px solid ${difficulty === d ? 'var(--accent)' : 'var(--border)'}`,
+                            color: difficulty === d ? 'var(--text)' : 'var(--muted)',
+                            fontSize: '0.68rem',
+                            padding: '6px 8px',
+                            borderRadius: '4px',
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            fontWeight: difficulty === d ? 600 : 400,
+                            transition: 'all 0.15s ease'
+                          }}
+                        >
+                          {labels[d]}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
 
               <div>
                 <label style={{ fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: "'JetBrains Mono',monospace", color: 'var(--muted)', marginBottom: '6px', display: 'block' }}>Timeframe Target</label>
-                <select
-                  value={timeframe}
-                  onChange={(e) => setTimeframe(e.target.value)}
-                  style={{
-                    width: '100%',
-                    background: 'var(--bg)',
-                    border: '1px solid var(--border)',
-                    color: 'var(--text)',
-                    fontSize: '0.78rem',
-                    padding: '8px 10px',
-                    borderRadius: '6px',
-                    outline: 'none',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <option value="15 Days">15 Days (Accelerated)</option>
-                  <option value="30 Days">30 Days (Standard)</option>
-                  <option value="60 Days">60 Days (Comprehensive)</option>
-                </select>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                  {[
+                    { value: '15 Days', label: '15 Days', desc: 'Accelerated' },
+                    { value: '30 Days', label: '30 Days', desc: 'Balanced' },
+                    { value: '60 Days', label: '60 Days', desc: 'Full prep' }
+                  ].map(item => {
+                    const isSelected = timeframe === item.value;
+                    return (
+                      <div
+                        key={item.value}
+                        onClick={() => setTimeframe(item.value)}
+                        style={{
+                          padding: '10px',
+                          background: isSelected ? 'rgba(255,255,255,0.02)' : 'transparent',
+                          border: isSelected ? '1px solid var(--accent)' : '1px solid var(--border)',
+                          borderRadius: '8px',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '2px',
+                          transition: 'all 0.15s ease',
+                          textAlign: 'center'
+                        }}
+                      >
+                        <span style={{ fontSize: '0.74rem', fontWeight: 600, color: isSelected ? 'var(--text)' : 'var(--muted)' }}>
+                          {item.label}
+                        </span>
+                        <span style={{ fontSize: '0.62rem', color: 'var(--muted)' }}>
+                          {item.desc}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
                 {activeSheet && (
                   <button
                     onClick={() => setShowBuilder(false)}
@@ -774,34 +1053,10 @@ Format your output as a single JSON object matching this schema:
                   disabled={isGenerating}
                   style={{ flex: 2, background: 'var(--accent)', border: 'none', color: '#131211', fontWeight: 700, padding: '10px', borderRadius: '6px', fontSize: '0.8rem', cursor: 'pointer' }}
                 >
-                  {isGenerating ? 'Generating sheet...' : '✨ Create Personalized Roadmap'}
+                  {isGenerating ? 'Generating...' : '✨ Create Roadmap'}
                 </button>
               </div>
             </div>
-            
-            {/* Show other active sheets list if closed */}
-            {aiSheets.length > 0 && (
-              <div style={{ borderTop: '1px solid var(--border)', paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <span style={{ fontSize: '0.68rem', textTransform: 'uppercase', fontFamily: "'JetBrains Mono', monospace", color: 'var(--muted)' }}>Select active sheet:</span>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  {aiSheets.map(s => (
-                    <button
-                      key={s.id}
-                      onClick={() => {
-                        setActiveAiSheetId(s.id);
-                        setActiveAiSectionIndex(0);
-                        setActiveProblemId(null);
-                        setShowBuilder(false);
-                      }}
-                      className="details-btn"
-                      style={{ fontSize: '0.72rem' }}
-                    >
-                      🤖 {s.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         )}
 
@@ -809,30 +1064,151 @@ Format your output as a single JSON object matching this schema:
         {activeSheet && !showBuilder && (
           <>
             {/* Header section with switcher and builder triggers */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative', marginBottom: '28px' }}>
               <div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                  <span style={{ fontSize: '0.62rem', textTransform: 'uppercase', fontFamily: "'JetBrains Mono', monospace", color: 'var(--muted)', letterSpacing: '0.08em' }}>Active AI Roadmap</span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }} ref={dropdownRef}>
+                  <span style={{ fontSize: '0.62rem', textTransform: 'uppercase', fontFamily: "'JetBrains Mono', monospace", color: 'var(--muted)', letterSpacing: '0.12em' }}>Current Roadmap</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <select
-                      value={activeAiSheetId || ''}
-                      onChange={(e) => {
-                        setActiveAiSheetId(e.target.value);
-                        setActiveAiSectionIndex(0);
-                        setActiveProblemId(null);
-                      }}
-                      style={{ background: 'transparent', color: 'var(--text)', border: 'none', outline: 'none', cursor: 'pointer', fontSize: '1.25rem', fontWeight: 'bold', padding: 0 }}
-                    >
-                      {aiSheets.map(s => (
-                        <option key={s.id} value={s.id} style={{ background: '#0e0e11', color: '#fff' }}>{s.name}</option>
-                      ))}
-                    </select>
+                    <div style={{ position: 'relative' }}>
+                      <button
+                        onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                        style={{
+                          background: 'transparent',
+                          color: 'var(--foreground)',
+                          border: 'none',
+                          outline: 'none',
+                          cursor: 'pointer',
+                          fontSize: '1.45rem',
+                          fontWeight: 700,
+                          padding: 0,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          letterSpacing: '-0.02em',
+                          textAlign: 'left'
+                        }}
+                      >
+                        {activeSheet.name} <span style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>▼</span>
+                      </button>
+
+                      {/* Custom Dropdown list */}
+                      {isDropdownOpen && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            top: '100%',
+                            left: 0,
+                            marginTop: '10px',
+                            width: '320px',
+                            background: 'rgba(14, 14, 18, 0.96)',
+                            backdropFilter: 'blur(20px)',
+                            WebkitBackdropFilter: 'blur(20px)',
+                            border: '1px solid rgba(255,255,255,0.05)',
+                            borderRadius: '12px',
+                            boxShadow: '0 20px 40px rgba(0,0,0,0.6)',
+                            zIndex: 50,
+                            padding: '8px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '6px'
+                          }}
+                        >
+                          {aiSheets.map(s => {
+                            const isActive = s.id === activeAiSheetId;
+                            
+                            // Calculate completion %
+                            const totalProblems = s.sections.reduce((sum, sec) => sum + sec.problems.length, 0);
+                            const solvedProblems = s.sections.reduce((sum, sec) => sum + sec.problems.filter(p => solvedIds.has(p.id)).length, 0);
+                            const pct = totalProblems > 0 ? Math.round((solvedProblems / totalProblems) * 100) : 0;
+                            const currentStageTitle = s.sections[activeAiSectionIndex]?.title || s.sections[0]?.title || 'Stage 1';
+
+                            return (
+                              <div
+                                key={s.id}
+                                onClick={() => {
+                                  setActiveAiSheetId(s.id);
+                                  setActiveAiSectionIndex(0);
+                                  setActiveProblemId(null);
+                                  setIsDropdownOpen(false);
+                                }}
+                                style={{
+                                  padding: '10px 12px',
+                                  borderRadius: '8px',
+                                  background: isActive ? 'rgba(255, 255, 255, 0.03)' : 'transparent',
+                                  border: isActive ? '1px solid rgba(255, 255, 255, 0.05)' : '1px solid transparent',
+                                  cursor: 'pointer',
+                                  transition: 'all 0.15s ease',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: '4px'
+                                }}
+                                onMouseEnter={(e) => {
+                                  if (!isActive) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.015)';
+                                }}
+                                onMouseLeave={(e) => {
+                                  if (!isActive) e.currentTarget.style.background = 'transparent';
+                                }}
+                              >
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    {isActive && <span style={{ color: 'var(--accent)', fontSize: '0.85rem' }}>✓</span>}
+                                    <span style={{ fontSize: '0.85rem', fontWeight: 600, color: isActive ? 'var(--text)' : 'var(--muted)' }}>
+                                      {s.name}
+                                    </span>
+                                  </div>
+                                  <span style={{ fontSize: '0.72rem', fontFamily: "'JetBrains Mono', monospace", color: 'var(--accent)', fontWeight: 'bold' }}>
+                                    {pct}%
+                                  </span>
+                                </div>
+                                <div style={{ fontSize: '0.62rem', color: 'var(--muted)', display: 'flex', justifyContent: 'space-between' }}>
+                                  <span style={{ maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Stage: {currentStageTitle}</span>
+                                  <span>{solvedProblems}/{totalProblems} solved</span>
+                                </div>
+                              </div>
+                            );
+                          })}
+
+                          <div style={{ height: '1px', background: 'rgba(255,255,255,0.04)', margin: '4px 0' }} />
+
+                          <button
+                            onClick={() => {
+                              setShowBuilder(true);
+                              setIsDropdownOpen(false);
+                            }}
+                            style={{
+                              width: '100%',
+                              background: 'transparent',
+                              border: 'none',
+                              color: 'var(--accent)',
+                              padding: '8px',
+                              fontSize: '0.75rem',
+                              fontWeight: 'bold',
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                              borderRadius: '6px'
+                            }}
+                            onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.02)'}
+                            onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                          >
+                            + Create New Roadmap
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Delete Roadmap button separated and styled subtly */}
                     <button 
                       onClick={() => deleteAiSheet(activeSheet.id)}
-                      style={{ background: 'transparent', border: 'none', color: 'var(--muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '4px' }}
-                      title="Delete this sheet"
-                      onMouseEnter={(e) => e.currentTarget.style.color = 'var(--hard)'}
-                      onMouseLeave={(e) => e.currentTarget.style.color = 'var(--muted)'}
+                      style={{ background: 'rgba(239, 68, 68, 0.05)', border: '1px solid rgba(239, 68, 68, 0.1)', color: 'rgba(239, 68, 68, 0.7)', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '6px', borderRadius: '8px', transition: 'all 0.15s ease' }}
+                      title="Delete this roadmap"
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = 'rgba(239, 68, 68, 0.15)';
+                        e.currentTarget.style.color = 'rgba(239, 68, 68, 1)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = 'rgba(239, 68, 68, 0.05)';
+                        e.currentTarget.style.color = 'rgba(239, 68, 68, 0.7)';
+                      }}
                     >
                       <Trash2 size={13} />
                     </button>
@@ -844,30 +1220,33 @@ Format your output as a single JSON object matching this schema:
                 <button
                   onClick={() => setShowBuilder(true)}
                   style={{
-                    background: 'rgba(255,255,255,0.03)',
-                    border: '1px solid var(--border)',
+                    background: 'rgba(255,255,255,0.02)',
+                    border: '1px solid rgba(255,255,255,0.04)',
                     borderRadius: '8px',
                     color: 'var(--text)',
-                    padding: '6px 12px',
+                    padding: '8px 14px',
                     fontSize: '0.75rem',
-                    fontWeight: 'bold',
+                    fontWeight: 600,
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '6px'
+                    gap: '6px',
+                    transition: 'all 0.15s ease'
                   }}
+                  onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.04)'}
+                  onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.02)'}
                 >
                   <Plus size={14} /> ✨ New AI Roadmap
                 </button>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--muted)', fontWeight: 500 }}>Active Chapter Solved</div>
-                  <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text)' }}>
+                  <div style={{ fontSize: '0.65rem', color: 'var(--muted)', fontWeight: 550, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Active Chapter Solved</div>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text)', marginTop: '2px' }}>
                     {activeSectionSolvedCount} / {activeSectionTotalCount} <span style={{ color: 'var(--muted)', fontSize: '0.72rem' }}>({activeSectionPercentage}%)</span>
                   </div>
                 </div>
-                <div style={{ width: '48px', height: '48px', position: 'relative' }}>
-                  <svg width="48" height="48" viewBox="0 0 36 36">
-                    <circle cx="18" cy="18" r="16" fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth="3" />
+                <div style={{ width: '38px', height: '38px', position: 'relative' }}>
+                  <svg width="38" height="38" viewBox="0 0 36 36">
+                    <circle cx="18" cy="18" r="16" fill="none" stroke="rgba(255,255,255,0.02)" strokeWidth="3" />
                     <circle cx="18" cy="18" r="16" fill="none" stroke="var(--accent)" strokeWidth="3"
                             strokeDasharray="100 100"
                             strokeDashoffset={100 - activeSectionPercentage}
@@ -886,34 +1265,43 @@ Format your output as a single JSON object matching this schema:
                   setActiveProblemId(nextProblemToLearn.problem.id);
                 }}
                 style={{
-                  background: 'rgba(255, 255, 255, 0.015)',
+                  background: 'radial-gradient(circle at top right, rgba(242, 123, 80, 0.05), transparent 55%), rgba(18, 18, 22, 0.45)',
                   border: '1px solid rgba(255, 255, 255, 0.035)',
                   borderRadius: '16px',
-                  padding: '20px 24px',
+                  padding: '24px 32px',
                   cursor: 'pointer',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.25)',
+                  boxShadow: '0 12px 48px rgba(0, 0, 0, 0.35)',
                   position: 'relative',
-                  transition: 'all 0.2s ease'
+                  transition: 'all 0.25s ease',
+                  marginBottom: '12px'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.06)';
+                  e.currentTarget.style.transform = 'translateY(-1.5px)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.035)';
+                  e.currentTarget.style.transform = 'none';
                 }}
               >
-                <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
-                  <div style={{ background: 'rgba(255, 255, 255, 0.02)', border: '1px solid rgba(255, 255, 255, 0.04)', padding: '10px', borderRadius: '12px', color: 'var(--accent)' }}>
-                    <Sparkles size={20} className="animate-pulse" />
+                <div style={{ display: 'flex', gap: '18px', alignItems: 'flex-start' }}>
+                  <div style={{ background: 'rgba(242, 123, 80, 0.06)', border: '1px solid rgba(242, 123, 80, 0.15)', boxShadow: '0 0 16px rgba(242, 123, 80, 0.1)', padding: '12px', borderRadius: '12px', color: 'var(--accent)' }}>
+                    <Sparkles size={22} className="animate-pulse" />
                   </div>
                   <div>
-                    <span style={{ fontSize: '0.62rem', fontFamily: "'JetBrains Mono', monospace", color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 'bold', letterSpacing: '0.05em' }}>Next Problem Recommendation</span>
-                    <h3 style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--text)', margin: '4px 0' }}>
+                    <span style={{ fontSize: '0.62rem', fontFamily: "'JetBrains Mono', monospace", color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 'bold', letterSpacing: '0.08em' }}>Next Problem Recommendation</span>
+                    <h3 style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--text)', margin: '6px 0 4px 0' }}>
                       {nextProblemToLearn.problem.name}
                     </h3>
-                    <p style={{ fontSize: '0.78rem', color: 'var(--muted)', margin: 0, lineHeight: 1.45 }}>
-                      <span className="text-accent" style={{ fontWeight: 600 }}>
+                    <p style={{ fontSize: '0.78rem', color: 'var(--muted)', margin: 0, lineHeight: 1.48 }}>
+                      <span className="text-accent" style={{ fontWeight: 650 }}>
                         {nextProblemToLearn.problem.diff === 'Easy' ? 'Builds initial algorithmic foundation before introducing optimizations.' : nextProblemToLearn.problem.diff === 'Medium' ? 'Introduces recursion tree construction and complex node traversal logic.' : 'Masters pruning techniques and multi-way branch optimizations.'}
                       </span>
                       <br />
-                      Stage: {nextProblemToLearn.sectionTitle} • Est. Time: {nextProblemToLearn.problem.diff === 'Easy' ? '8m' : nextProblemToLearn.problem.diff === 'Medium' ? '15m' : '25m'} • Difficulty: {nextProblemToLearn.problem.diff}
+                      <span style={{ opacity: 0.85 }}>Stage: {nextProblemToLearn.sectionTitle} • Est. Time: {nextProblemToLearn.problem.diff === 'Easy' ? '8m' : nextProblemToLearn.problem.diff === 'Medium' ? '15m' : '25m'} • Difficulty: {nextProblemToLearn.problem.diff}</span>
                     </p>
                   </div>
                 </div>
@@ -921,17 +1309,28 @@ Format your output as a single JSON object matching this schema:
                 <button 
                   className="details-btn"
                   style={{
-                    background: 'rgba(255, 255, 255, 0.04)',
-                    border: '1px solid rgba(255, 255, 255, 0.06)',
+                    background: 'var(--accent)',
+                    border: 'none',
                     color: '#fff',
-                    padding: '8px 16px',
+                    padding: '10px 20px',
                     borderRadius: '8px',
-                    fontSize: '0.78rem',
+                    fontSize: '0.8rem',
                     fontWeight: 'bold',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    transition: 'all 0.2s ease',
+                    boxShadow: '0 0 12px rgba(242, 123, 80, 0.25)'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.boxShadow = '0 0 20px rgba(242, 123, 80, 0.4)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.boxShadow = '0 0 12px rgba(242, 123, 80, 0.25)';
                   }}
                 >
-                  Continue <ArrowRight size={12} />
+                  Resume Stage →
                 </button>
               </div>
             ) : (
@@ -1025,10 +1424,9 @@ Format your output as a single JSON object matching this schema:
                   const isStarred = starredIds.has(p.id);
                   const isActive = p.id === activeProblemId;
                   const hasNotes = (localStorage.getItem(`dsa_notes_${p.id}`) || '').trim().length > 0;
-                  const linkInfo = PROBLEM_LINKS[p.name];
                   const patternName = p.tags || activeSec.title || 'DSA';
                   const estTime = p.diff === 'Easy' ? '15m' : p.diff === 'Medium' ? '30m' : '45m';
-                  const learningObjective = (() => {
+                  const learningObjective = p.delta || (() => {
                     const nameLower = p.name.toLowerCase();
                     if (nameLower.includes('subset') || nameLower.includes('combination')) return "Learn recursive subset generation and pruning.";
                     if (nameLower.includes('permutation')) return "Explore decision tree permutations.";
@@ -1119,26 +1517,21 @@ Format your output as a single JSON object matching this schema:
                               <span style={{ fontSize: 'var(--font-body)', fontWeight: 650, color: 'var(--foreground)' }}>
                                 {p.name}
                               </span>
-                              {linkInfo && (
+                              {p.canonicalSolveUrl ? (
                                 <a
-                                  href={linkInfo.url}
+                                  href={p.canonicalSolveUrl}
                                   target="_blank"
                                   rel="noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="badge-premium"
-                                  style={{
-                                    fontSize: '10px',
-                                    padding: '1px 5px',
-                                    background: linkInfo.platform === 'lc' ? 'rgba(245,158,11,0.08)' : 'rgba(16,185,129,0.08)',
-                                    color: linkInfo.platform === 'lc' ? '#f59e0b' : '#10b981',
-                                    borderColor: linkInfo.platform === 'lc' ? 'rgba(245,158,11,0.15)' : 'rgba(16,185,129,0.15)',
-                                    textDecoration: 'none',
-                                    transition: 'color 180ms ease'
-                                  }}
-                                  title={`Open on ${linkInfo.platform === 'lc' ? 'LeetCode' : 'GeeksforGeeks'}`}
+                                  className={`dsa-meta-badge dsa-badge-${p.canonicalSolveUrl.includes('geeksforgeeks.org') ? 'gfg' : 'lc'}`}
+                                  title={`Open on ${p.canonicalSolveUrl.includes('geeksforgeeks.org') ? 'GeeksforGeeks' : 'LeetCode'}`}
                                 >
-                                  {linkInfo.platform === 'lc' ? 'LC ↗' : 'GFG ↗'}
+                                  {p.canonicalSolveUrl.includes('geeksforgeeks.org') ? 'GFG ↗' : 'LC ↗'}
                                 </a>
+                              ) : (
+                                <span className="dsa-meta-badge" style={{ color: 'rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', cursor: 'default' }}>
+                                  Offline
+                                </span>
                               )}
                             </div>
                             <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
@@ -1227,7 +1620,11 @@ Format your output as a single JSON object matching this schema:
           className="learning-panel"
           style={{
             width: `${panelWidth}px`,
-            position: 'relative'
+            position: 'relative',
+            display: 'flex',
+            flexDirection: 'column',
+            height: '100%',
+            overflow: 'hidden'
           }}
         >
           {/* Header controls */}
@@ -1239,7 +1636,8 @@ Format your output as a single JSON object matching this schema:
               alignItems: 'center',
               justifyContent: 'space-between',
               padding: '0 12px',
-              background: '#131211'
+              background: '#131211',
+              flexShrink: 0
             }}
           >
             <div className="workspace-tabs" style={{ display: 'flex', gap: '2px' }}>
@@ -1270,26 +1668,65 @@ Format your output as a single JSON object matching this schema:
             </button>
           </div>
 
+          {/* Sticky Problem Header */}
+          {activeProblem && (
+            <div
+              style={{
+                padding: '16px 20px',
+                background: 'rgba(19, 18, 17, 0.98)',
+                borderBottom: '1px solid rgba(255, 255, 255, 0.03)',
+                flexShrink: 0,
+                position: 'relative'
+              }}
+            >
+              <span style={{ fontSize: '0.62rem', fontFamily: "'JetBrains Mono', monospace", color: 'var(--accent)' }}>Active Problem</span>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text)', margin: '4px 0 6px 0' }}>{activeProblem.name}</h3>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <span className={`problem-difficulty ${activeProblem.diff}`} style={{ fontSize: '0.65rem' }}>{activeProblem.diff}</span>
+                <span className="stat-pill" style={{ fontSize: '0.68rem', padding: '1px 5px' }}>ID: {activeProblem.id}</span>
+              </div>
+
+              {/* Progress Indicator */}
+              {activeDetailsTab === 'preview' && (
+                <div 
+                  style={{
+                    position: 'absolute',
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: '2px',
+                    background: 'rgba(255, 255, 255, 0.05)'
+                  }}
+                >
+                  <div 
+                    style={{
+                      height: '100%',
+                      background: 'var(--accent)',
+                      width: `${readingProgress * 100}%`,
+                      transition: 'width 0.1s ease'
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Independently scrollable panel content */}
           <div 
+            ref={scrollContainerRef}
             className="learning-panel-content"
+            onScroll={handleScrollEvent}
             style={{
               flex: 1,
               overflowY: 'auto',
               padding: '24px 20px',
-              background: '#181615'
+              background: '#181615',
+              scrollbarWidth: 'none',
+              msOverflowStyle: 'none'
             }}
           >
             {activeProblem ? (
-              <div style={{ maxWidth: '750px', marginLeft: 'auto', marginRight: 'auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-                <div>
-                  <span style={{ fontSize: '0.62rem', fontFamily: "'JetBrains Mono', monospace", color: 'var(--accent)' }}>Custom Problem Details</span>
-                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text)', margin: '4px 0 6px 0' }}>{activeProblem.name}</h3>
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span className={`problem-difficulty ${activeProblem.diff}`} style={{ fontSize: '0.65rem' }}>{activeProblem.diff}</span>
-                    <span className="stat-pill" style={{ fontSize: '0.68rem', padding: '1px 5px' }}>ID: {activeProblem.id}</span>
-                  </div>
-                </div>
+              <div style={{ maxWidth: '65ch', marginLeft: 'auto', marginRight: 'auto', display: 'flex', flexDirection: 'column', gap: '18px', animation: 'fadeInUp 0.3s ease-out forwards' }}>
 
                 {/* Sub-tab 1: 📖 Docs / Learn */}
                 {activeDetailsTab === 'preview' && (
@@ -1381,7 +1818,7 @@ Format your output as a single JSON object matching this schema:
                     {sandboxMode === 'edit' ? (
                       <textarea
                         className="notepad-textarea"
-                        style={{ background: '#09090b', fontFamily: "'JetBrains Mono', monospace", flex: 1, minHeight: '300px', fontSize: '0.76rem', border: '1px solid var(--border)', borderRadius: '8px', padding: '12px' }}
+                        style={{ background: '#09090b', fontFamily: "'JetBrains Mono', monospace", width: '100%', height: 'calc(100vh - 220px)', minHeight: '350px', maxHeight: '600px', fontSize: '0.76rem', border: '1px solid var(--border)', borderRadius: '8px', padding: '12px', overflowY: 'auto', boxSizing: 'border-box' }}
                         placeholder={activeSec?.template || `// Paste your reference solution template...`}
                         value={codeText}
                         onChange={(e) => {
@@ -1398,8 +1835,10 @@ Format your output as a single JSON object matching this schema:
                         return (
                           <div
                             style={{
-                              flex: 1,
-                              minHeight: '300px',
+                              width: '100%',
+                              height: 'calc(100vh - 220px)',
+                              minHeight: '350px',
+                              maxHeight: '600px',
                               background: '#09090b',
                               border: '1px solid var(--border)',
                               borderRadius: '8px',
@@ -1409,7 +1848,8 @@ Format your output as a single JSON object matching this schema:
                               whiteSpace: 'pre',
                               color: '#d4d4d4',
                               overflow: 'auto',
-                              lineHeight: 1.5
+                              lineHeight: 1.5,
+                              boxSizing: 'border-box'
                             }}
                             dangerouslySetInnerHTML={{ __html: highlightJS(rawCode) }}
                           />

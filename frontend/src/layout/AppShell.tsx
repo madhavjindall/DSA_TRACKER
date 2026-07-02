@@ -73,7 +73,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       />
 
       {/* Main Content Area */}
-      <div className="content-wrapper flex flex-col h-screen overflow-hidden bg-background">
+      <div className="content-wrapper flex flex-col flex-1 min-h-0 h-screen overflow-hidden bg-background">
         {/* Header */}
         <Header
           searchQuery={searchQuery}
@@ -98,7 +98,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
 
         {/* main page content child */}
-        <main className="main-content flex-1 p-0 m-0 w-full h-[calc(100vh-56px)] flex overflow-hidden">
+        <main className="main-content flex-1 p-0 m-0 w-full min-h-0 flex overflow-hidden">
           {children}
         </main>
       </div>
